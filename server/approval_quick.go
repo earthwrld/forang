@@ -1,17 +1,17 @@
 package server
 
-// approval_quick.go — 审批快捷操作：飞书/企微推送里的免登录一键批准/拒绝链接。
+// approval_quick.go — approval快捷operation：Feishu/企微pushhereof免loginonekeyapprove/rejectchainconnect。
 //
-// 安全设计（对照白盒审计的教训，这里从设计期就收紧）：
-//   - 令牌用 HMAC(服务器 jwtKey, "approval:{pendingID}:{expires}") 派生，
-//     不引入新密钥；泄露面=单条审批的单次决定权，10 分钟过期。
-//   - 单次使用：用过的令牌进内存黑名单（进程生命周期内）；重启清空可接受
-//     （令牌 10 分钟短时效，重启后旧链接自然过期）。
-//   - pending 状态前置校验：已决策的 pending 任何令牌都返回 409 页面。
-//   - 决策只能 allow/deny 两种，链接由服务端拼，用户不可构造中间态。
+// safefullsetcount（forlightwhite boxauditof教训，thisherefromsetcountperiodthenreceive紧）：
+//   - tokenuse HMAC(servicedevice jwtKey, "approval:{pendingID}:{expires}") sendgenerate，
+//     notintroduceenternewkey；leakface=singleitemapprovalofsinglesecondarydecideset权，10 minuteexpired。
+//   - singlesecondaryuseuse：usepassedoftokenenterinsideexist黑namesingle（processgeneratelifecycleinside）；heavystartclearcanconnectreceive
+//     （token 10 minute短when效，heavystartafteroldchainconnectself然expired）。
+//   - pending statusfrontsetcheck：alreadydecisionof pending anytokenallreturn 409 page。
+//   - decisiononlycan allow/deny twotype，chainconnectbyserviceendspell，usernotcanconstructbuildintimestate。
 //
-// 体验：手机飞书点链接 → 浏览器打开 → 显示结果页（成功绿页/失败红页）。
-// 比「跳登录→找审批页→找按钮」少三步。
+// body验：handmachineFeishupointchainconnect → browsedeviceopen → showresultpage（success绿page/failed红page）。
+// compare「skiplogin→findapprovalpage→findbutton」少threestep。
 
 import (
 	"crypto/hmac"
@@ -31,18 +31,18 @@ const approvalQuickTTL = 10 * time.Minute
 
 var (
 	quickMu      sync.Mutex
-	quickUsed    = map[string]time.Time{} // 已用令牌 → 使用时间（用于懒清理）
+	quickUsed    = map[string]time.Time{} // alreadyusetoken → useusewhentime（useat懒clean）
 	quickUsedMax = 4096
 )
 
-// approvalQuickToken 为 pending 生成一次性审批令牌（expiresUnix 为过期 Unix 秒）。
+// approvalQuickToken is pending generateonesecondaryabilityapprovaltoken（expiresUnix isexpired Unix second）。
 func (s *Server) approvalQuickToken(pendingID int64, expiresUnix int64) string {
 	mac := hmac.New(sha256.New, s.jwtKey)
 	fmt.Fprintf(mac, "approval:%d:%d", pendingID, expiresUnix)
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// approvalQuickVerify 校验令牌与有效期；通过即记入已用（单次语义）。
+// approvalQuickVerify checktokenandvalidperiod；passpassedi.e.recordenteralreadyuse（singlesecondarysemantic）。
 func (s *Server) approvalQuickVerify(pendingID int64, expiresUnix int64, token string) bool {
 	if time.Now().Unix() > expiresUnix {
 		return false
@@ -56,7 +56,7 @@ func (s *Server) approvalQuickVerify(pendingID int64, expiresUnix int64, token s
 	if _, used := quickUsed[key]; used {
 		return false
 	}
-	// 懒清理：超上限时丢掉过期项（按签发时间近似——用 map 大小触发即可）
+	// 懒clean：exceedlimitwhenlosedropexpireditem（by签sendwhentimeapproximate——use map sizetriggeri.e.can）
 	if len(quickUsed) >= quickUsedMax {
 		quickUsed = map[string]time.Time{}
 	}
@@ -65,7 +65,7 @@ func (s *Server) approvalQuickVerify(pendingID int64, expiresUnix int64, token s
 }
 
 // serveApprovalQuick GET /approval-quick?pid=..&exp=..&d=allow|deny&t=..
-// 返回极简 HTML 结果页（手机浏览器直开）。
+// return极简 HTML resultpage（handmachinebrowsedevicestraightopen）。
 func (s *Server) serveApprovalQuick(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	pid, err1 := strconv.ParseInt(q.Get("pid"), 10, 64)
@@ -73,31 +73,31 @@ func (s *Server) serveApprovalQuick(w http.ResponseWriter, r *http.Request) {
 	decision := q.Get("d")
 	token := q.Get("t")
 	if err1 != nil || err2 != nil || (decision != "allow" && decision != "deny") || token == "" {
-		s.approvalQuickPage(w, 400, "链接无效", "参数缺失或格式错误")
+		s.approvalQuickPage(w, 400, "chainconnectinvalid", "parameterlackloseorinvalid format")
 		return
 	}
 	if !s.approvalQuickVerify(pid, exp, token) {
-		s.approvalQuickPage(w, 401, "链接已失效", "令牌过期或已被使用；请到平台「审批与审计」页处理")
+		s.approvalQuickPage(w, 401, "chainconnectalreadyinvalid", "tokenexpiredoralreadybyuseuse；pleasetoplatform「approvalandaudit」pageprocess")
 		return
 	}
 	if err := s.m.interceptor.Decide(pid, decision == "allow", nil); err != nil {
-		// 常见场景：同一链接被点过两次（第一次成功，第二次走到这里）。
+		// usuallyseescenario：sameonechainconnectbypointpassedtwosecondary（firstsecondarysuccess，secondsecondarygotothishere）。
 		if errors.Is(err, intercept.ErrAlreadyDecided) {
-			s.approvalQuickPage(w, 409, "已处理过", "该审批此前已有决定（本链接一次性）。如需改判请到平台「审批与审计」页。")
+			s.approvalQuickPage(w, 409, "processedpassed", "thisapprovalthisfrontalreadyhavedecideset（thischainconnectonesecondaryability）。such asneedchangejudgepleasetoplatform「approvalandaudit」page。")
 			return
 		}
-		s.approvalQuickPage(w, 409, "处理失败", err.Error())
+		s.approvalQuickPage(w, 409, "processfailed", err.Error())
 		return
 	}
-	label := "已批准"
+	label := "alreadyapprove"
 	if decision == "deny" {
-		label = "已拒绝"
+		label = "alreadyreject"
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	s.approvalQuickPage(w, 200, label, fmt.Sprintf("审批 #%d 处理完成，任务将继续执行。", pid))
+	s.approvalQuickPage(w, 200, label, fmt.Sprintf("approval #%d processcomplete，taskwillcontinueexecution。", pid))
 }
 
-// approvalQuickPage 渲染结果页（内联样式，无外部依赖）。
+// approvalQuickPage renderresultpage（insideconnectstyle，noexternaldependency）。
 func (s *Server) approvalQuickPage(w http.ResponseWriter, code int, title, detail string) {
 	ok := code == 200
 	bg, fg := "#0b3d2b", "#00ff88"
@@ -108,7 +108,7 @@ func (s *Server) approvalQuickPage(w http.ResponseWriter, code int, title, detai
 	w.WriteHeader(code)
 	fmt.Fprintf(w, `<!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>审批 - %s</title></head>
+<title>approval - %s</title></head>
 <body style="margin:0;font-family:system-ui;background:%s;color:%s;display:flex;align-items:center;justify-content:center;min-height:100vh">
 <div style="text-align:center;padding:32px">
 <div style="font-size:56px;margin-bottom:12px">%s</div>
@@ -117,7 +117,7 @@ func (s *Server) approvalQuickPage(w http.ResponseWriter, code int, title, detai
 </div></body></html>`, title, bg, fg, map[bool]string{true: "✅", false: "⚠️"}[ok], title, detail)
 }
 
-// notifyPublicBaseURL 读取推送回链基址（settings notify_public_base_url）。
+// notifyPublicBaseURL readpushbackchainbase址（settings notify_public_base_url）。
 func (s *Server) notifyPublicBaseURL() string {
 	if s.m == nil || s.m.pg == nil {
 		return ""

@@ -1,16 +1,16 @@
 package server
 
-// finding_evidence.go — findings 证据子表（kind: command/file/screenshot）。
-// 表结构见 db/schema.sql 的 finding_evidence；随 findings 级联删除。
+// finding_evidence.go — findings evidencesubtable（kind: command/file/screenshot）。
+// tablestructuresee db/schema.sql of finding_evidence；random findings levelconnectdelete。
 
 import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// FindingEvidence 一条发现证据。
+// FindingEvidence oneitemdiscoveryevidence。
 type FindingEvidence = db.FindingEvidence
 
-// ListFindingEvidence 取某条发现的全部证据（按 seq 升序）。
+// ListFindingEvidence getcertaindiscoveryofallevidence（by seq upgradesequence）。
 func (s *Server) ListFindingEvidence(findingID int64) ([]db.FindingEvidence, error) {
 	rows, err := s.m.pg.Query(
 		`SELECT kind, command, output, path, note FROM finding_evidence WHERE finding_id=$1 ORDER BY seq`,
@@ -30,7 +30,7 @@ func (s *Server) ListFindingEvidence(findingID int64) ([]db.FindingEvidence, err
 	return out, nil
 }
 
-// AppendFindingEvidence 追加一条证据（seq 自动递增）。
+// AppendFindingEvidence appendoneitemevidence（seq automatic递increase）。
 func (s *Server) AppendFindingEvidence(findingID int64, e db.FindingEvidence) error {
 	_, err := s.m.pg.Exec(
 		`INSERT INTO finding_evidence (finding_id, seq, kind, command, output, path, note)

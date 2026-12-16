@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { sseConnect } from "@/lib/api";
 import { isBtwCommand, type SideExchange, type SideHistory, sideAPI } from "@/lib/side-questions";
 
-// crypto.randomUUID 仅在安全上下文可用(https/localhost);经 IP+http 访问时降级。
+// crypto.randomUUID onlyinsafefullabovebelowtextcanuse(https/localhost);through IP+http accesswhenlowerlevel。
 function newSideRequestID(): string {
   return (
     globalThis.crypto?.randomUUID?.() ?? `btw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
@@ -140,7 +140,7 @@ export function useSideQuestions(parent: string | null) {
           restoreFailedDraft([item]);
           if (item.status !== "running") s.close();
         } catch {
-          setError("旁路数据解析失败，请重新打开面板");
+          setError("besideroutedataparsefailed，pleaseheavynewopenfaceboard");
         }
       });
       s.addEventListener("cleared", () => {

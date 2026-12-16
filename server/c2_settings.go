@@ -1,8 +1,8 @@
 package server
 
-// c2_settings.go — goc2 (C2 teamserver) 连接配置：settings 键 c2_url/c2_token，
-// 启动与保存时同步进 c2client 运行时默认（优先级 settings > env > 内置默认）。
-// token 只进服务端 settings 表，绝不写进代码/仓库。
+// c2_settings.go — goc2 (C2 teamserver) connectionconfiguration：settings key c2_url/c2_token，
+// startandsavewhensyncenter c2client runwhendefault（excellentfirstlevel settings > env > built-indefault）。
+// token onlyenterserviceend settings table，absolutelynotwriteentercode/仓library。
 
 import (
 	"encoding/json"
@@ -17,8 +17,8 @@ const (
 	settingC2Token = "c2_token"
 )
 
-// syncC2Settings 把 settings 里的 goc2 配置同步进 c2client 默认值。
-// 未配置时不动（保留 env/内置默认）。
+// syncC2Settings to settings hereof goc2 configurationsyncenter c2client defaultvalue。
+// notconfigurationwhennotmove（keep env/built-indefault）。
 func (s *Server) syncC2Settings() {
 	u, okU, _ := s.m.PG().GetSetting(settingC2URL)
 	t, okT, _ := s.m.PG().GetSetting(settingC2Token)
@@ -38,12 +38,12 @@ func (s *Server) syncC2Settings() {
 func (s *Server) c2SettingsGet(w http.ResponseWriter, r *http.Request) {
 	u, _, _ := s.m.PG().GetSetting(settingC2URL)
 	t, _, _ := s.m.PG().GetSetting(settingC2Token)
-	// token 只回前 6 位供确认，完整值不下发
+	// token onlybackfront 6 bitsupplyconfirm，completevaluenotbelowsend
 	masked := ""
 	if len(t) > 6 {
 		masked = t[:6] + "…"
 	} else if t != "" {
-		masked = "已设置"
+		masked = "alreadysettings"
 	}
 	writeJSON(w, 200, map[string]any{"url": u, "token_masked": masked})
 }
@@ -58,7 +58,7 @@ func (s *Server) c2SettingsSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.URL != "" && !strings.HasPrefix(strings.TrimSpace(body.URL), "http") {
-		writeErr(w, 400, "url 需以 http(s):// 开头")
+		writeErr(w, 400, "url 需以 http(s):// openhead")
 		return
 	}
 	if body.URL != "" {
@@ -67,7 +67,7 @@ func (s *Server) c2SettingsSet(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// token 空串=清除配置（回退 env/默认）；占位符 "…" 表示不改
+	// token emptystring=clearconfiguration（backexit env/default）；occupybit符 "…" tableshownotchange
 	if body.Token != "…" {
 		if err := s.m.PG().SetSetting(settingC2Token, strings.TrimSpace(body.Token)); err != nil {
 			writeErr(w, 500, err.Error())
@@ -75,7 +75,7 @@ func (s *Server) c2SettingsSet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.syncC2Settings()
-	// 探活：列一次 clients 验证配置
+	// 探live：columnonesecondary clients verifyconfiguration
 	cli := c2client.New(c2client.CurrentOrDefault())
 	_, err := cli.ListClients(r.Context(), nil)
 	status := "ok"

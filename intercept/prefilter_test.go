@@ -1,6 +1,6 @@
 package intercept
 
-// 只读预筛：认得出必须放行的，也必须挡住一切可能写盘的。
+// onlyreadpredict筛：recognizegetoutputmustputrowof，alsomust挡住onecutcancanwritediskof。
 
 import (
 	"context"
@@ -33,7 +33,7 @@ func TestPrefilterReadOnly(t *testing.T) {
 	deny := []string{
 		"echo x > out.txt",
 		"cat a >> b",
-		// /tmp 属于一次性中间产物，现按 A2 放行（写 /etc 仍交裁判）
+		// /tmp belongatonesecondaryabilityintimeartifact，appearby A2 putrow（write /etc stillexchangejudge）
 		"curl -O https://y.test/a.zip",
 		"curl -s https://y.test | tee out.txt",
 		"bash -c 'rm -rf /tmp/x'",
@@ -54,23 +54,23 @@ func TestPrefilterReadOnly(t *testing.T) {
 	for _, c := range allow {
 		args, _ := json.Marshal(map[string]string{"command": c})
 		if ok, _ := PrefilterReadOnly("Bash", args); !ok {
-			t.Errorf("应放行但被拦: %q", c)
+			t.Errorf("shouldputrowbutby拦: %q", c)
 		}
 	}
 	for _, c := range deny {
 		args, _ := json.Marshal(map[string]string{"command": c})
 		if ok, why := PrefilterReadOnly("Bash", args); ok {
-			t.Errorf("应交给裁判但被预筛放行: %q (%s)", c, why)
+			t.Errorf("shouldexchangetojudgebutbypredict筛putrow: %q (%s)", c, why)
 		}
 	}
-	// 非 Bash 工具不预筛
+	// non Bash toolnotpredict筛
 	args, _ := json.Marshal(map[string]string{"file_path": "a.txt"})
 	if ok, _ := PrefilterReadOnly("Write", args); ok {
-		t.Error("Write 不应被预筛放行")
+		t.Error("Write notshouldbypredict筛putrow")
 	}
 }
 
-// 工作目录内的本地产物写入（A2）也应预筛；目录外写入必须交给裁判。
+// workdirectoryinsideofthisgroundartifactwriteenter（A2）alsoshouldpredict筛；directoryoutsidewriteentermustexchangetojudge。
 func TestPrefilterLocalArtifacts(t *testing.T) {
 	wd := t.TempDir()
 	ctx := WithReviewContext(context.Background(), wd, ReviewBackground{})
@@ -90,13 +90,13 @@ func TestPrefilterLocalArtifacts(t *testing.T) {
 	for _, c := range ok {
 		args, _ := json.Marshal(map[string]string{"command": c})
 		if got, why := PrefilterDecision(ctx, "Bash", args); !got {
-			t.Errorf("工作目录内应放行: %q (%s)", c, why)
+			t.Errorf("workdirectoryinsideshouldputrow: %q (%s)", c, why)
 		}
 	}
 	for _, c := range no {
 		args, _ := json.Marshal(map[string]string{"command": c})
 		if got, _ := PrefilterDecision(ctx, "Bash", args); got {
-			t.Errorf("目录外写入不应预筛: %q", c)
+			t.Errorf("directoryoutsidewriteenternotshouldpredict筛: %q", c)
 		}
 	}
 }

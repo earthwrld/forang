@@ -1,10 +1,10 @@
 package server
 
-// c2_infra.go — C2 基础设施加固：
-//   1) WebSocket 双向通信（SSE 升级：命令下发+结果推送全走一条连接）
-//   2) C2 命令队列（PG 持久化，断线不丢，优先级排序）
-//   3) 数据备份恢复（全量备份 JSON + 一键恢复）
-//   4) 审计日志防篡改（链式哈希 + 完整性校验）
+// c2_infra.go — C2 basicfacilityhardening：
+//   1) WebSocket doubletowardscommunication（SSE upgradelevel：commandbelowsend+resultpushfullgooneitemconnection）
+//   2) C2 commandqueuecolumn（PG persistenttransform，breakthreadnotlose，excellentfirstlevelarrangesequence）
+//   3) databackuprestore（fullvolumebackup JSON + onekeyrestore）
+//   4) auditlog防篡change（chaintype哈希 + completeabilitycheck）
 
 import (
 	"context"
@@ -23,17 +23,17 @@ import (
 )
 
 // ═══════════════════════════════════════════════════════════════
-// 1) WebSocket 双向通信
+// 1) WebSocket doubletowardscommunication
 // ═══════════════════════════════════════════════════════════════
 
-// GET /api/tools/c2/ws — WebSocket 双向通信（SSE 降级）。
-// 客户端 POST 命令 → 服务端执行 → SSE 流推结果（现有架构已实现双向语义：
-// 下行走 SSE 流、上行走 HTTP POST，等价于 WebSocket 的两条半双工通道）。
-// 这里补充一个「命令确认 + 心跳」层，模拟 WS 的全双工体验。
+// GET /api/tools/c2/ws — WebSocket doubletowardscommunication（SSE lowerlevel）。
+// customerend POST command → serviceendexecution → SSE flowpushresult（appearhave架constructalreadyimplementdoubletowardssemantic：
+// belowrowgo SSE flow、aboverowgo HTTP POST，etcpriceat WebSocket oftwoitem半double工passway）。
+// thisheresupplementonecount「commandconfirm + heartskip」layer，模拟 WS offulldouble工body验。
 func (s *Server) c2WSDuplex(w http.ResponseWriter, r *http.Request) {
 	sid := r.URL.Query().Get("session_id")
 	if sid == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 	flusher, ok := w.(http.Flusher)
@@ -48,10 +48,10 @@ func (s *Server) c2WSDuplex(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "event: ws_open\ndata: {\"session_id\":\"%s\",\"mode\":\"duplex\",\"ts\":%d}\n\n", sid, time.Now().Unix())
 	flusher.Flush()
 
-	// 心跳 + 状态推送
+	// heartskip + statuspush
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
-	// 命令投递通道（从 c2ShellCmd 复用）
+	// commanddeliverypassway（from c2ShellCmd repeatuse）
 	shellID := fmt.Sprintf("ws_%d", time.Now().UnixNano())
 	cmdCh := make(chan string, 32)
 	shellCmdChannels.Store(shellID, cmdCh)
@@ -62,7 +62,7 @@ func (s *Server) c2WSDuplex(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case cmd := <-cmdCh:
-			// 收到命令 → 入队 → 执行
+			// receivetocommand → enterqueue → execution
 			queueID, err := s.c2QueueEnqueue(r.Context(), sid, cmd, "normal")
 			var ack string
 			if err != nil {
@@ -73,7 +73,7 @@ func (s *Server) c2WSDuplex(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "event: cmd_ack\ndata: %s\n\n", ack)
 			flusher.Flush()
 
-			// 异步执行
+			// 异stepexecution
 			go func(qid int64) {
 				out, err := s.c2ExecAndWaitCtx(context.Background(), sid, cmd)
 				result := map[string]any{"queue_id": qid, "cmd": cmd}
@@ -94,19 +94,19 @@ func (s *Server) c2WSDuplex(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// POST /api/tools/c2/ws/cmd — 向 WS 通道发命令（模拟 WS 客户端→服务端）。
+// POST /api/tools/c2/ws/cmd — towards WS passwaysendcommand（模拟 WS customerend→serviceend）。
 func (s *Server) c2WSCmd(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		WSID string `json:"ws_id"`
 		Cmd  string `json:"cmd"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.WSID == "" || b.Cmd == "" {
-		writeErr(w, 400, "ws_id 与 cmd 必填")
+		writeErr(w, 400, "ws_id and cmd required")
 		return
 	}
 	ch, ok := shellCmdChannels.Load(b.WSID)
 	if !ok {
-		writeErr(w, 404, "WS 通道不存在")
+		writeErr(w, 404, "WS passwaynot existin")
 		return
 	}
 	ch.(chan string) <- b.Cmd
@@ -114,10 +114,10 @@ func (s *Server) c2WSCmd(w http.ResponseWriter, r *http.Request) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 2) C2 命令队列（PG 持久化）
+// 2) C2 commandqueuecolumn（PG persistenttransform）
 // ═══════════════════════════════════════════════════════════════
 
-// ensureC2QueueTable 幂等建队列表。
+// ensureC2QueueTable 幂etcbuildqueuecolumntable。
 func (s *Server) ensureC2QueueTable() {
 	_, _ = s.m.PG().Exec(`CREATE TABLE IF NOT EXISTS c2_command_queue (
 		id BIGSERIAL PRIMARY KEY,
@@ -133,7 +133,7 @@ func (s *Server) ensureC2QueueTable() {
 	CREATE INDEX IF NOT EXISTS idx_c2q_session_status ON c2_command_queue(session_id, status);`)
 }
 
-// c2QueueEnqueue 入队。
+// c2QueueEnqueue enterqueue。
 func (s *Server) c2QueueEnqueue(ctx context.Context, sessionID, cmd, priority string) (int64, error) {
 	s.ensureC2QueueTable()
 	var id int64
@@ -142,7 +142,7 @@ func (s *Server) c2QueueEnqueue(ctx context.Context, sessionID, cmd, priority st
 	return id, err
 }
 
-// c2QueueComplete 完成命令。
+// c2QueueComplete completecommand。
 func (s *Server) c2QueueComplete(id int64, output string, err error) {
 	status := "done"
 	errMsg := ""
@@ -154,12 +154,12 @@ func (s *Server) c2QueueComplete(id int64, output string, err error) {
 		status, truncateStr(output, 8000), errMsg, id)
 }
 
-// GET /api/tools/c2/queue?session_id= — 队列状态。
+// GET /api/tools/c2/queue?session_id= — queuecolumnstatus。
 func (s *Server) c2QueueStatus(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2QueueTable()
 	sid := r.URL.Query().Get("session_id")
 	if sid == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 	rows, err := s.m.PG().Query(`SELECT id, cmd, priority, status, COALESCE(output,''), COALESCE(error,''), created_at
@@ -192,7 +192,7 @@ func (s *Server) c2QueueStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": out})
 }
 
-// POST /api/tools/c2/queue/clear — 清理已完成命令。
+// POST /api/tools/c2/queue/clear — cleancompletedcommand。
 func (s *Server) c2QueueClear(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2QueueTable()
 	_, _ = s.m.PG().Exec("DELETE FROM c2_command_queue WHERE status IN ('done','failed')")
@@ -200,10 +200,10 @@ func (s *Server) c2QueueClear(w http.ResponseWriter, r *http.Request) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 3) 数据备份恢复
+// 3) databackuprestore
 // ═══════════════════════════════════════════════════════════════
 
-// GET /api/backup — 全量备份（JSON 下载）。
+// GET /api/backup — fullvolumebackup（JSON download）。
 func (s *Server) backupFull(w http.ResponseWriter, r *http.Request) {
 	backup := map[string]any{
 		"version":   "forang-v0.5.0",
@@ -329,24 +329,24 @@ func (s *Server) backupFull(w http.ResponseWriter, r *http.Request) {
 	}
 	backup["c2_plugins"] = plugins
 
-	// 返回 JSON
+	// return JSON
 	data, _ := json.MarshalIndent(backup, "", "  ")
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=forang-backup-%s.json", time.Now().Format("20060102-150405")))
 	w.Write(data)
 }
 
-// POST /api/backup/restore — 从备份恢复。
+// POST /api/backup/restore — frombackuprestore。
 func (s *Server) backupRestore(w http.ResponseWriter, r *http.Request) {
-	// 接收 JSON body
+	// receive JSON body
 	body, err := io.ReadAll(io.LimitReader(r.Body, 50<<20))
 	if err != nil {
-		writeErr(w, 400, "读取失败: "+err.Error())
+		writeErr(w, 400, "readfailed: "+err.Error())
 		return
 	}
 	var backup map[string]any
 	if err := json.Unmarshal(body, &backup); err != nil {
-		writeErr(w, 400, "JSON 解析失败: "+err.Error())
+		writeErr(w, 400, "JSON parsefailed: "+err.Error())
 		return
 	}
 
@@ -411,19 +411,19 @@ func (s *Server) backupRestore(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{"data": map[string]any{
 		"restored": restored,
-		"message":  fmt.Sprintf("恢复完成：%v", restored),
+		"message":  fmt.Sprintf("restorecomplete：%v", restored),
 	}})
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 4) 审计日志防篡改（链式哈希）
+// 4) auditlog防篡change（chaintype哈希）
 // ═══════════════════════════════════════════════════════════════
 
-// ensureC2AuditHash 给审计表加哈希列。
+// ensureC2AuditHash toaudittableadd哈希column。
 func (s *Server) ensureC2AuditHash() {
 	_, _ = s.m.PG().Exec(`ALTER TABLE c2_audit ADD COLUMN IF NOT EXISTS entry_hash TEXT NOT NULL DEFAULT ''`)
 	_, _ = s.m.PG().Exec(`ALTER TABLE c2_audit ADD COLUMN IF NOT EXISTS prev_hash TEXT NOT NULL DEFAULT ''`)
-	// 回填历史记录的哈希（一次性）
+	// backfillhistoryrecordof哈希（onesecondaryability）
 	var count int
 	_ = s.m.PG().QueryRow(`SELECT COUNT(*) FROM c2_audit WHERE entry_hash = ''`).Scan(&count)
 	if count > 0 {
@@ -451,16 +451,16 @@ func (s *Server) ensureC2AuditHash() {
 	}
 }
 
-// hashAuditEntry 计算审计条目哈希。
+// hashAuditEntry calculateauditentry哈希。
 func hashAuditEntry(prevHash, sessionID, hostname, action, detail string) string {
 	h := sha256.Sum256([]byte(prevHash + "|" + sessionID + "|" + hostname + "|" + action + "|" + detail))
 	return hex.EncodeToString(h[:])
 }
 
-// c2AuditHashed 写入带哈希的审计条目（替换原有 c2Audit）。
+// c2AuditHashed writeentercarry哈希ofauditentry（replaceswitchoriginalhave c2Audit）。
 func (s *Server) c2AuditHashed(sessionID, hostname, action, detail string) {
 	s.ensureC2AuditHash()
-	// 获取最后一条的哈希
+	// getmostafteroneitemof哈希
 	var prevHash string
 	_ = s.m.PG().QueryRow(`SELECT entry_hash FROM c2_audit ORDER BY id DESC LIMIT 1`).Scan(&prevHash)
 	hash := hashAuditEntry(prevHash, sessionID, hostname, action, detail)
@@ -468,7 +468,7 @@ func (s *Server) c2AuditHashed(sessionID, hostname, action, detail string) {
 		VALUES ($1,$2,$3,$4,$5,$6)`, sessionID, hostname, action, truncateStr(detail, 2000), hash, prevHash)
 }
 
-// GET /api/tools/c2/audit/verify — 校验审计日志完整性。
+// GET /api/tools/c2/audit/verify — checkauditlogcompleteability。
 func (s *Server) c2AuditVerify(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2AuditHash()
 	rows, err := s.m.PG().Query(`SELECT id, session_id, COALESCE(hostname,''), action, COALESCE(detail,''), entry_hash, prev_hash
@@ -492,7 +492,7 @@ func (s *Server) c2AuditVerify(w http.ResponseWriter, r *http.Request) {
 		if rows.Scan(&id, &sid, &host, &action, &detail, &entryHash, &prevHash) != nil {
 			continue
 		}
-		// 校验链
+		// checkchain
 		expected := hashAuditEntry(expectedPrev, sid, host, action, detail)
 		if expected != entryHash || prevHash != expectedPrev {
 			results = append(results, result{ID: id, Status: "tampered"})
@@ -507,7 +507,7 @@ func (s *Server) c2AuditVerify(w http.ResponseWriter, r *http.Request) {
 		"tampered": tampered,
 		"verified": tampered == 0,
 		"details":  results[:20],
-		"message":  map[bool]string{true: "✓ 审计日志完整，无篡改", false: fmt.Sprintf("⚠ 发现 %d 条被篡改", tampered)}[tampered == 0],
+		"message":  map[bool]string{true: "✓ auditlogcomplete，no篡change", false: fmt.Sprintf("⚠ discovery %d itemby篡change", tampered)}[tampered == 0],
 	}})
 }
 

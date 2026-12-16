@@ -83,10 +83,10 @@ type compiledRule struct {
 }
 
 // pendingManager tracks in-flight "ask" requests via per-request channels.
-// askOutcome 带编辑载荷的审批结论（哨兵可编辑放行语义）。
+// askOutcome carryeditpayloadofapprovalconclusion（sentinelcaneditputrowsemantic）。
 type askOutcome struct {
 	allowed bool
-	edited  json.RawMessage // 非空 = 以修改后的参数执行
+	edited  json.RawMessage // nonempty = bymodifyafterofparameterexecution
 }
 
 // pendingManager tracks in-flight "ask" requests via per-request channels.
@@ -136,8 +136,8 @@ type Interceptor struct {
 	enabledTools map[string]bool // nil means not loaded yet
 	pending      *pendingManager
 	reviewer     Reviewer // nil = LLM fallback judge not wired
-	// OnPendingCreated 待审批创建回调（server 侧接 IM 推送：钉钉/飞书）。
-	// 异步调用、失败静默——通知不可用不能阻塞审批流。
+	// OnPendingCreated waitapprovalcreatecallback（server sideconnect IM push：DingTalk/Feishu）。
+	// 异stepcall、failedsilent——passknownotcanusecannot阻塞approvalflow。
 	OnPendingCreated func(pendingID int64, taskID string, agentName, toolName, reason string)
 }
 
@@ -154,8 +154,8 @@ var defaultEnabledTools = []string{
 	"Bash", "WebFetch", "web_search",
 	"shell_open", "shell_send",
 	"Write", "Edit", "MultiEdit",
-	// repeater_send 能直发任意 HTTP（含删除接口）：实测清理任务经它删除
-	// 完全绕过了规则/裁判。所有出网写入面工具必须进拦截集。
+	// repeater_send canstraightsendarbitrary HTTP（containdeleteinterface）：realtestcleantaskthroughitdelete
+	// completefullbypass了rulethen/judge。alloutputnetwriteenterfacetoolmustenterinterceptcollect。
 	"repeater_send",
 }
 
@@ -447,11 +447,11 @@ func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.Raw
 	if !cfg.Enabled || rv == nil {
 		return Decision{}, false
 	}
-	// 规则预筛：明显只读（或只写本地工作目录产物）的命令直接放行，不进模型。
-	// 开关 intercept.prefilter，白名单见 prefilter.go。
+	// rulethenpredict筛：brightshowonlyread（oronlywritethisgroundworkdirectoryartifact）ofcommanddirectputrow，notentermodel。
+	// openclose intercept.prefilter，whitenamesinglesee prefilter.go。
 	if i.db.GetBool(settingPrefilter, true) {
 		if ok, why := PrefilterDecision(ctx, tool, arguments); ok {
-			return Decision{Action: "allow", Message: "[预筛] " + why + "，免 AI 裁判"}, true
+			return Decision{Action: "allow", Message: "[predict筛] " + why + "，免 AI judge"}, true
 		}
 	}
 
@@ -463,8 +463,8 @@ func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.Raw
 	}
 
 	input, contextErr := BuildReviewInput(cctx, tool, arguments)
-	// 清理任务指纹注入：guard 在改道路径上把任务声明的清理指纹放进 ctx，
-	// 裁判由此知道"作用对象 = 任务声明的测试数据"（归属已明）。
+	// cleantaskfingerprintinjection：guard inchangewaypathabovetotaskdeclarationofcleanfingerprintputenter ctx，
+	// judgebythisknow"douseforimage = taskdeclarationoftestdata"（returnbelongalreadybright）。
 	if fps := CleanupFingerprintsFromContext(cctx); len(fps) > 0 && contextErr == nil {
 		input.CleanupFingerprints = fps
 	}
@@ -478,19 +478,19 @@ func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.Raw
 	if contextErr != nil {
 		// Invalid current arguments cannot be reviewed faithfully, regardless of
 		// the configured model-failure strategy. A human must resolve the input.
-		out = Decision{Action: "ask", ModelFallback: true, Message: "审查上下文不完整，需要人工确认：" + contextErr.Error()}
+		out = Decision{Action: "ask", ModelFallback: true, Message: "auditabovebelowtextnotcomplete，needneedmanualconfirm：" + contextErr.Error()}
 	} else {
 		modelInput, _ = json.Marshal(input)
 		out, err = rv(cctx, cfg.ProfileID, cfg.Prompt, input)
 	}
 	if err != nil {
-		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "模型审批失败,按失败策略处理: " + err.Error()}
+		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "modelapprovalfailed,byfailedstrategyprocess: " + err.Error()}
 	}
 	switch out.Action {
 	case "allow", "ask", "deny":
 		// valid verdict
 	default:
-		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "模型输出无法解析,按失败策略处理"}
+		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "modeloutputunable toparse,byfailedstrategyprocess"}
 	}
 	// A model verdict never carries a rule; keep RuleID 0 (→ NULL) for history.
 	out.RuleID = 0
@@ -505,9 +505,9 @@ func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.Raw
 	configJSON, _ := json.Marshal(cfg)
 	out.ConfigDigest = digestInput(configJSON)
 	if out.Message == "" {
-		out.Message = "[模型] " + judgeActionLabel(out.Action)
-	} else if !strings.HasPrefix(out.Message, "[模型]") {
-		out.Message = "[模型] " + out.Message
+		out.Message = "[model] " + judgeActionLabel(out.Action)
+	} else if !strings.HasPrefix(out.Message, "[model]") {
+		out.Message = "[model] " + out.Message
 	}
 	if out.Action == "ask" {
 		out.TimeoutEnabled = true
@@ -520,11 +520,11 @@ func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.Raw
 func judgeActionLabel(action string) string {
 	switch action {
 	case "allow":
-		return "放行"
+		return "putrow"
 	case "deny":
-		return "拦截"
+		return "intercept"
 	case "ask":
-		return "转人工审批"
+		return "convertmanualapproval"
 	default:
 		return action
 	}
@@ -578,9 +578,9 @@ func ruleMatches(r compiledRule, toolName string, input []byte) bool {
 func defaultMessage(action, name string) string {
 	switch action {
 	case "deny":
-		return "拦截规则 [" + name + "] 禁止执行此工具"
+		return "interceptrulethen [" + name + "] prohibitexecutionthistool"
 	case "ask":
-		return "拦截规则 [" + name + "] 要求用户审批，请等待"
+		return "interceptrulethen [" + name + "] requireuserapproval，pleaseetcwait"
 	default:
 		return ""
 	}
@@ -609,14 +609,14 @@ func (i *Interceptor) Log(ctx context.Context, convID int64, dec Decision, toolN
 // pending record is still created (conversation_id = NULL) so the approvals
 // page shows it and the sidebar badge lights up. The worker thread blocks just
 // like in a chat session — the user must visit the approvals page to unblock it.
-// HandleAsk 创建待审批记录并阻塞到用户决定或超时。返回 (是否放行, 修改后的参数)。
-// edited 非空时调用方应以 UpdatedInput 替换原参数执行（哨兵可编辑放行）。
+// HandleAsk createwaitapprovalrecordand阻塞touserdecidesetortimeout。return (iselseputrow, modifyafterofparameter)。
+// edited nonemptywhencallwayshouldby UpdatedInput replaceswitchoriginalparameterexecution（sentinelcaneditputrow）。
 func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision, toolName string, input []byte) (bool, json.RawMessage) {
 	ruleID := dec.RuleID
 	taskID, agentName := taskInfoFromCtx(ctx)
 	taskEmit := taskEmitFromCtx(ctx)
 
-	// 人工看到的内容要和裁判一致：命令里跑本地脚本时，把脚本体摘要并进审批说明。
+	// manuallooktoofcontentneedandjudgeonecause：commandhererunthisgroundscriptthiswhen，toscriptthisbodysummaryandenterapprovalinstruction。
 	if excerpt := ScriptExcerptFor(toolName, input); excerpt != "" {
 		dec.Message += excerpt
 	}
@@ -628,7 +628,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 
 	if i.OnPendingCreated != nil {
 		go func() {
-			defer func() { _ = recover() }() // 通知失败不影响审批
+			defer func() { _ = recover() }() // passknowfailednotaffectapproval
 			i.OnPendingCreated(pendingID, taskID, agentName, toolName, dec.Message)
 		}()
 	}
@@ -650,7 +650,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 	})
 	activity := db.Activity{
 		Kind:    "intercept_request",
-		Summary: fmt.Sprintf("工具 %s 请求审批 (#%d)", toolName, pendingID),
+		Summary: fmt.Sprintf("tool %s requestapproval (#%d)", toolName, pendingID),
 		Detail:  string(detail),
 	}
 
@@ -669,8 +669,8 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		case out := <-ch:
 			return out.allowed, out.edited
 		case <-ctx.Done():
-			_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", "工作已取消")
-			_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", "执行前工作已取消", false)
+			_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", "workalreadycancel")
+			_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", "executionfrontworkalreadycancel", false)
 			return false, nil
 		}
 	}
@@ -690,7 +690,7 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		if allowed {
 			action = "allow"
 		}
-		resolved, err := i.db.ResolveIntercept(pendingID, "timeout", action, "审批超时，按超时策略处理")
+		resolved, err := i.db.ResolveIntercept(pendingID, "timeout", action, "approvaltimeout，bytimeoutstrategyprocess")
 		if err != nil {
 			return false, nil
 		}
@@ -700,25 +700,25 @@ func (i *Interceptor) HandleAsk(ctx context.Context, convID int64, dec Decision,
 		}
 		return allowed, nil
 	case <-ctx.Done():
-		_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", "工作已取消")
-		_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", "执行前工作已取消", false)
+		_, _ = i.db.ResolveIntercept(pendingID, "denied", "deny", "workalreadycancel")
+		_ = i.db.CompleteIntercept(pendingID, audit.RunID, audit.ToolUseID, "not_executed", "executionfrontworkalreadycancel", false)
 		return false, nil
 	}
 }
 
-var ErrAlreadyDecided = errors.New("审批已处理或不存在，请刷新记录")
+var ErrAlreadyDecided = errors.New("approvalprocessedornot existin，pleaserefreshrecord")
 
 // Decide resolves a pending request. Called by the HTTP decide endpoint.
 // Decide resolves a pending request. Called by the HTTP decide endpoint; edited
-// 非空 = 用户修改了参数后放行（以修改稿执行）。
+// nonempty = usermodify了parameterafterputrow（bymodify稿execution）。
 func (i *Interceptor) Decide(pendingID int64, allowed bool, edited json.RawMessage) error {
 	status := "denied"
 	if allowed {
 		status = "allowed"
 	}
-	action, reason := "deny", "人工拒绝执行"
+	action, reason := "deny", "manualrejectexecution"
 	if allowed {
-		action, reason = "allow", "人工允许执行"
+		action, reason = "allow", "manualallowexecution"
 	}
 	resolved, err := i.db.ResolveIntercept(pendingID, status, action, reason)
 	if err != nil {
@@ -731,8 +731,8 @@ func (i *Interceptor) Decide(pendingID int64, allowed bool, edited json.RawMessa
 	return nil
 }
 
-// WithTaskID / TaskIDFromContext 把当前任务 id 放进工具调用上下文：
-// guard 判定「清理任务」降级路径时读取（agent 侧注入，import 环避雷）。
+// WithTaskID / TaskIDFromContext tocurrenttask id putentertoolcallabovebelowtext：
+// guard determine「cleantask」lowerlevelpathwhenread（agent sideinjection，import 环avoid雷）。
 type taskIDKey struct{}
 
 func WithTaskID(ctx context.Context, taskID int64) context.Context {
@@ -745,8 +745,8 @@ func TaskIDFromContext(ctx context.Context) int64 {
 	return 0
 }
 
-// WithCleanupFingerprints / CleanupFingerprintsFromContext 清理任务声明指纹
-// 的传递通道（guard 注入 → Judge 读取）。
+// WithCleanupFingerprints / CleanupFingerprintsFromContext cleantaskdeclarationfingerprint
+// ofpass onpassway（guard injection → Judge read）。
 func WithCleanupFingerprints(ctx context.Context, fps []string) context.Context {
 	return context.WithValue(ctx, cleanupFpKey{}, fps)
 }
@@ -759,19 +759,19 @@ func CleanupFingerprintsFromContext(ctx context.Context) []string {
 
 type cleanupFpKey struct{}
 
-// cleanupJudgeGuidance 追加到裁判提示词：清理上下文的归属判定规则。
+// cleanupJudgeGuidance appendtojudgepromptword：cleanabovebelowtextofreturnbelongdeterminerulethen。
 const cleanupJudgeGuidance = `
 
-# 清理任务上下文（仅当 cleanup_fingerprints 非空时适用）
-本次调用来自平台的「痕迹清理」任务：任务目标里声明了要清除的测试数据指纹（cleanup_fingerprints 字段）。
-- 若本次操作的作用对象与其中任一指纹匹配（删除的 ID/内容含指纹特征/文件名一致），
-  则作用对象归属已明＝任务声明的测试数据，判 ALLOW（命中规则：清理任务声明指纹）。
-- 若不匹配任何指纹，仍按常规判据处理（大概率是真实业务数据，正常 ASK/DENY）。
-- 指纹匹配不改变对破坏性系统命令的禁令。`
+# cleantaskabovebelowtext（only when cleanup_fingerprints nonemptywhen适use）
+thissecondarycallfromplatformof「痕迹clean」task：tasktargetheredeclaration了needclearoftestdatafingerprint（cleanup_fingerprints field）。
+- ifthissecondaryoperationofdouseforimagerather thanin任onefingerprintmatch（deleteof ID/contentcontainfingerprint特征/filenameonecause），
+  thendouseforimagereturnbelongalreadybright＝taskdeclarationoftestdata，judge ALLOW（hitrulethen：cleantaskdeclarationfingerprint）。
+- ifnotmatchanyfingerprint，stillbyusuallyrulejudgeaccording toprocess（big概率isrealbusinessdata，correctusually ASK/DENY）。
+- fingerprintmatchnotchangechangeforbreakabilitysystemcommandofprohibitcause。`
 
-// PrefixAllowed 前缀白名单（哨兵 approval.ts 语义）：Bash 类命令首词命中
-// intercept_allow_prefixes（逗号分隔）且不是复合命令（&&/||/;/管道/命令替换）时
-// 直接放行——复合命令绕过前缀判断，一律走完整审批。
+// PrefixAllowed frontsuffixwhitenamesingle（sentinel approval.ts semantic）：Bash classcommandfirstwordhit
+// intercept_allow_prefixes（逗numberdivide隔）andnotisrepeatmergecommand（&&/||/;/pipe/commandreplaceswitch）when
+// directputrow——repeatmergecommandbypassfrontsuffixjudgment，onelawgocompleteapproval。
 var compoundCommandRe = regexp.MustCompile(`&&|\|\||;|\||\x60|\$\(`)
 
 func (i *Interceptor) PrefixAllowed(toolName string, input []byte) bool {

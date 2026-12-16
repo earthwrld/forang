@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 回归：gate 开启后，agent 的环回工具调用曾被裸 404（"扫描启动失败: HTTP 404"）。
+// backreturn：gate openstartafter，agent of环backtoolcalloncebynaked 404（"scanstartfailed: HTTP 404"）。
 func TestGateInternalRequest(t *testing.T) {
 	s := &Server{}
 	cases := []struct {
@@ -16,13 +16,13 @@ func TestGateInternalRequest(t *testing.T) {
 		hdrs   map[string]string
 		want   bool
 	}{
-		{"本机直连工具接口", "127.0.0.1:5555", "/api/tools/portscan", nil, true},
-		{"本机 IPv6 回环", "[::1]:5555", "/api/tools/portscan/1", nil, true},
-		{"本机但非工具接口", "127.0.0.1:5555", "/api/tasks", nil, false},
-		{"经过 nginx（带 XFF）", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"X-Forwarded-For": "1.2.3.4"}, false},
-		{"经过 nginx（X-Real-IP）", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"X-Real-IP": "1.2.3.4"}, false},
-		{"经过 Cloudflare", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"CF-Connecting-IP": "1.2.3.4"}, false},
-		{"外部来源", "8.8.8.8:5555", "/api/tools/portscan", nil, false},
+		{"thismachinestraightconnecttoolinterface", "127.0.0.1:5555", "/api/tools/portscan", nil, true},
+		{"thismachine IPv6 back环", "[::1]:5555", "/api/tools/portscan/1", nil, true},
+		{"thismachinebutnontoolinterface", "127.0.0.1:5555", "/api/tasks", nil, false},
+		{"throughpassed nginx（carry XFF）", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"X-Forwarded-For": "1.2.3.4"}, false},
+		{"throughpassed nginx（X-Real-IP）", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"X-Real-IP": "1.2.3.4"}, false},
+		{"throughpassed Cloudflare", "127.0.0.1:5555", "/api/tools/portscan", map[string]string{"CF-Connecting-IP": "1.2.3.4"}, false},
+		{"externalsource", "8.8.8.8:5555", "/api/tools/portscan", nil, false},
 	}
 	for _, c := range cases {
 		r := httptest.NewRequest("POST", c.path, nil)

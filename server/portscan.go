@@ -1,9 +1,9 @@
 package server
 
-// portscan.go — 端口扫描（移植自 AI-PENTEST scan_tools.py 的端口扫描，Go 原生
-// 并发 TCP dial，无 nmap/masscan 外部依赖）。任务落 scan_jobs 表，前端轮询进度。
-// targets 支持：逗号分隔 host / a.b.c.d-e / CIDR(/24 内)。ports 支持：top100 /
-// 逗号列表 / 区间 8000-8100 组合。
+// portscan.go — portscan（portself AI-PENTEST scan_tools.py ofportscan，Go native
+// andsend TCP dial，no nmap/masscan externaldependency）。taskfall scan_jobs table，frontendroundinquireenterdegree。
+// targets support：逗numberdivide隔 host / a.b.c.d-e / CIDR(/24 inside)。ports support：top100 /
+// 逗numbercolumntable / areatime 8000-8100 groupmerge。
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-// top100Ports 常见 TCP 端口（nmap top100 子集，渗透够用）。
+// top100Ports usuallysee TCP port（nmap top100 subcollect，penetration够use）。
 var top100Ports = []int{
 	21, 22, 23, 25, 53, 80, 81, 110, 111, 135, 139, 143, 443, 445, 465, 500, 514, 543,
 	548, 554, 587, 631, 646, 873, 990, 993, 995, 1080, 1099, 1194, 1433, 1434, 1521,
@@ -35,7 +35,7 @@ var top100Ports = []int{
 	32400, 33060, 50000, 50070, 50090, 61616, 63791,
 }
 
-var portScanMu sync.Mutex // 同一时刻只跑一个端口扫描（资源保护）
+var portScanMu sync.Mutex // sameonewhen刻onlyrunonecountportscan（资sourceprotect）
 
 // POST /api/tools/portscan {targets, ports?, timeout_sec?} → {data:{job_id, hosts, ports}}
 func (s *Server) portScanStart(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +51,7 @@ func (s *Server) portScanStart(w http.ResponseWriter, r *http.Request) {
 	}
 	targets := strings.TrimSpace(b.Targets)
 	if targets == "" {
-		writeErr(w, 400, "targets 不能为空")
+		writeErr(w, 400, "targets cannotisempty")
 		return
 	}
 	if b.TimeoutSec <= 0 || b.TimeoutSec > 3600 {
@@ -70,7 +70,7 @@ func (s *Server) portScanStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(hosts) > 512 {
-		writeErr(w, 400, fmt.Sprintf("展开后主机数 %d 超上限 512", len(hosts)))
+		writeErr(w, 400, fmt.Sprintf("displayopenafterhostcount %d exceedlimit 512", len(hosts)))
 		return
 	}
 	ports, err := resolveScanPorts(portsSpec)
@@ -109,7 +109,7 @@ func (s *Server) runPortScan(jobID int64, hosts []string, ports []int, timeoutSe
 		Scanned   int          `json:"scanned"`
 		Total     int          `json:"total"`
 		OpenTotal int          `json:"open_total"`
-		DialErr   string       `json:"dial_error,omitempty"` // 出口不支持 TCP 拨号等致命错误
+		DialErr   string       `json:"dial_error,omitempty"` // outputportnotsupport TCP 拨numberetccauselifeerror
 	}
 	f := findingsT{Hosts: []hostResult{}, Total: len(hosts), Scanned: 0}
 	save := func() {
@@ -130,9 +130,9 @@ func (s *Server) runPortScan(jobID int64, hosts []string, ports []int, timeoutSe
 			defer wg.Done()
 			open := []int{}
 			var hostWG sync.WaitGroup
-			// 测试网络出口：按主机网段选出口（direct=系统路由，网线接内网口即通；
-			// socks5=经代理拨号，平台不在内网时打内网）。http 代理不支持任意 TCP，
-			// 该网段扫描直接标记失败并提示。
+			// testnetworkoutputport：byhostnetsegmentselectoutputport（direct=systemrouteby，netthreadconnectintranetporti.e.pass；
+			// socks5=throughproxy拨number，platformnotinintranetwhenhitintranet）。http proxynotsupportarbitrary TCP，
+			// thisnetsegmentscandirectmarkfailedandprompt。
 			dial, dialErr := ExitDialContext(ctx, s.MatchExit(h), 2500*time.Millisecond)
 			for _, p := range ports {
 				hostWG.Add(1)
@@ -170,7 +170,7 @@ func (s *Server) runPortScan(jobID int64, hosts []string, ports []int, timeoutSe
 				f.OpenTotal += len(open)
 			}
 			f.Scanned++
-			if time.Since(lastSave) > 2*time.Second { // 节流写进度
+			if time.Since(lastSave) > 2*time.Second { // 节flowwriteenterdegree
 				lastSave = time.Now()
 				save()
 			}
@@ -182,12 +182,12 @@ func (s *Server) runPortScan(jobID int64, hosts []string, ports []int, timeoutSe
 	_, _ = db.Exec("UPDATE scan_jobs SET status='done', updated_at=now() WHERE id=$1", jobID)
 }
 
-// GET /api/tools/portscan — 最近 20 个任务。
+// GET /api/tools/portscan — mostnear 20 counttask。
 func (s *Server) portScanList(w http.ResponseWriter, r *http.Request) {
 	s.scanJobList(w, "port")
 }
 
-// GET /api/tools/portscan/{id} — 任务详情（含 findings）。
+// GET /api/tools/portscan/{id} — taskdetails（contain findings）。
 func (s *Server) portScanDetail(w http.ResponseWriter, r *http.Request) {
 	s.scanJobDetail(w, r, "port")
 }
@@ -238,7 +238,7 @@ func (s *Server) scanJobDetail(w http.ResponseWriter, r *http.Request, kind stri
 		"SELECT targets, status, params, findings, created_at FROM scan_jobs WHERE id=$1 AND kind=$2", id, kind).
 		Scan(&targets, &status, &params, &findings, &ct)
 	if err != nil {
-		writeErr(w, 404, "job 不存在")
+		writeErr(w, 404, "job not existin")
 		return
 	}
 	created := ""
@@ -252,7 +252,7 @@ func (s *Server) scanJobDetail(w http.ResponseWriter, r *http.Request, kind stri
 	}})
 }
 
-// expandScanTargets 展开：逗号分隔、a-b 区间、CIDR（/24 内）。
+// expandScanTargets displayopen：逗numberdivide隔、a-b areatime、CIDR（/24 inside）。
 func expandScanTargets(spec string) ([]string, error) {
 	seen := map[string]bool{}
 	out := []string{}
@@ -265,11 +265,11 @@ func expandScanTargets(spec string) ([]string, error) {
 		if strings.Contains(part, "/") {
 			ip, ipnet, err := net.ParseCIDR(part)
 			if err != nil {
-				return nil, fmt.Errorf("CIDR 不合法: %s", part)
+				return nil, fmt.Errorf("CIDR notmergeway: %s", part)
 			}
 			ones, bits := ipnet.Mask.Size()
 			if bits-ones > 12 {
-				return nil, fmt.Errorf("CIDR %s 网段过大（最多 /20）", part)
+				return nil, fmt.Errorf("CIDR %s netsegmentpassedbig（mostmultiple /20）", part)
 			}
 			for cur := ip.Mask(ipnet.Mask); ipnet.Contains(cur); incIP(cur) {
 				if !seen[cur.String()] {
@@ -277,12 +277,12 @@ func expandScanTargets(spec string) ([]string, error) {
 					out = append(out, cur.String())
 				}
 				if len(out) > 512 {
-					return nil, fmt.Errorf("展开主机数超上限 512")
+					return nil, fmt.Errorf("displayopenhostcountexceedlimit 512")
 				}
 			}
 			continue
 		}
-		// a-b 区间（仅 IPv4 末段）
+		// a-b areatime（only IPv4 末segment）
 		if i := strings.Index(part, "-"); i > 0 {
 			lo := net.ParseIP(strings.TrimSpace(part[:i]))
 			if lo != nil && lo.To4() != nil {
@@ -300,16 +300,16 @@ func expandScanTargets(spec string) ([]string, error) {
 					continue
 				}
 			}
-			return nil, fmt.Errorf("区间不合法: %s", part)
+			return nil, fmt.Errorf("areatimenotmergeway: %s", part)
 		}
-		// 单 host：域名原样保留（dial 时解析）
+		// single host：domainas iskeep（dial whenparse）
 		if !seen[part] {
 			seen[part] = true
 			out = append(out, part)
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("无有效目标")
+		return nil, fmt.Errorf("novalidtarget")
 	}
 	return out, nil
 }
@@ -323,7 +323,7 @@ func incIP(ip net.IP) {
 	}
 }
 
-// resolveScanPorts 端口规格：top100 / 80,443 / 8000-8100 组合。
+// resolveScanPorts portruleframe：top100 / 80,443 / 8000-8100 groupmerge。
 func resolveScanPorts(spec string) ([]int, error) {
 	spec = strings.ToLower(strings.TrimSpace(spec))
 	if spec == "" || spec == "top100" {
@@ -341,7 +341,7 @@ func resolveScanPorts(spec string) ([]int, error) {
 			lo, e1 := strconv.Atoi(strings.TrimSpace(bounds[0]))
 			hi, e2 := strconv.Atoi(strings.TrimSpace(bounds[1]))
 			if e1 != nil || e2 != nil || lo < 1 || hi < lo || hi > 65535 || hi-lo > 20000 {
-				return nil, fmt.Errorf("端口区间不合法: %s", part)
+				return nil, fmt.Errorf("portareatimenotmergeway: %s", part)
 			}
 			for p := lo; p <= hi; p++ {
 				if !seen[p] {
@@ -353,7 +353,7 @@ func resolveScanPorts(spec string) ([]int, error) {
 		}
 		p, err := strconv.Atoi(part)
 		if err != nil || p < 1 || p > 65535 {
-			return nil, fmt.Errorf("端口不合法: %s", part)
+			return nil, fmt.Errorf("portnotmergeway: %s", part)
 		}
 		if !seen[p] {
 			seen[p] = true
@@ -361,7 +361,7 @@ func resolveScanPorts(spec string) ([]int, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("无有效端口")
+		return nil, fmt.Errorf("novalidport")
 	}
 	sort.Ints(out)
 	return out, nil

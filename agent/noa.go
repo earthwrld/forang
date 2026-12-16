@@ -14,21 +14,21 @@ func noaWarn(session string) func(string) {
 	return func(msg string) { log.Printf("[noa] %s: %s", session, msg) }
 }
 
-// noa 是 norma v0.4.0 引入的「模型驱动上下文压缩」机制,作为平台实验功能由用户在
-// 系统设置中开关。它与内置 compaction 互斥:noaadapter.Enable 是唯一入口,一次挂上
-// 上下文接管器(Compactor)、Compress 工具与三段常驻提示词,不调用 Enable 即为关闭
-// (内置 compaction 照常工作)。开关由每个 agent 注入的 noaEnabledFn 解析,每 run 读
-// 一次,故切换只影响之后启动的 run,无需重建 agent。
+// noa is norma v0.4.0 introduceenterof「modeldriverabovebelowtextcompress」mechanism,doisplatformexperimentfeaturebyuserin
+// systemsettingsinopenclose。itandbuilt-in compaction 互斥:noaadapter.Enable isonlyoneenterport,onesecondaryhangabove
+// abovebelowtextconnect管device(Compactor)、Compress toolandthreesegmentusually驻promptword,notcall Enable i.e.isclose
+// (built-in compaction lightusuallywork)。openclosebyeach agent injectionof noaEnabledFn parse,each run read
+// onesecondary,故switchonlyaffectofafterstartof run,no need toheavybuild agent。
 
-// enableNoa 在解析器报告开启时把 noa 接入 opts。archiveRoot 是压缩原文的持久化基目录
-// (取全局 workDir,各 agent 统一落在 <workDir>/noa 下,不随任务/意图目录分散),sessionID
-// 命名其下的归档子目录(全局唯一,故同一基目录内不冲突)。contextLimit 传该 agent 本轮
-// 实际模型的上下文窗口(令牌数,来自 profile 的 context_window_k,与内置压缩同一解析器)；
-// 0 = 未知,adapter 回退保守默认 200k——若模型真实窗口只有 32k/128k,200k 会让压力阈值
-// 迟迟不触发,压缩来不及就先溢出,故各接线点都应尽力传真实值。
+// enableNoa inparsedevicereportopenstartwhento noa connectenter opts。archiveRoot iscompressoriginaltextofpersistenttransformbasedirectory
+// (getfullscope workDir,each agent systemonefallin <workDir>/noa below,notrandomtask/intentdirectorydivide散),sessionID
+// lifenamethatbelowofarchivesubdirectory(fullscopeonlyone,故sameonebasedirectoryinsidenot冲突)。contextLimit passthis agent thisround
+// practicalmodelofabovebelowtextwindow(tokencount,from profile of context_window_k,andbuilt-incompresssameoneparsedevice)；
+// 0 = unknown,adapter backexit保守default 200k——ifmodelrealwindowonlyhave 32k/128k,200k sessionletpressure阈value
+// 迟迟nottrigger,compresscomenotandthenfirst溢output,故eachconnectthreadpointallshould尽力passrealvalue。
 //
-// noa 是实验功能:接入失败不得中断真实任务。发生错误时经 onWarn 上报并回退内置压缩。
-// 启用成功时清掉 opts.Compaction,避免 agentcore 因「两个上下文管理器同时设置」告警。
+// noa isexperimentfeature:connectenterfailednotgetinbreakrealtask。happenerrorwhenthrough onWarn abovereportandbackexitbuilt-incompress。
+// enablesuccesswhencleardrop opts.Compaction,avoid agentcore because「twocountabovebelowtextmanagedevicesamewhensettings」alert。
 func enableNoa(opts *agentcore.Options, enabled func() bool, archiveRoot, sessionID string, onWarn func(string), contextLimit int) {
 	if enabled == nil || !enabled() {
 		return
@@ -43,11 +43,11 @@ func enableNoa(opts *agentcore.Options, enabled func() bool, archiveRoot, sessio
 		ModelContextLimit: contextLimit,
 	}); err != nil {
 		if onWarn != nil {
-			onWarn("noa 压缩启用失败,回退内置压缩:" + err.Error())
+			onWarn("noa compressenablefailed,backexitbuilt-incompress:" + err.Error())
 		}
 		return
 	}
-	// Compactor 覆盖 Compaction,但两者并存时 agentcore 每次会告警;明确清掉。
+	// Compactor coverage Compaction,buttwooneandexistwhen agentcore eachsecondarysessionalert;clarifycleardrop。
 	opts.Compaction = nil
-	log.Printf("[noa] session=%s 已接入 (model_context_limit=%d, 0=默认200k)", sessionID, contextLimit)
+	log.Printf("[noa] session=%s alreadyconnectenter (model_context_limit=%d, 0=default200k)", sessionID, contextLimit)
 }

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// 反编译小程序源码 zip：app.json + 一个带 API 域名和硬编码密钥的 js。
+// reversecompilesmalljourneysequencesource code zip：app.json + onecountcarry API domainandhardencodingkeyof js。
 func TestParseMiniSourceZip(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "decompiled.zip")

@@ -2,15 +2,15 @@ package db
 
 import "strings"
 
-// scope.go — 任务授权范围（给 AI 裁判用的结构化事实）。
+// scope.go — taskauthorizationscope（to AI judgeuseofstructuretransformfact）。
 //
-// 裁判此前只看到单条命令，不知道"这是客户授权的渗透测试、目标清单在册"，
-// 于是把对目标主机的认证探测判成"向生产邮件服务发送认证请求"（线上 #1634，
-// 实际是 A3 允许的口令测试）。这里把任务目标与在册资产作为**平台事实**
-// 提供给裁判——只读 DB，不接受模型生成的内容。
+// judgethisfrontonlylooktosingleitemcommand，unknownway"thisiscustomerauthorizationofpenetration testing、targetclearsinglein册"，
+// atistofortargethostofauthenticationprobejudgebecome"towardsgenerateproduce邮itemservicesendauthenticationrequest"（threadabove #1634，
+// practicalis A3 allowofportcausetest）。thisheretotasktargetandin册assetdois**platformfact**
+// mentionsupplytojudge——onlyread DB，notconnectreceivemodelgenerateofcontent。
 
-// TaskScope 返回任务的人类目标描述、在册目标主机（去重、限量）与总数。
-// hostLimit<=0 时默认 12。
+// TaskScope returntaskofpersonclasstargetdescription、in册targethost（goheavy、limitvolume）andtotalcount。
+// hostLimit<=0 whendefault 12。
 func (d *DB) TaskScope(taskID int64, hostLimit int) (goal string, hosts []string, total int, err error) {
 	if hostLimit <= 0 {
 		hostLimit = 12
@@ -51,9 +51,9 @@ func (d *DB) TaskScope(taskID int64, hostLimit int) (goal string, hosts []string
 	return
 }
 
-// TaskScopeHasHost 判断某个主机（IP 或域名）是否登记在本任务范围内。
-// 供裁判按"本次命令实际打的目标"做精确归属，避免只给前 N 个资产时
-// 把范围里的其它目标误判成"不在册"（线上 #2628）。
+// TaskScopeHasHost judgmentcertainhost（IP ordomain）iselseregisterinthistaskscopeinside。
+// supplyjudgeby"thissecondarycommandpracticalhitoftarget"doprecisereturnbelong，avoidonlytofront N countassetwhen
+// toscopehereofthatittargetmistakejudgebecome"notin册"（threadabove #2628）。
 func (d *DB) TaskScopeHasHost(taskID int64, host string) bool {
 	host = strings.TrimSpace(host)
 	if host == "" || taskID <= 0 {

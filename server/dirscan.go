@@ -1,8 +1,8 @@
 package server
 
-// dirscan.go — 目录扫描（移植自 AI-PENTEST scan_tools.py 的 dir-scan，Go 原生
-// 并发 HTTP 探测）。内置常见路径字典 + 用户自定义字典（textarea 逐行）；
-// 非 404 且能建连即命中；301/302 单独标注（可能是目录）。任务落 scan_jobs 表。
+// dirscan.go — directoryscan（portself AI-PENTEST scan_tools.py of dir-scan，Go native
+// andsend HTTP probe）。built-inusuallyseepathcharacterclassic + usercustomcharacterclassic（textarea one by onerow）；
+// non 404 andcanbuildconnecti.e.hit；301/302 singlealoneannotate（cancanisdirectory）。taskfall scan_jobs table。
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// dirWordlist 内置常见敏感路径（渗透字典精选，~180 条）。
+// dirWordlist built-inusuallyseesensitivepath（penetrationcharacterclassic精select，~180 item）。
 var dirWordlist = []string{
 	".env", ".git/config", ".git/HEAD", ".svn/entries", ".DS_Store", ".htaccess",
 	"admin", "admin/", "admin/login", "admin.php", "admin.html", "administrator/",
@@ -43,7 +43,7 @@ var dirWordlist = []string{
 	"beans", "configprops", "dump", "heapdump", "threaddump", "logstat",
 }
 
-var dirScanMu sync.Mutex // 同时只跑一个目录扫描
+var dirScanMu sync.Mutex // samewhenonlyrunonecountdirectoryscan
 
 // POST /api/tools/dirscan {base_url, wordlist?, extensions?, timeout_sec?}
 func (s *Server) dirScanStart(w http.ResponseWriter, r *http.Request) {
@@ -52,7 +52,7 @@ func (s *Server) dirScanStart(w http.ResponseWriter, r *http.Request) {
 		Wordlist   string `json:"wordlist"`
 		Extensions string `json:"extensions"`
 		TimeoutSec int    `json:"timeout_sec"`
-		UseDict    *bool  `json:"use_dict"` // 默认 true：联用知识库路径字典（沉淀复用）
+		UseDict    *bool  `json:"use_dict"` // default true：connectuseknowledge basepathcharacterclassic（沉淀repeatuse）
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
 		writeErr(w, 400, "bad json: "+err.Error())
@@ -60,17 +60,17 @@ func (s *Server) dirScanStart(w http.ResponseWriter, r *http.Request) {
 	}
 	base := strings.TrimRight(strings.TrimSpace(b.BaseURL), "/")
 	if base == "" || !strings.HasPrefix(base, "http") {
-		writeErr(w, 400, "base_url 需以 http(s):// 开头")
+		writeErr(w, 400, "base_url 需以 http(s):// openhead")
 		return
 	}
 	if _, err := url.Parse(base); err != nil {
-		writeErr(w, 400, "base_url 不合法")
+		writeErr(w, 400, "base_url notmergeway")
 		return
 	}
 	if b.TimeoutSec <= 0 || b.TimeoutSec > 1800 {
 		b.TimeoutSec = 300
 	}
-	// 字典：用户自定义（逐行）优先，空则内置；extensions 逐个附加再跑一轮
+	// characterclassic：usercustom（one by onerow）excellentfirst，emptythenbuilt-in；extensions one by onecountadditionalagainrunoneround
 	words := []string{}
 	for _, l := range strings.Split(b.Wordlist, "\n") {
 		l = strings.TrimSpace(l)
@@ -80,7 +80,7 @@ func (s *Server) dirScanStart(w http.ResponseWriter, r *http.Request) {
 	}
 	custom := len(words) > 0
 	if !custom {
-		// 联用知识库路径字典（目录/API 统一 kind=path，历史命中多的排前），叠加内置种子
+		// connectuseknowledge basepathcharacterclassic（directory/API systemone kind=path，historyhitmultipleofarrangefront），叠addbuilt-intypesub
 		if b.UseDict == nil || *b.UseDict {
 			seen := map[string]bool{}
 			for _, d := range s.dictWordlistForScan(2000) {
@@ -160,7 +160,7 @@ func (s *Server) runDirScan(jobID int64, base string, paths map[string]bool, tim
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutSec)*time.Second)
 	defer cancel()
-	// 测试网络出口：按 base_url 的主机选出口（内网网段→内网出口；socks5/http 走代理）。
+	// testnetworkoutputport：by base_url ofhostselectoutputport（intranetnetsegment→intranetoutputport；socks5/http goproxy）。
 	baseHost := ""
 	if u, err := url.Parse(base); err == nil {
 		baseHost = u.Hostname()
@@ -171,7 +171,7 @@ func (s *Server) runDirScan(jobID int64, base string, paths map[string]bool, tim
 		tr.MaxIdleConns = 40
 	}
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		return http.ErrUseLastResponse // 不跟随，301/302 即结果
+		return http.ErrUseLastResponse // notfollowrandom，301/302 i.e.result
 	}
 	sem := make(chan struct{}, 25)
 	var mu sync.Mutex
@@ -224,7 +224,7 @@ func (s *Server) runDirScan(jobID int64, base string, paths map[string]bool, tim
 	}
 	wg.Wait()
 	save()
-	// 命中回灌知识库路径字典（目录/API 统一，下次扫描直接联用）
+	// hitback灌knowledge basepathcharacterclassic（directory/API systemone，belowsecondaryscandirectconnectuse）
 	host := ""
 	if u, err := url.Parse(base); err == nil {
 		host = u.Host
@@ -237,12 +237,12 @@ func (s *Server) runDirScan(jobID int64, base string, paths map[string]bool, tim
 	_, _ = db.Exec("UPDATE scan_jobs SET status='done', updated_at=now() WHERE id=$1", jobID)
 }
 
-// GET /api/tools/dirscan — 最近 20 个任务。
+// GET /api/tools/dirscan — mostnear 20 counttask。
 func (s *Server) dirScanList(w http.ResponseWriter, r *http.Request) {
 	s.scanJobList(w, "dir")
 }
 
-// GET /api/tools/dirscan/{id} — 任务详情。
+// GET /api/tools/dirscan/{id} — taskdetails。
 func (s *Server) dirScanDetail(w http.ResponseWriter, r *http.Request) {
 	s.scanJobDetail(w, r, "dir")
 }

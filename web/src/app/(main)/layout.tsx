@@ -38,9 +38,9 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
     if (auth.getToken()) {
       setAuthed(true);
     } else {
-      // 客户端守卫认为未登录时，必须同时清掉 cookie：否则 proxy.ts 仅凭
-      // “cookie 存在”就把我们从 /login 又重定向回主界面，与本守卫来回弹跳
-      // 形成无限重定向 → 白屏（cookie 与 localStorage 不一致时触发）。
+      // customerend守卫recognizeisnot logged inwhen，mustsamewhencleardrop cookie：elsethen proxy.ts only凭
+      // “cookie existin”thento我们from /login 又heavytargetedbackmainboundaryface，andthis守卫comeback弹skip
+      // shapebecomenolimitheavytargeted → white屏（cookie and localStorage notonecausewhentrigger）。
       auth.clearToken();
       window.location.href = "/login";
     }

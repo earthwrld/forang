@@ -1,8 +1,8 @@
 package server
 
-// report_findings.go — 漏洞中台报告：基于 findings 表（而非探索图旧链路）生成
-// 渗透测试报告。Word 版嵌入 finding_evidence 里的截图（repeater_capture /
-// web_screenshot / droid 截图），并附评审 CVSS 与结论。
+// report_findings.go — vulnerabilityinplatformreport：baseat findings table（andnonexplorationimageoldchainroute）generate
+// penetration testingreport。Word versionembedded finding_evidence hereofscreenshot（repeater_capture /
+// web_screenshot / droid screenshot），andattachreview CVSS andconclusion。
 
 import (
 	"fmt"
@@ -20,7 +20,7 @@ import (
 
 var sevOrder = map[string]int{"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
-// GET /api/tasks/{id}/report/markdown — 漏洞中台附录 Markdown（findings 表发现）。
+// GET /api/tasks/{id}/report/markdown — vulnerabilityinplatformattachrecord Markdown（findings tablediscovery）。
 func (s *Server) taskReportMarkdown(w http.ResponseWriter, r *http.Request) {
 	md := s.findingsAppendixMarkdown(r.PathValue("id"))
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
@@ -35,23 +35,23 @@ func sortFindingsBySeverity(fs []*db.DBFinding) {
 
 func (s *Server) buildFindingsDocx(t *Task, fs []*db.DBFinding) (doc *Docx) {
 	doc = NewDocx()
-	doc.Heading(1, "渗透测试报告")
-	doc.Paragraph("目标系统: " + firstNonEmpty(cleanCoverName(t.Description), "目标系统"))
-	doc.Paragraph("生成时间: " + time.Now().Format("2006-01-02 15:04:05"))
-	doc.Paragraph(fmt.Sprintf("发现总数: %d", len(fs)))
+	doc.Heading(1, "penetration testingreport")
+	doc.Paragraph("targetsystem: " + firstNonEmpty(cleanCoverName(t.Description), "targetsystem"))
+	doc.Paragraph("generatewhentime: " + time.Now().Format("2006-01-02 15:04:05"))
+	doc.Paragraph(fmt.Sprintf("discoverytotalcount: %d", len(fs)))
 
-	// 统计表
+	// systemcounttable
 	counts := map[string]int{}
 	for _, f := range fs {
 		counts[f.Severity]++
 	}
 	rows := make([][]string, 0, 5)
 	for _, sev := range []string{"critical", "high", "medium", "low", "info"} {
-		label := map[string]string{"critical": "严重", "high": "高危", "medium": "中危", "low": "低危", "info": "信息"}[sev]
+		label := map[string]string{"critical": "strictheavy", "high": "highdanger", "medium": "indanger", "low": "lowdanger", "info": "information"}[sev]
 		rows = append(rows, []string{label, strconv.Itoa(counts[sev])})
 	}
-	doc.Heading(2, "风险统计（按评审后等级）")
-	doc.Table([]string{"等级", "数量"}, rows)
+	doc.Heading(2, "风险systemcount（byreviewafteretclevel）")
+	doc.Table([]string{"etclevel", "countvolume"}, rows)
 
 	for i, f := range fs {
 		doc.PageBreak()
@@ -61,41 +61,41 @@ func (s *Server) buildFindingsDocx(t *Task, fs []*db.DBFinding) (doc *Docx) {
 		}
 		doc.Heading(2, fmt.Sprintf("%d. %s", i+1, title))
 
-		// 评审/CVSS 信息
+		// review/CVSS information
 		upg, uerr := s.GetFindingUpgrade(f.ID)
 		rev := ""
-		cvssTxt := "未评审"
+		cvssTxt := "notreview"
 		if uerr == nil && upg != nil {
 			if upg.Cvss > 0 {
 				cvssTxt = fmt.Sprintf("CVSS %.1f（%s）", upg.Cvss, upg.CvssVector)
 			}
 			if upg.Review != nil && upg.Review.State == "done" {
-				tag := "评审通过"
+				tag := "reviewpasspassed"
 				if upg.Review.Dubious {
-					tag = "评审存疑（证据缺口，等级已封顶中危）"
+					tag = "reviewexist疑（evidencelackport，etclevelalreadysealtopindanger）"
 				}
 				rev = fmt.Sprintf("%s：%s", tag, upg.Review.Reason)
 			}
 		}
-		statusLabel := map[string]string{"pending": "待处理", "in_progress": "处理中", "confirmed": "已确认",
-			"resolved": "已处理", "fixed": "已修复", "false_positive": "误报", "ignored": "忽略",
-			"duplicate": "重复", "risk_accepted": "风险接受"}[f.Status]
-		doc.Paragraph(fmt.Sprintf("等级: %s ｜ %s ｜ 状态: %s ｜ 发现者: %s ｜ 时间: %s",
+		statusLabel := map[string]string{"pending": "pending", "in_progress": "processing", "confirmed": "alreadyconfirm",
+			"resolved": "processed", "fixed": "alreadyfixed", "false_positive": "mistakereport", "ignored": "ignore",
+			"duplicate": "repeat", "risk_accepted": "风险connectreceive"}[f.Status]
+		doc.Paragraph(fmt.Sprintf("etclevel: %s ｜ %s ｜ status: %s ｜ discoveryone: %s ｜ whentime: %s",
 			strings.ToUpper(f.Severity), cvssTxt, statusLabel, f.Worker, f.CreatedAt.Format("2006-01-02 15:04")))
 		if rev != "" {
-			doc.Paragraph("评审结论: " + rev)
+			doc.Paragraph("reviewconclusion: " + rev)
 		}
 		if f.Summary != "" {
-			doc.Heading(3, "描述")
+			doc.Heading(3, "description")
 			writeSummaryDocx(doc, parseSummary(f.Summary))
 		}
 		if _, ec, _ := finalizeFindingForReport(f.Packet, f.Evidence); ec != "" {
-			doc.Heading(3, "验证结论")
+			doc.Heading(3, "verifyconclusion")
 			doc.Paragraph(plainVerdict(f))
-			doc.Heading(3, "验证过程")
+			doc.Heading(3, "verifypassedjourney")
 			doc.CodeBlock(ec)
 		}
-		// 结构化证据（截图嵌图 / 命令输出）
+		// structuretransformevidence（screenshotembedimage / commandoutput）
 		if evs, err := s.ListFindingEvidence(f.ID); err == nil {
 			var shots []db.FindingEvidence
 			for _, e := range evs {
@@ -105,13 +105,13 @@ func (s *Server) buildFindingsDocx(t *Task, fs []*db.DBFinding) (doc *Docx) {
 				}
 				var blk strings.Builder
 				if e.Command != "" {
-					blk.WriteString("命令: " + e.Command + "\n")
+					blk.WriteString("command: " + e.Command + "\n")
 				}
 				if e.Output != "" {
-					blk.WriteString("输出:\n" + e.Output)
+					blk.WriteString("output:\n" + e.Output)
 				}
 				if blk.Len() > 0 {
-					doc.Heading(3, "证据: "+firstNonEmpty(e.Note, e.Kind))
+					doc.Heading(3, "evidence: "+firstNonEmpty(e.Note, e.Kind))
 					doc.CodeBlock(blk.String())
 				}
 			}
@@ -119,14 +119,14 @@ func (s *Server) buildFindingsDocx(t *Task, fs []*db.DBFinding) (doc *Docx) {
 				if _, err := os.Stat(e.Path); err != nil {
 					continue
 				}
-				caption := firstNonEmpty(e.Note, "证据截图")
-				doc.Heading(3, "证据截图: "+caption)
+				caption := firstNonEmpty(e.Note, "evidencescreenshot")
+				doc.Heading(3, "evidencescreenshot: "+caption)
 				doc.Image(e.Path, caption)
 			}
 		}
-		// 流量样本（已绑定的 HTTP 证据）
+		// trafficsamplethis（alreadybindof HTTP evidence）
 		if len(f.TrafficBindings) > 0 {
-			doc.Heading(3, "流量证据")
+			doc.Heading(3, "trafficevidence")
 			for _, b := range f.TrafficBindings {
 				doc.Paragraph(fmt.Sprintf("[%s] %s %s", b.Role, b.Snapshot.Method, b.Snapshot.URL))
 				if b.Snapshot.ReqHead != "" {
@@ -147,13 +147,13 @@ func firstNonEmpty(vals ...string) string {
 	return ""
 }
 
-// findingsAppendixMarkdown 漏洞中台附录：本任务 findings 表发现。
-// 2026-11-23 重排版（用户反馈"导出的 md 格式不太美观"）：
-//   - 报告头：标题 + 任务元信息 + 风险统计表 + 目录（HTML 锚点，渲染器无关）
-//   - 等级用 emoji 徽标（🔴 严重…），状态中文化
-//   - CVSS 与评审结论拆开：定级行只留分数，结论独立成引用块
-//   - 验证过程里的 A/B 对照矩阵（| 开头行）自动提出代码块渲染成真表格
-//   - 截图链接拼接 public_base_url（导出后平台外可看）
+// findingsAppendixMarkdown vulnerabilityinplatformattachrecord：thistask findings tablediscovery。
+// 2026-11-23 heavyarrangeversion（userfeedback"exportof md formatnot太美观"）：
+//   - reporthead：title + task元information + 风险systemcounttable + directory（HTML anchorpoint，renderdevicenoclose）
+//   - etcleveluse emoji 徽mark（🔴 strictheavy…），statusintexttransform
+//   - CVSS andreviewconclusionsplitopen：setlevelrowonlykeepdividecount，conclusionstandalonebecomeintroduceusechunk
+//   - verifypassedjourneyhereof A/B forlight矩阵（| openheadrow）automaticmentionoutputcodechunkrenderbecometruetableframe
+//   - screenshotchainconnectspellconnect public_base_url（exportafterplatformoutsidecanlook）
 func (s *Server) findingsAppendixMarkdown(tID string) string {
 	pid, err := strconv.ParseInt(tID, 10, 64)
 	if err != nil || pid <= 0 {
@@ -169,7 +169,7 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 			own = append(own, f)
 		}
 	}
-	// 0 findings 但有攻击动作的任务（纯扫描类）也要出动作留痕附录。
+	// 0 findings buthaveattackmovedooftask（purescanclass）alsoneedoutputmovedokeep痕attachrecord。
 	actionMD := s.taskActionRowsMarkdown(pid)
 	if len(own) == 0 {
 		return actionMD
@@ -177,34 +177,34 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 	sortFindingsBySeverity(own)
 
 	sevLabel := map[string]string{
-		"critical": "🔴 严重", "high": "🟠 高危", "medium": "🟡 中危",
-		"low": "🔵 低危", "info": "⚪ 信息",
+		"critical": "🔴 strictheavy", "high": "🟠 highdanger", "medium": "🟡 indanger",
+		"low": "🔵 lowdanger", "info": "⚪ information",
 	}
-	statusLabel := map[string]string{"pending": "待处理", "in_progress": "处理中", "confirmed": "已确认",
-		"resolved": "已处理", "fixed": "已修复", "false_positive": "误报", "ignored": "忽略",
-		"duplicate": "重复", "risk_accepted": "风险接受"}
+	statusLabel := map[string]string{"pending": "pending", "in_progress": "processing", "confirmed": "alreadyconfirm",
+		"resolved": "processed", "fixed": "alreadyfixed", "false_positive": "mistakereport", "ignored": "ignore",
+		"duplicate": "repeat", "risk_accepted": "风险connectreceive"}
 	baseURL := s.notifyPublicBaseURL()
 
 	var sb strings.Builder
-	sb.WriteString("# 漏洞中台 · 渗透测试报告\n\n")
+	sb.WriteString("# vulnerabilityinplatform · penetration testingreport\n\n")
 	if t := s.taskMetaLine(pid); t != "" {
 		sb.WriteString(t + "\n\n")
 	}
 
-	// 风险统计
+	// 风险systemcount
 	counts := map[string]int{}
 	for _, f := range own {
 		counts[f.Severity]++
 	}
-	sb.WriteString("## 风险统计\n\n")
-	sb.WriteString("| 等级 | 数量 |\n|---|---|\n")
+	sb.WriteString("## 风险systemcount\n\n")
+	sb.WriteString("| etclevel | countvolume |\n|---|---|\n")
 	for _, sev := range []string{"critical", "high", "medium", "low", "info"} {
 		fmt.Fprintf(&sb, "| %s | %d |\n", sevLabel[sev], counts[sev])
 	}
-	fmt.Fprintf(&sb, "| **合计** | **%d** |\n\n", len(own))
+	fmt.Fprintf(&sb, "| **mergecount** | **%d** |\n\n", len(own))
 
-	// 目录（锚点用 <a id>，不依赖渲染器的中文锚点规则）
-	sb.WriteString("## 目录\n\n")
+	// directory（anchorpointuse <a id>，notdependencyrenderdeviceofintextanchorpointrulethen）
+	sb.WriteString("## directory\n\n")
 	for i, f := range own {
 		title := f.Name
 		if title == "" {
@@ -222,17 +222,17 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 		sev := strings.ToLower(f.Severity)
 		fmt.Fprintf(&sb, "<a id=\"f%d\"></a>\n\n### %d. %s %s\n\n", i+1, i+1, sevLabel[sev], title)
 
-		// 元信息表
-		cvssTxt := "未评审"
+		// 元informationtable
+		cvssTxt := "notreview"
 		review := ""
 		if upg, uerr := s.GetFindingUpgrade(f.ID); uerr == nil && upg != nil {
 			if upg.Cvss > 0 {
 				cvssTxt = fmt.Sprintf("CVSS %.1f（%s）", upg.Cvss, upg.CvssVector)
 			}
 			if upg.Review != nil && upg.Review.Reason != "" {
-				tag := "评审结论"
+				tag := "reviewconclusion"
 				if upg.Review.Dubious {
-					tag = "评审存疑（等级封顶中危）"
+					tag = "reviewexist疑（etclevelsealtopindanger）"
 				}
 				review = fmt.Sprintf("**%s**：%s", tag, upg.Review.Reason)
 			}
@@ -241,24 +241,24 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 		if worker == "" {
 			worker = "-"
 		}
-		sb.WriteString("| 等级 | 定级 | 状态 | 发现者 | 时间 |\n|---|---|---|---|---|\n")
+		sb.WriteString("| etclevel | setlevel | status | discoveryone | whentime |\n|---|---|---|---|---|\n")
 		fmt.Fprintf(&sb, "| %s | %s | %s | %s | %s |\n\n",
 			sevLabel[sev], cvssTxt, statusLabel[f.Status], worker, f.CreatedAt.Format("01-02 15:04"))
 		if review != "" {
 			fmt.Fprintf(&sb, "> %s\n\n", review)
 		}
 		if f.Summary != "" {
-			sb.WriteString("**描述**\n\n")
+			sb.WriteString("**description**\n\n")
 			fmt.Fprintf(&sb, "%s\n\n", reformatSummary(f.Summary))
 		}
 		pktClean, evClean, pktSynth := finalizeFindingForReport(f.Packet, f.Evidence)
 		if pkt := strings.TrimSpace(pktClean); pkt != "" {
-			fmt.Fprintf(&sb, "**POC 请求包**（复制进 Yakit/Burp Repeater 复现）：\n\n```http\n%s\n```\n\n", pkt)
+			fmt.Fprintf(&sb, "**POC requestpackage**（copyenter Yakit/Burp Repeater repeatappear）：\n\n```http\n%s\n```\n\n", pkt)
 		} else if pkt := strings.TrimSpace(pktSynth); pkt != "" {
-			fmt.Fprintf(&sb, "**POC 请求包**（由验证命令转换，可直接重放）：\n\n```http\n%s\n```\n\n", pkt)
+			fmt.Fprintf(&sb, "**POC requestpackage**（byverifycommandconvertswitch，candirectheavyput）：\n\n```http\n%s\n```\n\n", pkt)
 		}
 		if evClean != "" {
-			sb.WriteString("**验证过程与输出**\n\n")
+			sb.WriteString("**verifypassedjourneyandoutput**\n\n")
 			writeEvSegments(&sb, evClean)
 		}
 		if evs, eerr := s.ListFindingEvidence(f.ID); eerr == nil {
@@ -268,7 +268,7 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 					if baseURL != "" {
 						u = baseURL + u
 					}
-					fmt.Fprintf(&sb, "![证据截图](%s)\n\n*证据截图：%s*\n\n", u, firstNonEmpty(e.Note, "repeater 捕获"))
+					fmt.Fprintf(&sb, "![evidencescreenshot](%s)\n\n*evidencescreenshot：%s*\n\n", u, firstNonEmpty(e.Note, "repeater 捕获"))
 				}
 			}
 		}
@@ -283,8 +283,8 @@ func (s *Server) findingsAppendixMarkdown(tID string) string {
 	return sb.String()
 }
 
-// writeEvSegments 把验证过程文本分段渲染：| 开头的连续行是 A/B 对照矩阵，
-// 提出代码块按 markdown 表格渲染（此前整段包在 ``` 里，表格显示为纯文本）。
+// writeEvSegments toverifypassedjourneytextthissegmentrender：| openheadofcontinuousrowis A/B forlight矩阵，
+// mentionoutputcodechunkby markdown tableframerender（thisfrontwholesegmentpackagein ``` here，tableframeshowispuretextthis）。
 func writeEvSegments(sb *strings.Builder, ev string) {
 	lines := strings.Split(ev, "\n")
 	var codeBuf, tableBuf []string
@@ -296,7 +296,7 @@ func writeEvSegments(sb *strings.Builder, ev string) {
 	}
 	flushTable := func() {
 		if len(tableBuf) > 0 {
-			// 表体第二行若不是 |---| 分隔行，按首行列数自动补（否则渲染不出表格）
+			// tablebodysecondrowifnotis |---| divide隔row，byfirstrowcolumncountautomaticrepair（elsethenrendernotoutputtableframe）
 			if len(tableBuf) > 1 && !strings.HasPrefix(strings.TrimSpace(tableBuf[1]), "|---") {
 				cols := strings.Count(tableBuf[0], "|") - 1
 				if cols < 1 {
@@ -325,7 +325,7 @@ func writeEvSegments(sb *strings.Builder, ev string) {
 	flushTable()
 }
 
-// clipRunes 按字符数截断（中文安全）。
+// clipRunes bycharactercounttruncate（intextsafefull）。
 func clipRunes(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
@@ -334,40 +334,40 @@ func clipRunes(s string, n int) string {
 	return string(r[:n]) + "…"
 }
 
-// summaryParts 是 finding 描述的结构化拆解（md/word 共用）。
+// summaryParts is finding descriptionofstructuretransformdecompose（md/word totaluse）。
 type summaryParts struct {
-	Core   string   // 核心结论（一句）
-	Body   []string // 主体要点
-	Chain  []string // 攻击链步骤
-	Advice []string // 修复建议
-	Audit  []string // 审计细节（md 折叠 / word 小字灰段）
+	Core   string   // coreconclusion（onesentence）
+	Body   []string // mainbodyneedpoint
+	Chain  []string // attack chainstep
+	Advice []string // fixedsuggestion
+	Audit  []string // audit细节（md 折叠 / word smallcharacter灰segment）
 }
 
-// parseSummary 把 agent 的机器审计体长描述拆成 summaryParts。
-// agent 写法有固定模式（"升级链：A → B"、"修复建议：①…②…"、审计套话），
-// 按标记词提取；主体长句按全角分号拆；结论性最强（含证明/定性动词）的
-// 句子作核心；<200 字的短描述不折腾，Core 原样。
+// parseSummary to agent ofmachinedeviceauditbodylongdescriptionsplitbecome summaryParts。
+// agent writewayhavesolidsetmode（"upgradelevelchain：A → B"、"fixedsuggestion：①…②…"、auditsetword），
+// bymarkwordmentionget；mainbodylongsentencebyfull角dividenumbersplit；conclusionabilitymoststrong（containproof/setabilitymoveword）of
+// sentencesubdocore；<200 characterof短descriptionnot折腾，Core as is。
 func parseSummary(s string) summaryParts {
 	var p summaryParts
 	if len([]rune(s)) < 200 {
 		p.Core = s
 		return p
 	}
-	if i := strings.Index(s, "升级链"); i >= 0 {
+	if i := strings.Index(s, "upgradelevelchain"); i >= 0 {
 		seg := sentenceFrom(s[i:])
-		if c := strings.TrimPrefix(strings.TrimPrefix(seg, "升级链"), "："); c != seg {
+		if c := strings.TrimPrefix(strings.TrimPrefix(seg, "upgradelevelchain"), "："); c != seg {
 			p.Chain = splitChain(c)
 			s = strings.Replace(s, seg, "", 1)
 		}
 	}
-	if i := strings.Index(s, "修复建议"); i >= 0 {
+	if i := strings.Index(s, "fixedsuggestion"); i >= 0 {
 		seg := sentenceFrom(s[i:])
-		if c := strings.TrimPrefix(strings.TrimPrefix(seg, "修复建议"), "："); c != seg {
+		if c := strings.TrimPrefix(strings.TrimPrefix(seg, "fixedsuggestion"), "："); c != seg {
 			p.Advice = splitCircled(c)
 			s = strings.Replace(s, seg, "", 1)
 		}
 	}
-	// 主体：先按句号拆，超长句再按全角分号拆
+	// mainbody：firstbysentencenumbersplit，exceedlongsentenceagainbyfull角dividenumbersplit
 	var sents []string
 	for _, sent := range splitSentences(s) {
 		if len([]rune(sent)) > 120 && strings.Contains(sent, "；") {
@@ -378,7 +378,7 @@ func parseSummary(s string) summaryParts {
 	}
 	coreScore := func(t string) int {
 		score := 0
-		for _, kw := range []string{"证明", "等价于", "定性", "构成", "返回业务", "形成对照", "success:true"} {
+		for _, kw := range []string{"proof", "etcpriceat", "setability", "constructbecome", "returnbusiness", "shapebecomeforlight", "success:true"} {
 			if strings.Contains(t, kw) {
 				score++
 			}
@@ -414,7 +414,7 @@ func parseSummary(s string) summaryParts {
 	return p
 }
 
-// sentenceFrom 取从 s 开头到第一个句号（含）的片段；无句号取整串。
+// sentenceFrom getfrom s openheadtofirstcountsentencenumber（contain）offragment；nosentencenumbergetwholestring。
 func sentenceFrom(s string) string {
 	if i := strings.Index(s, "。"); i >= 0 {
 		return s[:i+1]
@@ -422,7 +422,7 @@ func sentenceFrom(s string) string {
 	return s
 }
 
-// splitChain 把 "A → B → C" 拆成步骤切片。
+// splitChain to "A → B → C" splitbecomestepslice。
 func splitChain(s string) []string {
 	s = strings.TrimRight(strings.TrimSpace(s), "。")
 	parts := strings.Split(s, "→")
@@ -435,7 +435,7 @@ func splitChain(s string) []string {
 	return out
 }
 
-// splitCircled 按带圈序号（①②③…）拆条。
+// splitCircled bycarry圈serial number（①②③…）splititem。
 func splitCircled(s string) []string {
 	markers := []string{"①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"}
 	start := -1
@@ -467,7 +467,7 @@ func splitCircled(s string) []string {
 	return out
 }
 
-// splitSentences 按句号切句（保留句号）。
+// splitSentences bysentencenumbercutsentence（keepsentencenumber）。
 func splitSentences(s string) []string {
 	var out []string
 	for _, part := range strings.Split(s, "。") {
@@ -479,10 +479,10 @@ func splitSentences(s string) []string {
 	return out
 }
 
-// isAuditLine 判别审计/红线/交接类语句（人类阅读时可折叠/弱化）。
+// isAuditLine distinguishaudit/红thread/exchangeconnectclasslanguagesentence（personclass阅readwhencan折叠/弱transform）。
 func isAuditLine(t string) bool {
-	for _, kw := range []string{"全程仅判别", "红线遵守", "红线", "占位", "留点交", "已向 running", "交接",
-		"预算耗尽", "未触碰", "未提交任何", "探测共", "零写入", "无 traffic ID", "流量库无记录", "流量证据说明", "旁证"} {
+	for _, kw := range []string{"fulljourneyonlydistinguish", "红thread遵守", "红thread", "occupybit", "keeppointexchange", "alreadytowards running", "exchangeconnect",
+		"predictcalculate耗尽", "not触碰", "notsubmitany", "probetotal", "zerowriteenter", "no traffic ID", "trafficlibrarynorecord", "trafficevidenceinstruction", "besideproof"} {
 		if strings.Contains(t, kw) {
 			return true
 		}
@@ -490,12 +490,12 @@ func isAuditLine(t string) bool {
 	return false
 }
 
-// reformatSummary 渲染 md 版（结构化拆解 → markdown）。
+// reformatSummary render md version（structuretransformdecompose → markdown）。
 func reformatSummary(s string) string {
 	p := parseSummary(s)
 	var sb strings.Builder
 	if p.Core != "" {
-		fmt.Fprintf(&sb, "**核心**：%s\n\n", p.Core)
+		fmt.Fprintf(&sb, "**core**：%s\n\n", p.Core)
 	}
 	for _, b := range p.Body {
 		fmt.Fprintf(&sb, "- %s\n", b)
@@ -504,7 +504,7 @@ func reformatSummary(s string) string {
 		sb.WriteString("\n")
 	}
 	if len(p.Chain) > 0 {
-		sb.WriteString("**攻击链**\n\n")
+		sb.WriteString("**attack chain**\n\n")
 		for i, step := range p.Chain {
 			if i < len(p.Chain)-1 {
 				fmt.Fprintf(&sb, "%s **→**\n", step)
@@ -515,14 +515,14 @@ func reformatSummary(s string) string {
 		sb.WriteString("\n")
 	}
 	if len(p.Advice) > 0 {
-		sb.WriteString("**修复建议**\n\n")
+		sb.WriteString("**fixedsuggestion**\n\n")
 		for _, a := range p.Advice {
 			fmt.Fprintf(&sb, "- %s\n", a)
 		}
 		sb.WriteString("\n")
 	}
 	if len(p.Audit) > 0 {
-		sb.WriteString("<details>\n<summary>技术判别细节（审计用）</summary>\n\n")
+		sb.WriteString("<details>\n<summary>技术distinguish细节（audituse）</summary>\n\n")
 		for _, a := range p.Audit {
 			fmt.Fprintf(&sb, "- %s\n", a)
 		}
@@ -531,20 +531,20 @@ func reformatSummary(s string) string {
 	return sb.String()
 }
 
-// writeSummaryDocx 把结构化描述渲染进 Word：核心结论 + 要点 + 攻击链 +
-// 修复建议；审计细节用代码块小字呈现（弱化但保留可审计性）。
+// writeSummaryDocx tostructuretransformdescriptionrenderenter Word：coreconclusion + needpoint + attack chain +
+// fixedsuggestion；audit细节usecodechunksmallcharacter呈appear（弱transformbutkeepcanauditability）。
 func writeSummaryDocx(doc *Docx, p summaryParts) {
 	if p.Core != "" {
-		doc.FieldLine("核心结论", p.Core)
+		doc.FieldLine("coreconclusion", p.Core)
 	}
 	for _, b := range p.Body {
-		// 2026-12-02：单条要点超过 100 字时按句切开分点（原样直灌 = 一整块）。
+		// 2026-12-02：singleitemneedpointexceedpassed 100 characterwhenbysentencecutopendividepoint（as isstraight灌 = onewholechunk）。
 		for _, seg := range splitLongBullet(b) {
 			doc.Paragraph("· " + seg)
 		}
 	}
 	if len(p.Chain) > 0 {
-		doc.Heading(4, "攻击链")
+		doc.Heading(4, "attack chain")
 		for i, step := range p.Chain {
 			if i < len(p.Chain)-1 {
 				doc.Paragraph(step + " →")
@@ -554,13 +554,13 @@ func writeSummaryDocx(doc *Docx, p summaryParts) {
 		}
 	}
 	if len(p.Advice) > 0 {
-		doc.Heading(4, "修复建议")
+		doc.Heading(4, "fixedsuggestion")
 		for _, a := range p.Advice {
 			doc.Paragraph("· " + a)
 		}
 	}
 	if len(p.Audit) > 0 {
-		doc.Heading(4, "技术判别细节（审计用）")
+		doc.Heading(4, "技术distinguish细节（audituse）")
 		var b strings.Builder
 		for _, a := range p.Audit {
 			b.WriteString(a + "\n")
@@ -569,24 +569,24 @@ func writeSummaryDocx(doc *Docx, p summaryParts) {
 	}
 }
 
-// taskMetaLine 报告头元信息（任务名/目标/时间）。
+// taskMetaLine reporthead元information（taskname/target/whentime）。
 func (s *Server) taskMetaLine(pid int64) string {
 	var name, goal string
 	if err := s.m.PG().QueryRow(`SELECT name, COALESCE(goal,'') FROM tasks WHERE id=$1`, pid).Scan(&name, &goal); err != nil {
 		return ""
 	}
 	if name == "" {
-		name = "未命名任务"
+		name = "notlifenametask"
 	}
-	out := fmt.Sprintf("**任务**：%s（#%d） · **生成时间**：%s", name, pid, time.Now().Format("2006-01-02 15:04"))
+	out := fmt.Sprintf("**task**：%s（#%d） · **generatewhentime**：%s", name, pid, time.Now().Format("2006-01-02 15:04"))
 	if goal != "" {
-		out += fmt.Sprintf(" · **目标**：%s", clipRunes(goal, 80))
+		out += fmt.Sprintf(" · **target**：%s", clipRunes(goal, 80))
 	}
 	return out
 }
 
-// taskActionRowsMarkdown 攻击动作留痕（markdown 版）：按任务 id 查探索图
-// kind=action 节点，输出与 Word 报告同源的时间线表格。
+// taskActionRowsMarkdown attackmovedokeep痕（markdown version）：bytask id checkexplorationimage
+// kind=action node，outputand Word reportsamesourceofwhentimethreadtableframe。
 func (s *Server) taskActionRowsMarkdown(pid int64) string {
 	var expID int64
 	if err := s.m.PG().QueryRow(`SELECT exploration_id FROM tasks WHERE id=$1`, pid).Scan(&expID); err != nil {
@@ -598,9 +598,9 @@ func (s *Server) taskActionRowsMarkdown(pid int64) string {
 		return ""
 	}
 	var sb strings.Builder
-	sb.WriteString("## 攻击动作留痕\n\n")
-	fmt.Fprintf(&sb, "本任务执行链路上的关键攻击动作（自动留痕），共 %d 条：\n\n", len(rows))
-	sb.WriteString("| 时间 | 动作类型 | 动作内容 | 目标 | 结果 |\n|---|---|---|---|---|\n")
+	sb.WriteString("## attackmovedokeep痕\n\n")
+	fmt.Fprintf(&sb, "thistaskexecutionchainrouteaboveofclosekeyattackmovedo（automatickeep痕），total %d item：\n\n", len(rows))
+	sb.WriteString("| whentime | movedotype | movedocontent | target | result |\n|---|---|---|---|---|\n")
 	for _, r := range rows {
 		summary := strings.ReplaceAll(r.Summary, "|", "\\|")
 		detail := strings.ReplaceAll(r.Detail, "|", "\\|")
@@ -610,22 +610,22 @@ func (s *Server) taskActionRowsMarkdown(pid int64) string {
 	return sb.String()
 }
 
-// evidenceFile 服务证据文件：GET /api/evidence/file?path=...
-// 限 data 目录内 + 扩展名白名单（截图/文本类），杜绝路径穿越。
+// evidenceFile serviceevidencefile：GET /api/evidence/file?path=...
+// limit data directoryinside + extensionnamewhitenamesingle（screenshot/textthisclass），杜absolutelypath穿越。
 func (s *Server) evidenceFile(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Query().Get("path")
 	if p == "" {
-		writeErr(w, 400, "path 必填")
+		writeErr(w, 400, "path required")
 		return
 	}
 	abs, err := filepath.Abs(filepath.Clean(p))
 	if err != nil {
-		writeErr(w, 400, "path 非法")
+		writeErr(w, 400, "path nonway")
 		return
 	}
 	root, rerr := filepath.Abs(s.m.dir)
 	if rerr != nil || !strings.HasPrefix(abs, root+string(os.PathSeparator)) {
-		writeErr(w, 400, "path 越界")
+		writeErr(w, 400, "path 越boundary")
 		return
 	}
 	ext := strings.ToLower(filepath.Ext(abs))
@@ -636,12 +636,12 @@ func (s *Server) evidenceFile(w http.ResponseWriter, r *http.Request) {
 	}
 	ct, ok := allowed[ext]
 	if !ok {
-		writeErr(w, 400, "不支持的证据类型")
+		writeErr(w, 400, "notsupportofevidencetype")
 		return
 	}
 	data, err := os.ReadFile(abs)
 	if err != nil {
-		writeErr(w, 404, "证据文件不存在")
+		writeErr(w, 404, "evidencefilenot existin")
 		return
 	}
 	w.Header().Set("Content-Type", ct)
@@ -649,7 +649,7 @@ func (s *Server) evidenceFile(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
-// splitLongBullet 把过长的要点按句子切开，单条超 100 字才动，短句原样返回。
+// splitLongBullet topassedlongofneedpointbysentencesubcutopen，singleitemexceed 100 characterjustmove，短sentenceas isreturn。
 func splitLongBullet(text string) []string {
 	text = strings.TrimSpace(text)
 	if len([]rune(text)) <= 100 {

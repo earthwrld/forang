@@ -1,6 +1,6 @@
-// 知识库 —— 任务终态自动蒸馏沉淀 + 跨任务检索复用（移植自 AI-PENTEST knowledge 模块）。
-// 左：总结列表（搜索/状态/统计）；右：选中总结 markdown 详情 + 重新生成。
-// agent 侧同源能力为 kb_search 工具（开新任务前查过往沉淀）。
+// knowledge base —— taskfinal stateautomatic蒸馏沉淀 + crosstasksearchrepeatuse（portself AI-PENTEST knowledge module）。
+// 左：summarycolumntable（search/status/systemcount）；右：selectinsummary markdown details + heavynewgenerate。
+// agent sidesamesourcecapabilityis kb_search tool（opennewtaskfrontcheckpassed往沉淀）。
 "use client";
 
 import React from "react";
@@ -16,10 +16,10 @@ export default function KnowledgePage() {
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <BookOpen className="size-5" /> 知识库
+          <BookOpen className="size-5" /> knowledge base
         </h1>
         <div className="flex gap-1 rounded border p-0.5 text-sm">
-          {([["summaries", "经验总结"], ["dicts", "字典中心"]] as const).map(([k, label]) => (
+          {([["summaries", "experiencesummary"], ["dicts", "characterclassicinheart"]] as const).map(([k, label]) => (
             <button
               key={k}
               className={`rounded px-3 py-1 ${mod === k ? "bg-muted font-semibold" : "text-muted-foreground hover:bg-muted/50"}`}
@@ -68,19 +68,19 @@ function SummariesModule() {
       const r = await api.kbSummaryDetail(taskId);
       setCur(r.data || null);
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : "加载失败");
+      window.alert(e instanceof Error ? e.message : "loadfailed");
     }
   };
 
   const regen = async (taskId: number) => {
-    if (!window.confirm(`重新生成任务 #${taskId} 的知识总结？（LLM 真跑，约 30-120 秒）`)) return;
+    if (!window.confirm(`heavynewgeneratetask #${taskId} ofknowledgesummary？（LLM truerun，约 30-120 second）`)) return;
     setBusy(true);
     try {
       await api.kbRegenerate(taskId);
-      window.alert("已提交重新生成，稍后刷新查看");
+      window.alert("alreadysubmitheavynewgenerate，稍afterrefreshview");
       setTimeout(() => load(q.trim() || undefined), 5000);
     } catch (e) {
-      window.alert("失败: " + (e instanceof Error ? e.message : String(e)));
+      window.alert("failed: " + (e instanceof Error ? e.message : String(e)));
     } finally {
       setBusy(false);
     }
@@ -95,33 +95,33 @@ function SummariesModule() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {ov && (
             <>
-              <span className="rounded bg-muted px-2 py-1">总结 {ov.total}（成功 {ov.done} / 降级 {ov.failed}）</span>
-              <span className="rounded bg-muted px-2 py-1">沉淀漏洞 {ov.vulns}</span>
-              <span className="rounded bg-muted px-2 py-1">索引块 {ov.chunks}</span>
+              <span className="rounded bg-muted px-2 py-1">summary {ov.total}（success {ov.done} / lowerlevel {ov.failed}）</span>
+              <span className="rounded bg-muted px-2 py-1">沉淀vulnerability {ov.vulns}</span>
+              <span className="rounded bg-muted px-2 py-1">searchintroducechunk {ov.chunks}</span>
             </>
           )}
           <Button variant="outline" size="sm" onClick={() => load(q.trim() || undefined)}>
-            <RefreshCw className="mr-1 size-4" /> 刷新
+            <RefreshCw className="mr-1 size-4" /> refresh
           </Button>
         </div>
       </div>
 
       <div className="rounded border bg-muted/30 p-3 text-xs text-muted-foreground">
-        机制：任务终态（done/failed/timeout）自动蒸馏成四章知识总结 —— 执行概况 / 漏洞与可复用手法（含目标与
-        PoC）/ 经验教训 / 下次建议；LLM 失败自动降级模板。蒸馏同时把 findings/facts 里的路径、凭据、参数名沉淀进字典中心；agent 可用 kb_search / dict_query 检索复用。
+        mechanism：taskfinal state（done/failed/timeout）automatic蒸馏becomefour章knowledgesummary —— execution概况 / vulnerabilityandcanrepeatusehandway（containtargetand
+        PoC）/ experience教训 / belowsecondarysuggestion；LLM failedautomaticlowerleveltemplate。蒸馏samewhento findings/facts hereofpath、credential、parametername沉淀entercharacterclassicinheart；agent canuse kb_search / dict_query searchrepeatuse。
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
         <Card className="md:col-span-1">
           <CardHeader className="py-2">
             <CardTitle className="text-sm">
-              <Input className="h-7 text-xs" placeholder="搜索标题/正文…" value={q} onChange={(e) => onSearch(e.target.value)} />
+              <Input className="h-7 text-xs" placeholder="searchtitle/body…" value={q} onChange={(e) => onSearch(e.target.value)} />
             </CardTitle>
           </CardHeader>
           <CardContent className="max-h-[620px] space-y-1 overflow-auto p-2">
             {list.length === 0 && (
               <div className="py-8 text-center text-xs text-muted-foreground">
-                暂无总结。任务完结后 30 秒内自动蒸馏；也可在详情页点重新生成。
+                temporarynosummary。taskcomplete结after 30 secondinsideautomatic蒸馏；alsocanindetailspagepointheavynewgenerate。
               </div>
             )}
             {list.map((it) => (
@@ -131,15 +131,15 @@ function SummariesModule() {
                 onClick={() => openDetail(it.task_id)}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="truncate font-medium">{it.title || `任务 #${it.task_id}`}</span>
+                  <span className="truncate font-medium">{it.title || `task #${it.task_id}`}</span>
                   <span className={`shrink-0 rounded px-1 ${statusColor(it.status)}`}>{it.status}</span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
                   <span>#{it.task_id}</span>
-                  <span>漏洞 {it.vuln_count}</span>
-                  <span>记忆 {it.fact_count}</span>
+                  <span>vulnerability {it.vuln_count}</span>
+                  <span>memory {it.fact_count}</span>
                   <span>{it.updated_at}</span>
-                  {it.source === "manual" && <span className="rounded bg-blue-500/15 px-1 text-blue-500">手动</span>}
+                  {it.source === "manual" && <span className="rounded bg-blue-500/15 px-1 text-blue-500">manual</span>}
                 </div>
               </div>
             ))}
@@ -148,22 +148,22 @@ function SummariesModule() {
 
         <Card className="md:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between py-2">
-            <CardTitle className="text-sm">{cur ? cur.title || `任务 #${cur.task_id}` : "总结详情"}</CardTitle>
+            <CardTitle className="text-sm">{cur ? cur.title || `task #${cur.task_id}` : "summarydetails"}</CardTitle>
             {cur && (
               <Button variant="outline" size="sm" onClick={() => regen(cur.task_id)} disabled={busy}>
-                <PlayIcon className="mr-1 size-4" /> 重新生成
+                <PlayIcon className="mr-1 size-4" /> heavynewgenerate
               </Button>
             )}
           </CardHeader>
           <CardContent className="p-2">
-            {!cur && <div className="py-16 text-center text-sm text-muted-foreground">（左侧选择一条总结查看）
+            {!cur && <div className="py-16 text-center text-sm text-muted-foreground">（左sideselectoneitemsummaryview）
               {list.length === 0 ? (
                 <div className="mt-4 rounded-md border border-dashed p-3 text-left text-xs text-muted-foreground">
-                  <p className="mb-1.5 font-medium text-foreground">还没有知识沉淀 —— 三种方式开始：</p>
+                  <p className="mb-1.5 font-medium text-foreground">stillnoknowledge沉淀 —— threetypewaystart：</p>
                   <ol className="list-decimal space-y-1 pl-4">
-                    <li>跑完一个渗透任务，终态自动蒸馏四章节总结（执行概况/可复用手法/经验教训/下次建议）</li>
-                    <li>对话里让 Agent 用 <code className="rounded bg-muted px-1">kb_search</code> 复用历史经验、<code className="rounded bg-muted px-1">dict_query</code> 查生长字典</li>
-                    <li>任务报告交付后，同类目标再测时自动带上这些经验，越用越准</li>
+                    <li>runcompleteonecountpenetrationtask，final stateautomatic蒸馏four章节summary（execution概况/canrepeatusehandway/experience教训/belowsecondarysuggestion）</li>
+                    <li>forwordherelet Agent use <code className="rounded bg-muted px-1">kb_search</code> repeatusehistoryexperience、<code className="rounded bg-muted px-1">dict_query</code> checkgeneratelongcharacterclassic</li>
+                    <li>taskreportdeliverafter，sameclasstargetagaintestwhenautomaticcarryabovethissomeexperience，越use越准</li>
                   </ol>
                 </div>
               ) : null}</div>}
@@ -171,11 +171,11 @@ function SummariesModule() {
               <>
                 {cur.status === "failed" && cur.error && (
                   <div className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-600">
-                    LLM 蒸馏失败已降级模板：{cur.error}
+                    LLM 蒸馏failedalreadylowerleveltemplate：{cur.error}
                   </div>
                 )}
                 <pre className="max-h-[580px] overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-3 font-mono text-xs leading-relaxed">
-                  {cur.summary_md || "（空总结）"}
+                  {cur.summary_md || "（emptysummary）"}
                 </pre>
               </>
             )}
@@ -186,14 +186,14 @@ function SummariesModule() {
   );
 }
 
-// ==================== 字典中心 ====================
+// ==================== characterclassicinheart ====================
 
 const DICT_KINDS: { key: string; label: string }[] = [
-  { key: "path", label: "路径/目录/API" },
-  { key: "user", label: "用户名" },
-  { key: "pass", label: "密码" },
-  { key: "param", label: "敏感参数" },
-  { key: "subdomain", label: "子域名" },
+  { key: "path", label: "path/directory/API" },
+  { key: "user", label: "username" },
+  { key: "pass", label: "password" },
+  { key: "param", label: "sensitiveparameter" },
+  { key: "subdomain", label: "subdomain" },
 ];
 
 function DictsModule() {
@@ -234,19 +234,19 @@ function DictsModule() {
       setAddValues("");
       setAddNote("");
       load(kind, q.trim() || undefined);
-      window.alert(`已添加 ${r.added} 条`);
+      window.alert(`alreadyappend ${r.added} item`);
     } catch (e) {
-      window.alert("失败: " + (e instanceof Error ? e.message : String(e)));
+      window.alert("failed: " + (e instanceof Error ? e.message : String(e)));
     }
   };
 
   const remove = async (id: number) => {
-    if (!window.confirm("删除该条目？（内置种子不可删）")) return;
+    if (!window.confirm("deletethisentry？（built-intypesubnotcandelete）")) return;
     try {
       await api.kbDictDelete(id);
       load(kind, q.trim() || undefined);
     } catch (e) {
-      window.alert("失败: " + (e instanceof Error ? e.message : String(e)));
+      window.alert("failed: " + (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -261,16 +261,16 @@ function DictsModule() {
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {
-      window.alert("导出失败: " + (e instanceof Error ? e.message : String(e)));
+      window.alert("exportfailed: " + (e instanceof Error ? e.message : String(e)));
     }
   };
 
   return (
     <div className="space-y-3">
       <div className="rounded border bg-muted/30 p-3 text-xs text-muted-foreground">
-        五类字典沉淀复用：<b>路径/目录/API</b>（目录与 API 同构，统一为一类）、用户名、密码、敏感参数、子域名。
-        三路沉淀：任务蒸馏自动提取 findings/facts 里的路径与凭据；目录扫描命中自动回灌（命中次数越刷越高）；
-        agent 用 dict_add 主动记录。目录扫描默认联用本字典（命中多的路径优先测）。导出 txt 可直接喂 hydra / dirsearch / Intruder。
+        fiveclasscharacterclassic沉淀repeatuse：<b>path/directory/API</b>（directoryand API sameconstruct，systemoneisoneclass）、username、password、sensitiveparameter、subdomain。
+        threeroute沉淀：task蒸馏automaticmentionget findings/facts hereofpathandcredential；directoryscanhitautomaticback灌（hitsecondarycount越刷越high）；
+        agent use dict_add mainmoverecord。directoryscandefaultconnectusethischaracterclassic（hitmultipleofpathexcellentfirsttest）。export txt candirect喂 hydra / dirsearch / Intruder。
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -286,15 +286,15 @@ function DictsModule() {
         <div className="ml-auto flex items-center gap-2">
           <Input
             className="h-8 w-44 text-xs"
-            placeholder="搜索值/说明/上下文…"
+            placeholder="searchvalue/instruction/abovebelowtext…"
             value={q}
             onChange={(e) => onSearch(e.target.value)}
           />
           <Button variant="outline" size="sm" onClick={() => setAddOpen(!addOpen)}>
-            <PlusIcon className="mr-1 size-4" /> 添加
+            <PlusIcon className="mr-1 size-4" /> append
           </Button>
           <Button variant="outline" size="sm" onClick={exportDict}>
-            <DownloadIcon className="mr-1 size-4" /> 导出
+            <DownloadIcon className="mr-1 size-4" /> export
           </Button>
         </div>
       </div>
@@ -303,7 +303,7 @@ function DictsModule() {
         <Card>
           <CardContent className="space-y-2 p-3 text-sm">
             <div className="text-xs text-muted-foreground">
-              批量添加到「{DICT_KINDS.find((k) => k.key === kind)?.label}」：每行一条
+              batchvolumeappendto「{DICT_KINDS.find((k) => k.key === kind)?.label}」：eachrowoneitem
             </div>
             <textarea
               className="h-28 w-full rounded border bg-transparent p-2 font-mono text-xs"
@@ -311,8 +311,8 @@ function DictsModule() {
               onChange={(e) => setAddValues(e.target.value)}
               placeholder={kind === "path" ? "/actuator/env\n/admin/login" : "admin\ntest"}
             />
-            <Input className="text-xs" placeholder="说明（可选，如：nacos 默认口令）" value={addNote} onChange={(e) => setAddNote(e.target.value)} />
-            <Button size="sm" onClick={add}>提交</Button>
+            <Input className="text-xs" placeholder="instruction（optional，such as：nacos defaultportcause）" value={addNote} onChange={(e) => setAddNote(e.target.value)} />
+            <Button size="sm" onClick={add}>submit</Button>
           </CardContent>
         </Card>
       )}
@@ -322,13 +322,13 @@ function DictsModule() {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="py-1.5">值</th>
-                <th className="w-14">命中</th>
-                {kind === "path" && <th className="w-14">状态</th>}
-                <th className="w-20">来源</th>
-                <th className="w-32">上下文</th>
-                <th className="w-28">说明</th>
-                <th className="w-24">更新</th>
+                <th className="py-1.5">value</th>
+                <th className="w-14">hit</th>
+                {kind === "path" && <th className="w-14">status</th>}
+                <th className="w-20">source</th>
+                <th className="w-32">abovebelowtext</th>
+                <th className="w-28">instruction</th>
+                <th className="w-24">update</th>
                 <th className="w-8" />
               </tr>
             </thead>
@@ -336,7 +336,7 @@ function DictsModule() {
               {entries.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-6 text-center text-muted-foreground">
-                    暂无条目
+                    temporarynoentry
                   </td>
                 </tr>
               )}
@@ -371,7 +371,7 @@ function DictsModule() {
                   <td className="text-muted-foreground">{e.updated_at}</td>
                   <td>
                     {e.source !== "builtin" && (
-                      <button title="删除" onClick={() => remove(e.id)}>
+                      <button title="delete" onClick={() => remove(e.id)}>
                         <TrashIcon className="size-3.5 text-red-400" />
                       </button>
                     )}

@@ -1,9 +1,9 @@
 package server
 
-// c2_os.go — C2 面板/插件的目标 OS 适配：命令集按会话 osType 分派。
-// Windows 控制台输出 GBK 已在 beacon 侧（pkg/tasks toUTF8）统一转 UTF-8，
-// 这里只负责"发对命令"。Windows 复杂逻辑（定时任务枚举/删除）用 PowerShell
-// 单引号内嵌，经 cmd /C 透传（$ 与 () 在 cmd 双引号内均为字面量）。
+// c2_os.go — C2 faceboard/pluginoftarget OS 适allocate：commandcollectbysession osType dividesend。
+// Windows controlplatformoutput GBK alreadyin beacon side（pkg/tasks toUTF8）systemoneconvert UTF-8，
+// thishereonly负责"sendforcommand"。Windows complex逻辑（scheduledtaskenumeration/delete）use PowerShell
+// singleintroducenumberinsideembed，through cmd /C 透pass（$ and () in cmd doubleintroducenumberinsideequalischaracterfacevolume）。
 
 import (
 	"context"
@@ -14,11 +14,11 @@ import (
 	"unicode/utf16"
 )
 
-// psOneLiner 把 PowerShell 脚本包成 -EncodedCommand（base64 UTF-16LE）。
-// 直接 -Command "..." 传 cmd /C 时 $var 会被 PS 命令行层展开吃掉（实测），
-// 编码传输彻底规避引号/变量转义问题。
+// psOneLiner to PowerShell scriptthispackagebecome -EncodedCommand（base64 UTF-16LE）。
+// direct -Command "..." pass cmd /C when $var sessionby PS commandrowlayerdisplayopen吃drop（realtest），
+// encodingtransmit彻底ruleavoidintroducenumber/variableconvertmeaningissue。
 func psOneLiner(script string) string {
-	// 抑制进度/警告流：重定向下会以 CLIXML 噪音混入输出（模块首次加载进度等）
+	// 抑makeenterdegree/warningflow：heavytargetedbelowsessionby CLIXML 噪音混enteroutput（modulefirstsecondaryloadenterdegreeetc）
 	script = "$ProgressPreference='SilentlyContinue';$WarningPreference='SilentlyContinue';" + script
 	u16 := utf16.Encode([]rune(script))
 	b := make([]byte, len(u16)*2)
@@ -28,7 +28,7 @@ func psOneLiner(script string) string {
 	return "powershell -NoProfile -EncodedCommand " + base64.StdEncoding.EncodeToString(b)
 }
 
-// c2IsWin 判断会话目标是否 Windows（按 goc2 clients 的 osType 字段）。
+// c2IsWin judgmentsessiontargetiselse Windows（by goc2 clients of osType field）。
 func (s *Server) c2IsWin(ctx context.Context, sessionID string) bool {
 	clients, err := c2Client().ListClients(ctx, nil)
 	if err != nil {
@@ -47,7 +47,7 @@ func (s *Server) c2IsWin(ctx context.Context, sessionID string) bool {
 	return false
 }
 
-// c2SysinfoCmds 系统信息快照命令集。
+// c2SysinfoCmds systeminformationsnapshotcommandcollect。
 func c2SysinfoCmds(isWin bool) []string {
 	if isWin {
 		return c2WinCmds(
@@ -79,7 +79,7 @@ func c2SysinfoCmds(isWin bool) []string {
 	}
 }
 
-// c2SensitiveCmds 敏感文件扫描命令集。
+// c2SensitiveCmds sensitivefilescancommandcollect。
 func c2SensitiveCmds(isWin bool) []string {
 	if isWin {
 		return c2WinCmds(
@@ -104,13 +104,13 @@ func c2SensitiveCmds(isWin bool) []string {
 	}
 }
 
-// c2ScheduleCmd 定时任务命令构造（Windows=ScheduledTask（PS），Linux=crontab）。
-// FORANG_SCH 前缀双平台统一；Windows 侧 ls 带序号，rm 按序号删。
+// c2ScheduleCmd scheduledtaskcommandconstructbuild（Windows=ScheduledTask（PS），Linux=crontab）。
+// FORANG_SCH frontsuffixdoubleplatformsystemone；Windows side ls carryserial number，rm byserial numberdelete。
 func c2ScheduleCmd(isWin bool, action string, intervalSec int, cmdText string, jobID int) string {
 	if isWin {
 		switch action {
 		case "add":
-			// ScheduledTask 重复间隔最小 1 分钟
+			// ScheduledTask repeatintervalmostsmall 1 minute
 			mins := intervalSec / 60
 			if mins < 1 {
 				mins = 1
@@ -141,8 +141,8 @@ func c2ScheduleCmd(isWin bool, action string, intervalSec int, cmdText string, j
 	return ""
 }
 
-// c2WinCmds Windows 命令集构造：ps: 前缀行转 -EncodedCommand（$ 安全），
-// 其余原样（cmd 内置命令）。
+// c2WinCmds Windows commandcollectconstructbuild：ps: frontsuffixrowconvert -EncodedCommand（$ safefull），
+// thatremainingas is（cmd built-incommand）。
 func c2WinCmds(items ...string) []string {
 	out := make([]string, 0, len(items))
 	for _, it := range items {

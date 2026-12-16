@@ -1,8 +1,8 @@
 package agent
 
-// tools_screenshot.go — web_screenshot 工具：用宿主 Chromium headless 截取目标页面，
-// 落盘到工作目录供 report_finding 以 kind=screenshot 引用。
-// 也支持传入本地 HTML 文件路径（file:// 协议）截取离线报告页面。
+// tools_screenshot.go — web_screenshot tool：uselodgemain Chromium headless 截gettargetpage，
+// falldisktoworkdirectorysupply report_finding by kind=screenshot introduceuse。
+// alsosupportpassenterthisground HTML filepath（file:// protocol）截get离threadreportpage。
 
 import (
 	"context"
@@ -20,13 +20,13 @@ import (
 
 func (t *ToolSet) screenshotTool() actool.CoreTool {
 	return writeTool("web_screenshot",
-		"截取目标网页截图（Chromium headless，支持 http/https/file 协议）。产出 PNG 落到工作目录 evidence/screenshots/，返回文件路径——在 report_finding 的 evidence 列表里用 kind=screenshot 引用该路径即可把截图附进漏洞报告。",
+		"截gettargetnetpagescreenshot（Chromium headless，support http/https/file protocol）。produceoutput PNG falltoworkdirectory evidence/screenshots/，returnfilepath——in report_finding of evidence columntablehereuse kind=screenshot introduceusethispathi.e.cantoscreenshotattachentervulnerabilityreport。",
 		obj(map[string]any{
 			"url":       str("目标 URL（http://… / https://… / file://…）"),
-			"width":     intp("可选，视口宽，默认 1280"),
-			"height":    intp("可选，视口高，默认 720"),
-			"wait_ms":   intp("可选，页面加载后等待毫秒（让 JS 渲染完），默认 3000"),
-			"full_page": str("可选，true=截整页（可能很长），默认只截视口"),
+			"width":     intp("optional，viewportwide，default 1280"),
+			"height":    intp("optional，viewporthigh，default 720"),
+			"wait_ms":   intp("optional，pageloadafteretcwait毫second（let JS rendercomplete），default 3000"),
+			"full_page": str("optional，true=截wholepage（cancan很long），defaultonly截viewport"),
 		}, "url"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			dir, err := t.needDroidDir()
@@ -44,7 +44,7 @@ func (t *ToolSet) screenshotTool() actool.CoreTool {
 				JS       string   `json:"js"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil || strings.TrimSpace(a.URL) == "" {
-				return actool.Errorf("url 必填"), nil
+				return actool.Errorf("url required"), nil
 			}
 			if a.Width <= 0 {
 				a.Width = 1280
@@ -58,16 +58,16 @@ func (t *ToolSet) screenshotTool() actool.CoreTool {
 
 			outDir := filepath.Join(dir, "evidence", "screenshots")
 			if err := os.MkdirAll(outDir, 0o755); err != nil {
-				return actool.Errorf("建目录失败: " + err.Error()), nil
+				return actool.Errorf("builddirectoryfailed: " + err.Error()), nil
 			}
 			name := fmt.Sprintf("shot-%s.png", time.Now().Format("0102-150405"))
 			outPath := filepath.Join(outDir, name)
 
-			// 带登录态/注入 JS 时走 Playwright 渲染（chromium CLI 不支持自定义请求头）
+			// carryloginstate/injection JS whengo Playwright render（chromium CLI notsupportcustomrequesthead）
 			if len(a.Cookies) > 0 || len(a.Headers) > 0 || strings.TrimSpace(a.JS) != "" {
 				helper := filepath.Join(dir, "tools", "webshot.py")
 				if err := os.WriteFile(helper, []byte(webshotScript), 0o644); err != nil {
-					return actool.Errorf("释放助手脚本失败: " + err.Error()), nil
+					return actool.Errorf("release助handscriptthisfailed: " + err.Error()), nil
 				}
 				var pargs []string
 				pargs = append(pargs, "--url", a.URL, "--out", outPath,
@@ -89,13 +89,13 @@ func (t *ToolSet) screenshotTool() actool.CoreTool {
 				var pout strings.Builder
 				cmd.Stdout, cmd.Stderr = &pout, &pout
 				if err := cmd.Run(); err != nil {
-					return actool.Errorf("Playwright 截图失败: " + err.Error() + "; " + strings.TrimSpace(pout.String())), nil
+					return actool.Errorf("Playwright screenshotfailed: " + err.Error() + "; " + strings.TrimSpace(pout.String())), nil
 				}
 				st, serr := os.Stat(outPath)
 				if serr != nil || st.Size() < 1000 {
-					return actool.Errorf("截图产物异常（不存在或 <1KB）"), nil
+					return actool.Errorf("screenshotartifactexception（not existinor <1KB）"), nil
 				}
-				return actool.Text("截图已保存（带登录态）: " + outPath + "。用 bind_finding_evidence 绑到漏洞，报告附录与 Word 自动嵌图。"), nil
+				return actool.Text("screenshotalreadysave（carryloginstate）: " + outPath + "。use bind_finding_evidence 绑tovulnerability，reportattachrecordand Word automaticembedimage。"), nil
 			}
 			args := []string{
 				"--headless", "--disable-gpu", "--no-sandbox",
@@ -105,7 +105,7 @@ func (t *ToolSet) screenshotTool() actool.CoreTool {
 				fmt.Sprintf("--screenshot=%s", outPath),
 			}
 			if a.FullPage == "true" {
-				// Chromium headless full-page: 用超大高度模拟
+				// Chromium headless full-page: useexceedbighighdegree模拟
 				args = append(args, fmt.Sprintf("--window-size=%d,%d", a.Width, 10000))
 			}
 			args = append(args, a.URL)
@@ -114,12 +114,12 @@ func (t *ToolSet) screenshotTool() actool.CoreTool {
 			var out strings.Builder
 			cmd.Stdout, cmd.Stderr = &out, &out
 			if err := cmd.Run(); err != nil {
-				return actool.Errorf(fmt.Sprintf("截图失败: %v\n%s", err, vulnPreview(out.String(), 300))), nil
+				return actool.Errorf(fmt.Sprintf("screenshotfailed: %v\n%s", err, vulnPreview(out.String(), 300))), nil
 			}
 			st, serr := os.Stat(outPath)
 			if serr != nil || st.Size() < 1000 {
-				return actool.Errorf("截图产物异常（不存在或 <1KB）"), nil
+				return actool.Errorf("screenshotartifactexception（not existinor <1KB）"), nil
 			}
-			return actool.Text(fmt.Sprintf("✅ 截图已保存: %s（%d KB）\n在 report_finding evidence 里用 {\"kind\":\"screenshot\",\"path\":\"%s\"} 引用。", outPath, st.Size()/1024, outPath)), nil
+			return actool.Text(fmt.Sprintf("✅ screenshotalreadysave: %s（%d KB）\nin report_finding evidence hereuse {\"kind\":\"screenshot\",\"path\":\"%s\"} introduceuse。", outPath, st.Size()/1024, outPath)), nil
 		})
 }

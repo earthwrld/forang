@@ -39,8 +39,8 @@ const banner = `
 // printBanner writes the startup banner + version/runtime info to stdout.
 func printBanner(addr string) {
 	fmt.Print(banner)
-	fmt.Println("  AI 自主渗透测试系统")
-	fmt.Printf("  版本 %s  ·  %s/%s  ·  %s  ·  监听 %s\n\n",
+	fmt.Println("  AI autonomous penetration testing system")
+	fmt.Printf("  version %s  ·  %s/%s  ·  %s  ·  监听 %s\n\n",
 		version, runtime.GOOS, runtime.GOARCH, runtime.Version(), addr)
 }
 
@@ -65,8 +65,8 @@ func run() int {
 	server.BuildVersion = version
 
 	printBanner(*addr)
-	// 平台 API 回环基址：agent 的 port_scan / dir_scan / fingerprint 走环回 HTTP
-	// 调平台工具箱。按 -addr 算出（早期硬编码 8787，换端口即断链）。
+	// platform API back环base址：agent of port_scan / dir_scan / fingerprint go环back HTTP
+	// tuneplatformtool箱。by -addr calculateoutput（早periodhardencoding 8787，switchporti.e.breakchain）。
 	os.Setenv("FORANG_API_BASE", apiBaseFromAddr(*addr))
 
 	// capture backend logs into the in-memory sink (still to stderr) so the /logs
@@ -90,9 +90,9 @@ func run() int {
 		cfgPath = abs
 	}
 	if _, e := os.Stat(cfgPath); e == nil {
-		log.Printf("[config] 配置文件: %s", cfgPath)
+		log.Printf("[config] configurationfile: %s", cfgPath)
 	} else {
-		log.Printf("[config] 配置文件: %s (不存在 — 将仅尝试环境变量 ARTEX_PG_DSN)", cfgPath)
+		log.Printf("[config] configurationfile: %s (not existin — willonlyattemptenvironmentvariable ARTEX_PG_DSN)", cfgPath)
 	}
 
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -116,7 +116,7 @@ func run() int {
 	if abs, err := filepath.Abs(skillDir); err == nil {
 		skillDir = abs
 	}
-	log.Printf("[config] skill 目录: %s", skillDir)
+	log.Printf("[config] skill directory: %s", skillDir)
 	srv := server.New(ctx, mgr, skillDir, *dataDir, config.BaseDir())
 	httpSrv := &http.Server{
 		Addr:              *addr,
@@ -164,9 +164,9 @@ func shutdownContext(signalCtx context.Context) (context.Context, context.Cancel
 	return ctx, shutdown
 }
 
-// apiBaseFromAddr 把监听地址转成回环 API 基址。
-// ":8787"/"8787" → http://127.0.0.1:8787；"127.0.0.1:9000" → 原样；
-// "0.0.0.0:p"/"[::]:p" → 回落回环；显式 IP/主机名 → 原样使用。
+// apiBaseFromAddr to监听addressconvertbecomeback环 API base址。
+// ":8787"/"8787" → http://127.0.0.1:8787；"127.0.0.1:9000" → as is；
+// "0.0.0.0:p"/"[::]:p" → backfallback环；explicit IP/hostname → as isuseuse。
 func apiBaseFromAddr(a string) string {
 	a = strings.TrimSpace(a)
 	if a == "" {

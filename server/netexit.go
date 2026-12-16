@@ -1,14 +1,14 @@
 package server
 
-// netexit.go — 测试网络出口（内网/互联网分线路由）：
-//   网线直连内网测试入口时，Linux 路由表已让所有工具可达内网（direct 出口零配置）；
-//   平台不在内网时，可配 socks5/http 代理出口。每条出口可绑定网段规则——平台原生
-//   工具（端口扫描/目录扫描/指纹/Webshell）按「目标 IP 匹配网段 → 选出口」发包，
-//   与 agent Bash 的全局代理（HTTP_PROXY/ALL_PROXY）互补。
+// netexit.go — testnetworkoutputport（intranet/互connectnetdividethreadrouteby）：
+//   netthreadstraightconnectintranettestenterportwhen，Linux routebytablealreadyletalltoolcanreachintranet（direct outputportzeroconfiguration）；
+//   platformnotinintranetwhen，canallocate socks5/http proxyoutputport。eachoutputportcanbindnetsegmentrulethen——platformnative
+//   tool（portscan/directoryscan/fingerprint/Webshell）by「target IP matchnetsegment → selectoutputport」sendpackage，
+//   and agent Bash offullscopeproxy（HTTP_PROXY/ALL_PROXY）互repair。
 //
-//   GET  /api/network/exits        出口+规则配置
-//   PUT  /api/network/exits        保存（校验 CIDR/代理 URL）
-//   POST /api/network/check        连通自检：对出口经其自身路径探测样例目标
+//   GET  /api/network/exits        outputport+rulethenconfiguration
+//   PUT  /api/network/exits        save（check CIDR/proxy URL）
+//   POST /api/network/check        connectpassselfinspect：foroutputportthroughthatitselfpathprobeexampletarget
 
 import (
 	"context"
@@ -24,35 +24,35 @@ import (
 	"golang.org/x/net/proxy"
 )
 
-// insecureTLSConf 渗透目标常见自签证书的宽容 TLS 配置。
+// insecureTLSConf penetrationtargetusuallyseeself签certificateofwideallow TLS configuration。
 func insecureTLSConf() *tls.Config {
 	return &tls.Config{InsecureSkipVerify: true} //nolint:gosec
 }
 
-// NetExit 一个网络出口。Type: direct（本机直连，走系统路由——网线接内网口即通）/
-// socks5 / http（代理地址，Addr 形如 socks5://10.0.0.1:1080 或 http://user:pass@ip:port）。
+// NetExit onecountnetworkoutputport。Type: direct（thismachinestraightconnect，gosystemrouteby——netthreadconnectintranetporti.e.pass）/
+// socks5 / http（proxyaddress，Addr shapesuch as socks5://10.0.0.1:1080 or http://user:pass@ip:port）。
 type NetExit struct {
 	Name string `json:"name"`
 	Type string `json:"type"` // direct | socks5 | http
-	Addr string `json:"addr"` // direct 留空；proxy 填完整 URL
+	Addr string `json:"addr"` // direct keepempty；proxy fillcomplete URL
 	Note string `json:"note"`
-	// ProbeHost/ProbePort 该出口的自检目标（独立保存；空 = direct 探公网 DNS，
-	// 代理出口探平台出口侧的连通性）。网线插好后填内网网关验证内网线。
+	// ProbeHost/ProbePort thisoutputportofselfinspecttarget（standalonesave；empty = direct 探publicnet DNS，
+	// proxyoutputport探platformoutputportsideofconnectpassability）。netthread插好afterfillintranetnetcloseverifyintranetthread。
 	ProbeHost string `json:"probe_host,omitempty"`
 	ProbePort int    `json:"probe_port,omitempty"`
 }
 
-// NetRoute 网段 → 出口。有序匹配：命中即用；都没中用默认出口（DefaultExit）。
+// NetRoute netsegment → outputport。havesequencematch：hiti.e.use；allnotinusedefaultoutputport（DefaultExit）。
 type NetRoute struct {
-	CIDR     string `json:"cidr"`      // 如 192.168.0.0/16
-	ExitName string `json:"exit_name"` // 对应 NetExit.Name
+	CIDR     string `json:"cidr"`      // such as 192.168.0.0/16
+	ExitName string `json:"exit_name"` // forshould NetExit.Name
 }
 
-// NetExitConfig 配置整体（settings KV，key=network_exits）。
+// NetExitConfig configurationoverall（settings KV，key=network_exits）。
 type NetExitConfig struct {
 	Exits       []NetExit  `json:"exits"`
 	Routes      []NetRoute `json:"routes"`
-	DefaultExit string     `json:"default_exit"` // 兜底出口名（一般=互联网出口）
+	DefaultExit string     `json:"default_exit"` // fallbackoutputportname（one般=互connectnetoutputport）
 }
 
 const netExitSettingKey = "network_exits"
@@ -60,19 +60,19 @@ const netExitSettingKey = "network_exits"
 func defaultNetExitConfig() NetExitConfig {
 	return NetExitConfig{
 		Exits: []NetExit{
-			{Name: "互联网", Type: "direct", Note: "默认出口：本机系统路由直连"},
-			{Name: "内网测试", Type: "direct", Note: "网线接内网测试入口后即通；平台不在内网时改为 socks5/http 代理"},
+			{Name: "互connectnet", Type: "direct", Note: "defaultoutputport：thismachinesystemroutebystraightconnect"},
+			{Name: "intranettest", Type: "direct", Note: "netthreadconnectintranettestenterportafteri.e.pass；platformnotinintranetwhenchangeis socks5/http proxy"},
 		},
 		Routes: []NetRoute{
-			{CIDR: "192.168.0.0/16", ExitName: "内网测试"},
-			{CIDR: "10.0.0.0/8", ExitName: "内网测试"},
-			{CIDR: "172.16.0.0/12", ExitName: "内网测试"},
+			{CIDR: "192.168.0.0/16", ExitName: "intranettest"},
+			{CIDR: "10.0.0.0/8", ExitName: "intranettest"},
+			{CIDR: "172.16.0.0/12", ExitName: "intranettest"},
 		},
-		DefaultExit: "互联网",
+		DefaultExit: "互connectnet",
 	}
 }
 
-// netExitConfig 读取（带 5s 缓存：扫描每个 host 都要查）。
+// netExitConfig read（carry 5s bufferexist：scaneach host allneedcheck）。
 func (s *Server) netExitConfig() NetExitConfig {
 	s.netExitMu.Lock()
 	defer s.netExitMu.Unlock()
@@ -96,7 +96,7 @@ func (s *Server) invalidateNetExitCache() {
 	s.netExitMu.Unlock()
 }
 
-// findExit 按名取出口；找不到返回 nil。
+// findExit bynamegetoutputport；findnottoreturn nil。
 func (c NetExitConfig) findExit(name string) *NetExit {
 	for i := range c.Exits {
 		if c.Exits[i].Name == name {
@@ -106,15 +106,15 @@ func (c NetExitConfig) findExit(name string) *NetExit {
 	return nil
 }
 
-// validate 校验配置：CIDR 合法、路由出口存在、代理 URL 合法、默认出口存在。
+// validate checkconfiguration：CIDR mergeway、routebyoutputportexistin、proxy URL mergeway、defaultoutputportexistin。
 func (c NetExitConfig) validate() error {
 	seen := map[string]bool{}
 	for _, e := range c.Exits {
 		if e.Name == "" {
-			return fmt.Errorf("出口名称不能为空")
+			return fmt.Errorf("outputportnamecannotisempty")
 		}
 		if seen[e.Name] {
-			return fmt.Errorf("出口名称重复：%s", e.Name)
+			return fmt.Errorf("outputportnamerepeat：%s", e.Name)
 		}
 		seen[e.Name] = true
 		switch e.Type {
@@ -122,27 +122,27 @@ func (c NetExitConfig) validate() error {
 		case "socks5", "http", "https":
 			u, err := url.Parse(e.Addr)
 			if err != nil || u.Host == "" {
-				return fmt.Errorf("出口 %s 的代理地址不合法：%q", e.Name, e.Addr)
+				return fmt.Errorf("outputport %s ofproxyaddressnotmergeway：%q", e.Name, e.Addr)
 			}
 		default:
-			return fmt.Errorf("出口 %s 类型必须是 direct/socks5/http", e.Name)
+			return fmt.Errorf("outputport %s typemustis direct/socks5/http", e.Name)
 		}
 	}
 	for _, r := range c.Routes {
 		if _, _, err := net.ParseCIDR(r.CIDR); err != nil {
-			return fmt.Errorf("网段不合法：%s", r.CIDR)
+			return fmt.Errorf("netsegmentnotmergeway：%s", r.CIDR)
 		}
 		if !seen[r.ExitName] {
-			return fmt.Errorf("网段 %s 指向的出口 %q 不存在", r.CIDR, r.ExitName)
+			return fmt.Errorf("netsegment %s point toofoutputport %q not existin", r.CIDR, r.ExitName)
 		}
 	}
 	if c.DefaultExit != "" && !seen[c.DefaultExit] {
-		return fmt.Errorf("默认出口 %q 不存在", c.DefaultExit)
+		return fmt.Errorf("defaultoutputport %q not existin", c.DefaultExit)
 	}
 	return nil
 }
 
-// MatchExit 按目标 host（IP 或域名）选出口。域名不匹配网段 → 默认出口。
+// MatchExit bytarget host（IP ordomain）selectoutputport。domainnotmatchnetsegment → defaultoutputport。
 func (s *Server) MatchExit(host string) *NetExit {
 	cfg := s.netExitConfig()
 	if ip := net.ParseIP(host); ip != nil {
@@ -160,8 +160,8 @@ func (s *Server) MatchExit(host string) *NetExit {
 	return &NetExit{Name: "direct", Type: "direct"}
 }
 
-// ExitHTTPClient 按出口构造 HTTP 客户端（direct=系统路由直连；socks5/http=经代理）。
-// 调用方自行叠加 Timeout/InsecureSkipVerify。
+// ExitHTTPClient byoutputportconstructbuild HTTP customerend（direct=systemroutebystraightconnect；socks5/http=throughproxy）。
+// callwayselfrow叠add Timeout/InsecureSkipVerify。
 func ExitHTTPClient(e *NetExit, timeout time.Duration, insecureTLS bool) *http.Client {
 	tr := &http.Transport{}
 	if insecureTLS {
@@ -176,9 +176,9 @@ func ExitHTTPClient(e *NetExit, timeout time.Duration, insecureTLS bool) *http.C
 	return &http.Client{Timeout: timeout, Transport: tr}
 }
 
-// ExitDialContext 按出口返回 TCP 拨号函数（端口扫描用）。
-// direct → 系统路由（网线内网口即通）；socks5 → SOCKS5 拨号；http 代理不支持
-// 任意 TCP 拨号（仅 CONNECT），返回明确错误让扫描层提示改 socks5。
+// ExitDialContext byoutputportreturn TCP 拨numberfunctioncount（portscanuse）。
+// direct → systemrouteby（netthreadintranetporti.e.pass）；socks5 → SOCKS5 拨number；http proxynotsupport
+// arbitrary TCP 拨number（only CONNECT），returnclarifyerrorletscanlayerpromptchange socks5。
 func ExitDialContext(ctx context.Context, e *NetExit, timeout time.Duration) (func(ctx context.Context, network, addr string) (net.Conn, error), error) {
 	if e == nil || e.Type == "direct" {
 		d := &net.Dialer{Timeout: timeout}
@@ -187,7 +187,7 @@ func ExitDialContext(ctx context.Context, e *NetExit, timeout time.Duration) (fu
 	if e.Type == "socks5" {
 		u, err := url.Parse(e.Addr)
 		if err != nil || u.Host == "" {
-			return nil, fmt.Errorf("socks5 出口地址不合法")
+			return nil, fmt.Errorf("socks5 outputportaddressnotmergeway")
 		}
 		var auth *proxy.Auth
 		if u.User != nil {
@@ -205,11 +205,11 @@ func ExitDialContext(ctx context.Context, e *NetExit, timeout time.Duration) (fu
 			return d.Dial(network, addr)
 		}, nil
 	}
-	return nil, fmt.Errorf("出口 %s 是 http 代理：不支持端口扫描的任意 TCP 拨号，请为该网段配 socks5 出口或 direct", e.Name)
+	return nil, fmt.Errorf("outputport %s is http proxy：notsupportportscanofarbitrary TCP 拨number，pleaseisthisnetsegmentallocate socks5 outputportor direct", e.Name)
 }
 
-// exitProxyFor 目标 URL 应走的出口代理地址（direct 出口返回空串=直连）。
-// 供 webshell API / agent 注入回调统一使用。
+// exitProxyFor target URL shouldgoofoutputportproxyaddress（direct outputportreturnemptystring=straightconnect）。
+// supply webshell API / agent injectioncallbacksystemoneuseuse。
 func (s *Server) exitProxyFor(targetURL string) string {
 	host := targetURL
 	if u, err := url.Parse(targetURL); err == nil && u.Host != "" {
@@ -247,9 +247,9 @@ func (s *Server) netExitsSet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": cfg})
 }
 
-// netExitCheck 连通自检：POST {exit_name, probe_host, probe_port}
+// netExitCheck connectpassselfinspect：POST {exit_name, probe_host, probe_port}
 //
-//	direct → 本机直连 TCP 探测；socks5/http → 经代理 TCP（socks5）或 HTTP GET（http）。
+//	direct → thismachinestraightconnect TCP probe；socks5/http → throughproxy TCP（socks5）or HTTP GET（http）。
 func (s *Server) netExitCheck(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		ExitName  string `json:"exit_name"`
@@ -263,15 +263,15 @@ func (s *Server) netExitCheck(w http.ResponseWriter, r *http.Request) {
 	cfg := s.netExitConfig()
 	e := cfg.findExit(b.ExitName)
 	if e == nil {
-		writeErr(w, 404, "出口不存在")
+		writeErr(w, 404, "outputportnot existin")
 		return
 	}
 	if b.ProbeHost == "" {
-		b.ProbeHost = e.ProbeHost // 出口保存的独立自检目标优先
+		b.ProbeHost = e.ProbeHost // outputportsaveofstandaloneselfinspecttargetexcellentfirst
 		b.ProbePort = e.ProbePort
 	}
 	if b.ProbeHost == "" {
-		b.ProbeHost = "223.5.5.5" // 兜底：公网 DNS TCP
+		b.ProbeHost = "223.5.5.5" // fallback：publicnet DNS TCP
 		if b.ProbePort == 0 {
 			b.ProbePort = 53
 		}
@@ -283,16 +283,16 @@ func (s *Server) netExitCheck(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 
 	if e.Type == "http" || e.Type == "https" {
-		// HTTP 代理：经代理 GET http://probe（80 端口）验证链路
+		// HTTP proxy：throughproxy GET http://probe（80 port）verifychainroute
 		client := ExitHTTPClient(e, 8*time.Second, true)
 		req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, "http://"+addr+"/", nil)
 		resp, err := client.Do(req)
 		if err != nil {
-			writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": false, "error": "经代理探测失败: " + err.Error(), "ms": time.Since(start).Milliseconds()}})
+			writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": false, "error": "throughproxyprobefailed: " + err.Error(), "ms": time.Since(start).Milliseconds()}})
 			return
 		}
 		resp.Body.Close()
-		writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": true, "detail": fmt.Sprintf("经代理连通 %s（HTTP %d）", addr, resp.StatusCode), "ms": time.Since(start).Milliseconds()}})
+		writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": true, "detail": fmt.Sprintf("throughproxyconnectpass %s（HTTP %d）", addr, resp.StatusCode), "ms": time.Since(start).Milliseconds()}})
 		return
 	}
 
@@ -303,17 +303,17 @@ func (s *Server) netExitCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	conn, err := dial(r.Context(), "tcp", addr)
 	if err != nil {
-		writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": false, "error": "探测 " + addr + " 失败: " + err.Error(), "ms": time.Since(start).Milliseconds()}})
+		writeJSON(w, 200, map[string]any{"data": map[string]any{"ok": false, "error": "probe " + addr + " failed: " + err.Error(), "ms": time.Since(start).Milliseconds()}})
 		return
 	}
 	conn.Close()
 	writeJSON(w, 200, map[string]any{"data": map[string]any{
-		"ok": true, "detail": fmt.Sprintf("出口 %s（%s）连通 %s，耗时 %dms", e.Name, e.Type, addr, time.Since(start).Milliseconds()),
+		"ok": true, "detail": fmt.Sprintf("outputport %s（%s）connectpass %s，耗when %dms", e.Name, e.Type, addr, time.Since(start).Milliseconds()),
 		"ms": time.Since(start).Milliseconds(),
 	}})
 }
 
-// sortedExitNames 供 UI 下拉。
+// sortedExitNames supply UI belowpull。
 func (c NetExitConfig) sortedExitNames() []string {
 	names := make([]string, 0, len(c.Exits))
 	for _, e := range c.Exits {

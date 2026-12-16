@@ -1,8 +1,8 @@
 package agent
 
-// tools_bind_evidence.go — bind_finding_evidence：把 repeater_capture / web_screenshot
-// 产出的截图（或命令输出）绑定为漏洞（findings 表）的正式证据。
-// 报告附录与 Word 嵌图都读取 finding_evidence 表——这是"截图进报告"的绑定环节。
+// tools_bind_evidence.go — bind_finding_evidence：to repeater_capture / web_screenshot
+// produceoutputofscreenshot（orcommandoutput）bindisvulnerability（findings table）ofcorrecttypeevidence。
+// reportattachrecordand Word embedimageallread finding_evidence table——thisis"screenshotenterreport"ofbind环节。
 
 import (
 	"strconv"
@@ -17,14 +17,14 @@ import (
 
 func (t *ToolSet) bindFindingEvidence() actool.CoreTool {
 	return writeTool("bind_finding_evidence",
-		"把证据文件（截图 PNG / 输出文本）绑定为漏洞的正式证据。使用场景：repeater_capture 或 web_screenshot 生成截图后，先 report_finding 提交漏洞拿到 finding_id，再调用本工具把截图绑定到该漏洞——绑定的截图会自动嵌入漏洞中台报告（Markdown 附录与 Word）。kind 仅支持 screenshot / command / file。",
+		"toevidencefile（screenshot PNG / outputtextthis）bindisvulnerabilityofcorrecttypeevidence。useusescenario：repeater_capture or web_screenshot generatescreenshotafter，first report_finding submitvulnerabilitygetto finding_id，againcallthistooltoscreenshotbindtothisvulnerability——bindofscreenshotsessionautomaticembeddedvulnerabilityinplatformreport（Markdown attachrecordand Word）。kind onlysupport screenshot / command / file。",
 		obj(map[string]any{
-			"finding_id": idp("漏洞 ID（report_finding 返回的 finding_id）"),
-			"kind":       str("证据类型：screenshot / command / file"),
-			"path":       str("文件绝对路径（如 repeater_capture 返回的 PNG 路径）"),
-			"note":       str("证据说明（一句话，如：未授权用户列表接口响应）"),
-			"command":    str("可选：产生该证据的命令"),
-			"output":     str("可选：命令/接口输出文本"),
+			"finding_id": idp("vulnerability ID（report_finding returnof finding_id）"),
+			"kind":       str("evidencetype：screenshot / command / file"),
+			"path":       str("fileabsolutelyforpath（such as repeater_capture returnof PNG path）"),
+			"note":       str("evidenceinstruction（onesentenceword，such as：unauthorizedusercolumntableinterfaceresponse）"),
+			"command":    str("optional：generatethisevidenceofcommand"),
+			"output":     str("optional：command/interfaceoutputtextthis"),
 		}, "finding_id", "kind", "path", "note"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -36,34 +36,34 @@ func (t *ToolSet) bindFindingEvidence() actool.CoreTool {
 				Output    string `json:"output"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil {
-				return actool.Errorf("参数解析失败: " + err.Error()), nil
+				return actool.Errorf("parameterparsefailed: " + err.Error()), nil
 			}
 			if a.FindingID <= 0 {
-				return actool.Errorf("finding_id 必填"), nil
+				return actool.Errorf("finding_id required"), nil
 			}
 			if a.Kind != "screenshot" && a.Kind != "command" && a.Kind != "file" {
-				return actool.Errorf("kind 仅支持 screenshot/command/file"), nil
+				return actool.Errorf("kind onlysupport screenshot/command/file"), nil
 			}
 			if strings.TrimSpace(a.Note) == "" {
-				return actool.Errorf("note 必填：一句话说明证据内容"), nil
+				return actool.Errorf("note required：onesentencewordinstructionevidencecontent"), nil
 			}
 			if strings.TrimSpace(a.Path) != "" {
 				if _, err := os.Stat(a.Path); err != nil {
-					return actool.Errorf("文件不存在: " + a.Path), nil
+					return actool.Errorf("filenot existin: " + a.Path), nil
 				}
 			} else if a.Kind == "screenshot" || a.Kind == "file" {
-				return actool.Errorf("screenshot/file 类型必须提供 path"), nil
+				return actool.Errorf("screenshot/file typemustmentionsupply path"), nil
 			}
 			if t.findingRecorder == nil {
-				return actool.Errorf("证据存储不可用（本 agent 未接通 findingRecorder）"), nil
+				return actool.Errorf("evidenceexist储notcanuse（this agent notconnectpass findingRecorder）"), nil
 			}
 			if err := t.findingRecorder.AppendFindingEvidence(a.FindingID, db.FindingEvidence{
 				Kind: a.Kind, Command: a.Command, Output: a.Output, Path: a.Path, Note: a.Note,
 			}); err != nil {
-				return actool.Errorf("绑定失败: " + err.Error()), nil
+				return actool.Errorf("bindfailed: " + err.Error()), nil
 			}
-			return actool.Text("✅ 证据已绑定到漏洞 " + itoa64(a.FindingID) +
-				"（" + a.Kind + "）。该截图将出现在漏洞中台附录与 Word 报告中。"), nil
+			return actool.Text("✅ evidencealreadybindtovulnerability " + itoa64(a.FindingID) +
+				"（" + a.Kind + "）。thisscreenshotwillappearinvulnerabilityinplatformattachrecordand Word reportin。"), nil
 		})
 }
 

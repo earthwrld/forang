@@ -1,10 +1,10 @@
 package agent
 
-// tools_scan.go — 侦察扫描工具（对接工具箱扫描引擎，与指纹工具同一平台 API 模式）：
-//   port_scan  端口扫描（原生并发 TCP dial，top100/自定义端口/区间/CIDR）
-//   dir_scan   目录扫描（内置敏感路径字典 + 知识库路径联用，命中回灌字典）
-// 两者都是「POST 启动任务 → 轮询 scan_jobs 到终态」，执行结果自动作为 action
-// 节点写入探索链路图（recordAction），与 webshell/C2 动作同一套留痕体系。
+// tools_scan.go — reconnaissancescantool（forconnecttool箱scanengine，andfingerprinttoolsameoneplatform API mode）：
+//   port_scan  portscan（nativeandsend TCP dial，top100/customport/areatime/CIDR）
+//   dir_scan   directoryscan（built-insensitivepathcharacterclassic + knowledge basepathconnectuse，hitback灌characterclassic）
+// twooneallis「POST starttask → roundinquire scan_jobs tofinal state」，executionresultautomaticdois action
+// nodewriteenterexploration pathimage（recordAction），and webshell/C2 movedosameonesetkeep痕body系。
 
 import (
 	"context"
@@ -20,12 +20,12 @@ import (
 	actool "github.com/Autumn-27/norma/tool"
 )
 
-// platformAPIBase 返回平台 API 的回环基址。
+// platformAPIBase returnplatform API ofback环base址。
 //
-// 优先用主程序注入的 FORANG_API_BASE（按 -addr 算出，见 cmd/artex/main.go）；
-// 未注入时回落 http://127.0.0.1:8787。早期这里是硬编码 "http://127.0.0.1:8787"，
-// 一旦部署换端口（或把服务收进回环只留 nginx 对外）就会整体失联——
-// port_scan / dir_scan / fingerprint 全部 "connection refused"。
+// excellentfirstusemainjourneysequenceinjectionof FORANG_API_BASE（by -addr calculateoutput，see cmd/artex/main.go）；
+// notinjectionwhenbackfall http://127.0.0.1:8787。早periodthishereishardencoding "http://127.0.0.1:8787"，
+// one旦deployswitchport（ortoservicereceiveenterback环onlykeep nginx foroutside）thensessionoverallloseconnect——
+// port_scan / dir_scan / fingerprint all "connection refused"。
 func platformAPIBase() string {
 	if b := strings.TrimSpace(os.Getenv("FORANG_API_BASE")); b != "" {
 		return strings.TrimRight(b, "/")
@@ -33,12 +33,12 @@ func platformAPIBase() string {
 	return "http://127.0.0.1:8787"
 }
 
-// platformCall 调平台工具箱 API（127.0.0.1:8787，FORANG_TOKEN 认证），
-// 返回 data 段原始 JSON。fingerprintTool 同款约定。
+// platformCall tuneplatformtool箱 API（127.0.0.1:8787，FORANG_TOKEN authentication），
+// return data segmentoriginal JSON。fingerprintTool same款agreement。
 func platformCall(ctx context.Context, method, path string, body any) (json.RawMessage, error) {
 	token := os.Getenv("FORANG_TOKEN")
 	if token == "" {
-		return nil, fmt.Errorf("平台 token 未设置（FORANG_TOKEN）")
+		return nil, fmt.Errorf("platform token notsettings（FORANG_TOKEN）")
 	}
 	var rdr io.Reader
 	if body != nil {
@@ -72,8 +72,8 @@ func platformCall(ctx context.Context, method, path string, body any) (json.RawM
 	return out.Data, nil
 }
 
-// pollScanJob 轮询扫描任务到终态（done/failed），间隔 2s，受 ctx 与 waitSec 约束。
-// 返回任务详情 data（含 status/params/findings）。
+// pollScanJob roundinquirescantasktofinal state（done/failed），interval 2s，receive ctx and waitSec constraint。
+// returntaskdetails data（contain status/params/findings）。
 func pollScanJob(ctx context.Context, detailPath string, waitSec int) (json.RawMessage, string, error) {
 	if waitSec <= 0 {
 		waitSec = 120
@@ -90,7 +90,7 @@ func pollScanJob(ctx context.Context, detailPath string, waitSec int) (json.RawM
 		}
 		data, err := platformCall(ctx, http.MethodGet, detailPath, nil)
 		if err != nil {
-			continue // 轮询抖动不致命
+			continue // roundinquire抖movenotcauselife
 		}
 		var d struct {
 			Status string `json:"status"`
@@ -102,15 +102,15 @@ func pollScanJob(ctx context.Context, detailPath string, waitSec int) (json.RawM
 	return nil, "timeout", nil
 }
 
-// portScanTool port_scan：启动端口扫描并等结果。
+// portScanTool port_scan：startportscanandetcresult。
 func (t *ToolSet) portScanTool() actool.CoreTool {
 	return writeTool("port_scan",
-		"端口扫描（工具箱扫描引擎，原生并发 TCP dial）。targets 支持逗号分隔 host / a.b.c.d-e 区间 / CIDR(/20 内)；ports 支持 top100（默认）/逗号列表/区间 8000-8100。阻塞等结果（默认 120 秒），返回开放端口列表。授权测试场景专用。",
+		"portscan（tool箱scanengine，nativeandsend TCP dial）。targets support逗numberdivide隔 host / a.b.c.d-e areatime / CIDR(/20 inside)；ports support top100（default）/逗numbercolumntable/areatime 8000-8100。阻塞etcresult（default 120 second），returnopenportcolumntable。authorizationtestscenario专use。",
 		obj(map[string]any{
-			"targets":  str("目标：逗号分隔 host / a.b.c.d-e / CIDR（如 192.168.1.10 或 192.168.1.1-254 或 10.0.0.0/24）"),
-			"ports":    str("可选：top100（默认）/ 80,443,8080 / 8000-8100"),
-			"timeout_sec": intp("可选：扫描超时秒数，默认 600"),
-			"wait_sec": intp("可选：等待结果秒数，默认 120（超时未完可稍后重查，任务仍在跑）"),
+			"targets":  str("target：逗numberdivide隔 host / a.b.c.d-e / CIDR（such as 192.168.1.10 or 192.168.1.1-254 or 10.0.0.0/24）"),
+			"ports":    str("optional：top100（default）/ 80,443,8080 / 8000-8100"),
+			"timeout_sec": intp("optional：scantimeoutsecondcount，default 600"),
+			"wait_sec": intp("optional：etcwaitresultsecondcount，default 120（timeoutnotcompletecan稍afterheavycheck，taskstillinrun）"),
 		}, "targets"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -120,16 +120,16 @@ func (t *ToolSet) portScanTool() actool.CoreTool {
 				WaitSec    int    `json:"wait_sec"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil || strings.TrimSpace(a.Targets) == "" {
-				return actool.Errorf("targets 必填"), nil
+				return actool.Errorf("targets required"), nil
 			}
 			start, err := platformCall(ctx, http.MethodPost, "/api/tools/portscan", map[string]any{
 				"targets": a.Targets, "ports": a.Ports, "timeout_sec": a.TimeoutSec,
 			})
 			if err != nil {
-				t.recordAction("port_scan", "端口扫描启动失败", map[string]any{
+				t.recordAction("port_scan", "portscanstartfailed", map[string]any{
 					"target": a.Targets, "result": "fail", "error": truncateStr(err.Error(), 200),
 				})
-				return actool.Errorf("扫描启动失败: " + err.Error()), nil
+				return actool.Errorf("scanstartfailed: " + err.Error()), nil
 			}
 			var st struct {
 				JobID int64 `json:"job_id"`
@@ -138,17 +138,17 @@ func (t *ToolSet) portScanTool() actool.CoreTool {
 			}
 			_ = json.Unmarshal(start, &st)
 			if st.JobID == 0 {
-				return actool.Errorf("服务端未返回 job_id"), nil
+				return actool.Errorf("serviceendnotreturn job_id"), nil
 			}
 			detail, status, err := pollScanJob(ctx, "/api/tools/portscan/"+strconv.FormatInt(st.JobID, 10), a.WaitSec)
 			if err != nil {
-				return actool.Errorf("轮询失败: " + err.Error()), nil
+				return actool.Errorf("roundinquirefailed: " + err.Error()), nil
 			}
 			if status == "timeout" {
-				t.recordAction("port_scan", fmt.Sprintf("端口扫描进行中（%d 主机×%d 端口，job #%d）", st.Hosts, st.Ports, st.JobID), map[string]any{
+				t.recordAction("port_scan", fmt.Sprintf("portscanenterrowin（%d host×%d port，job #%d）", st.Hosts, st.Ports, st.JobID), map[string]any{
 					"target": a.Targets, "job_id": st.JobID, "result": "pending",
 				})
-				return actool.Text(fmt.Sprintf("⏳ 扫描仍在跑（job #%d，%d 主机）。稍后可用 repeater_send 或再跑一次查看。", st.JobID, st.Hosts)), nil
+				return actool.Text(fmt.Sprintf("⏳ scanstillinrun（job #%d，%d host）。稍aftercanuse repeater_send oragainrunonesecondaryview。", st.JobID, st.Hosts)), nil
 			}
 			var d struct {
 				Status string `json:"status"`
@@ -164,16 +164,16 @@ func (t *ToolSet) portScanTool() actool.CoreTool {
 			}
 			_ = json.Unmarshal(detail, &d)
 			if status != "done" {
-				t.recordAction("port_scan", "端口扫描失败/中断", map[string]any{
+				t.recordAction("port_scan", "portscanfailed/inbreak", map[string]any{
 					"target": a.Targets, "job_id": st.JobID, "result": "fail",
 				})
-				return actool.Text(fmt.Sprintf("❌ 扫描任务 %s（job #%d）", status, st.JobID)), nil
+				return actool.Text(fmt.Sprintf("❌ scantask %s（job #%d）", status, st.JobID)), nil
 			}
-			// 动作入图 + 摘要
+			// movedoenterimage + summary
 			openSum := strings.Builder{}
 			for i, h := range d.Findings.Hosts {
 				if i >= 10 {
-					fmt.Fprintf(&openSum, "…共 %d 主机有开放端口", len(d.Findings.Hosts))
+					fmt.Fprintf(&openSum, "…total %d hosthaveopenport", len(d.Findings.Hosts))
 					break
 				}
 				ps := make([]string, len(h.Ports))
@@ -182,26 +182,26 @@ func (t *ToolSet) portScanTool() actool.CoreTool {
 				}
 				fmt.Fprintf(&openSum, "%s: %s\n", h.Host, strings.Join(ps, ","))
 			}
-			t.recordAction("port_scan", fmt.Sprintf("端口扫描 %s：%d/%d 主机，%d 个开放端口", truncateStr(a.Targets, 40), d.Findings.Scanned, d.Findings.Total, d.Findings.OpenTotal), map[string]any{
+			t.recordAction("port_scan", fmt.Sprintf("portscan %s：%d/%d host，%d countopenport", truncateStr(a.Targets, 40), d.Findings.Scanned, d.Findings.Total, d.Findings.OpenTotal), map[string]any{
 				"target": a.Targets, "job_id": st.JobID, "result": "ok",
 				"open_total": d.Findings.OpenTotal, "hosts_hit": len(d.Findings.Hosts),
 			})
 			var b strings.Builder
-			fmt.Fprintf(&b, "✅ 端口扫描完成（%d/%d 主机，%d 开放端口）\n", d.Findings.Scanned, d.Findings.Total, d.Findings.OpenTotal)
+			fmt.Fprintf(&b, "✅ portscancomplete（%d/%d host，%d openport）\n", d.Findings.Scanned, d.Findings.Total, d.Findings.OpenTotal)
 			b.WriteString(strings.TrimRight(openSum.String(), "\n"))
 			return actool.Text(b.String()), nil
 		})
 }
 
-// dirScanTool dir_scan：目录/路径扫描。
+// dirScanTool dir_scan：directory/pathscan。
 func (t *ToolSet) dirScanTool() actool.CoreTool {
 	return writeTool("dir_scan",
-		"目录与敏感路径扫描（工具箱扫描引擎，内置 ~180 条敏感路径字典 + 知识库路径联用，命中自动回灌字典库）。非 404 即命中，301/302 标注跳转。阻塞等结果。授权测试场景专用。",
+		"directoryandsensitivepathscan（tool箱scanengine，built-in ~180 itemsensitivepathcharacterclassic + knowledge basepathconnectuse，hitautomaticback灌characterclassiclibrary）。non 404 i.e.hit，301/302 annotateskipconvert。阻塞etcresult。authorizationtestscenario专use。",
 		obj(map[string]any{
 			"base_url":    str("目标基址（http://target:port）"),
-			"wordlist":    str("可选：自定义字典（逐行）；缺省用内置+知识库沉淀"),
-			"extensions":  str("可选：附加扩展名，逗号分隔（如 php,jsp,html）"),
-			"wait_sec":    intp("可选：等待结果秒数，默认 120"),
+			"wordlist":    str("optional：customcharacterclassic（one by onerow）；defaultusebuilt-in+knowledge base沉淀"),
+			"extensions":  str("optional：additionalextensionname，逗numberdivide隔（such as php,jsp,html）"),
+			"wait_sec":    intp("optional：etcwaitresultsecondcount，default 120"),
 		}, "base_url"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -211,16 +211,16 @@ func (t *ToolSet) dirScanTool() actool.CoreTool {
 				WaitSec    int    `json:"wait_sec"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil || strings.TrimSpace(a.BaseURL) == "" {
-				return actool.Errorf("base_url 必填"), nil
+				return actool.Errorf("base_url required"), nil
 			}
 			start, err := platformCall(ctx, http.MethodPost, "/api/tools/dirscan", map[string]any{
 				"base_url": a.BaseURL, "wordlist": a.Wordlist, "extensions": a.Extensions,
 			})
 			if err != nil {
-				t.recordAction("dir_scan", "目录扫描启动失败", map[string]any{
+				t.recordAction("dir_scan", "directoryscanstartfailed", map[string]any{
 					"target": a.BaseURL, "result": "fail", "error": truncateStr(err.Error(), 200),
 				})
-				return actool.Errorf("扫描启动失败: " + err.Error()), nil
+				return actool.Errorf("scanstartfailed: " + err.Error()), nil
 			}
 			var st struct {
 				JobID int64 `json:"job_id"`
@@ -228,17 +228,17 @@ func (t *ToolSet) dirScanTool() actool.CoreTool {
 			}
 			_ = json.Unmarshal(start, &st)
 			if st.JobID == 0 {
-				return actool.Errorf("服务端未返回 job_id"), nil
+				return actool.Errorf("serviceendnotreturn job_id"), nil
 			}
 			detail, status, err := pollScanJob(ctx, "/api/tools/dirscan/"+strconv.FormatInt(st.JobID, 10), a.WaitSec)
 			if err != nil {
-				return actool.Errorf("轮询失败: " + err.Error()), nil
+				return actool.Errorf("roundinquirefailed: " + err.Error()), nil
 			}
 			if status == "timeout" {
-				t.recordAction("dir_scan", fmt.Sprintf("目录扫描进行中（%d 路径，job #%d）", st.Paths, st.JobID), map[string]any{
+				t.recordAction("dir_scan", fmt.Sprintf("directoryscanenterrowin（%d path，job #%d）", st.Paths, st.JobID), map[string]any{
 					"target": a.BaseURL, "job_id": st.JobID, "result": "pending",
 				})
-				return actool.Text(fmt.Sprintf("⏳ 扫描仍在跑（job #%d，%d 路径）。", st.JobID, st.Paths)), nil
+				return actool.Text(fmt.Sprintf("⏳ scanstillinrun（job #%d，%d path）。", st.JobID, st.Paths)), nil
 			}
 			var d struct {
 				Status   string `json:"status"`
@@ -255,18 +255,18 @@ func (t *ToolSet) dirScanTool() actool.CoreTool {
 			}
 			_ = json.Unmarshal(detail, &d)
 			if status != "done" {
-				t.recordAction("dir_scan", "目录扫描失败/中断", map[string]any{
+				t.recordAction("dir_scan", "directoryscanfailed/inbreak", map[string]any{
 					"target": a.BaseURL, "job_id": st.JobID, "result": "fail",
 				})
-				return actool.Text(fmt.Sprintf("❌ 扫描任务 %s（job #%d）", status, st.JobID)), nil
+				return actool.Text(fmt.Sprintf("❌ scantask %s（job #%d）", status, st.JobID)), nil
 			}
-			// 摘要：高价值命中（200/301/302/401/403）优先
+			// summary：highpricevaluehit（200/301/302/401/403）excellentfirst
 			var b strings.Builder
 			hits := d.Findings.Hits
-			fmt.Fprintf(&b, "✅ 目录扫描完成（%d/%d 路径，命中 %d）\n", d.Findings.Scanned, d.Findings.Total, len(hits))
+			fmt.Fprintf(&b, "✅ directoryscancomplete（%d/%d path，hit %d）\n", d.Findings.Scanned, d.Findings.Total, len(hits))
 			for i, h := range hits {
 				if i >= 30 {
-					fmt.Fprintf(&b, "…共 %d 命中\n", len(hits))
+					fmt.Fprintf(&b, "…total %d hit\n", len(hits))
 					break
 				}
 				line := fmt.Sprintf("  [%d] /%s", h.Status, h.Path)
@@ -275,7 +275,7 @@ func (t *ToolSet) dirScanTool() actool.CoreTool {
 				}
 				b.WriteString(line + "\n")
 			}
-			t.recordAction("dir_scan", fmt.Sprintf("目录扫描 %s：命中 %d 条路径", truncateStr(a.BaseURL, 40), len(hits)), map[string]any{
+			t.recordAction("dir_scan", fmt.Sprintf("directoryscan %s：hit %d itempath", truncateStr(a.BaseURL, 40), len(hits)), map[string]any{
 				"target": a.BaseURL, "job_id": st.JobID, "result": "ok",
 				"hits": len(hits), "scanned": d.Findings.Scanned,
 			})
@@ -283,14 +283,14 @@ func (t *ToolSet) dirScanTool() actool.CoreTool {
 		})
 }
 
-// targetProxyResolver 按目标 URL 解析出口代理（server 的测试网络出口 netexit 注入；
-// nil = 一律直连，单测/独立运行）。所有 ToolSet 共享。
+// targetProxyResolver bytarget URL parseoutputportproxy（server oftestnetworkoutputport netexit injection；
+// nil = onelawstraightconnect，singletest/standalonerun）。all ToolSet totalenjoy。
 var targetProxyResolver func(targetURL string) string
 
-// SetTargetProxy server 启动时注入（package-level，对齐 SetEscalateHooks 模式）。
+// SetTargetProxy server startwheninjection（package-level，forcomplete SetEscalateHooks mode）。
 func SetTargetProxy(f func(targetURL string) string) { targetProxyResolver = f }
 
-// egressProxyFor 解析目标应走的出口代理；direct/未配置返回空串。
+// egressProxyFor parsetargetshouldgoofoutputportproxy；direct/notconfigurationreturnemptystring。
 func (t *ToolSet) egressProxyFor(targetURL string) string {
 	if targetProxyResolver == nil {
 		return ""
@@ -298,7 +298,7 @@ func (t *ToolSet) egressProxyFor(targetURL string) string {
 	return targetProxyResolver(targetURL)
 }
 
-// scanTools 汇出扫描工具集。
+// scanTools 汇outputscantoolcollect。
 func (t *ToolSet) scanTools() []actool.CoreTool {
 	return []actool.CoreTool{t.portScanTool(), t.dirScanTool()}
 }

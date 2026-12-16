@@ -1,7 +1,7 @@
 "use client";
 
-// POC 闭环管理：POC 库（nuclei 模板）列表 / 新建 / 编辑 / 删除 / 单目标验证。
-// agent 侧对应 match_poc / run_poc_verify / save_poc 工具，共用同一张表。
+// POC 闭环manage：POC library（nuclei template）columntable / create / edit / delete / singletargetverify。
+// agent sideforshould match_poc / run_poc_verify / save_poc tool，totalusesameone张table。
 import * as React from "react";
 
 import { FlaskConicalIcon, PlayIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
@@ -43,7 +43,7 @@ export default function PocsPage() {
     api
       .pocList()
       .then((r) => setPocs((r.pocs ?? []) as Poc[]))
-      .catch((e) => toast.error(`加载 POC 失败：${e.message}`));
+      .catch((e) => toast.error(`load POC failed：${e.message}`));
   }, []);
 
   React.useEffect(() => {
@@ -54,18 +54,18 @@ export default function PocsPage() {
     (id: number) => {
       const target = (verifyTarget[id] || "").trim();
       if (!target) {
-        toast.warning("请先填目标 URL");
+        toast.warning("pleasefirstfilltarget URL");
         return;
       }
       setVerifying(id);
       api
         .pocVerify(id, target)
         .then((r) => {
-          if (r.matched) toast.success(`命中！${(r.result || "").slice(0, 120)}`);
-          else toast.info(`未命中：${(r.result || "").slice(0, 120)}`);
+          if (r.matched) toast.success(`hit！${(r.result || "").slice(0, 120)}`);
+          else toast.info(`nothit：${(r.result || "").slice(0, 120)}`);
           load();
         })
-        .catch((e) => toast.error(`验证失败：${e.message}`))
+        .catch((e) => toast.error(`verifyfailed：${e.message}`))
         .finally(() => setVerifying(null));
     },
     [verifyTarget, load],
@@ -77,16 +77,16 @@ export default function PocsPage() {
         <div>
           <h1 className="font-semibold text-xl">POC 闭环</h1>
           <p className="text-muted-foreground text-sm">
-            POC 库（nuclei 模板 + 指纹关键字）→ 批量匹配 → 精确验证 → 验证成功才入库。
-            agent 侧通过 match_poc / run_poc_verify / save_poc 复用同一份数据。
+            POC library（nuclei template + fingerprintclosekeycharacter）→ batchvolumematch → preciseverify → verifysuccessjustenterlibrary。
+            agent sidepasspassed match_poc / run_poc_verify / save_poc repeatusesameoneportiondata。
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load}>
-            <RefreshCwIcon className="size-4" /> 刷新
+            <RefreshCwIcon className="size-4" /> refresh
           </Button>
           <Button size="sm" onClick={() => setCreating((v) => !v)}>
-            <PlusIcon className="size-4" /> 新建 POC
+            <PlusIcon className="size-4" /> create POC
           </Button>
         </div>
       </div>
@@ -110,20 +110,20 @@ export default function PocsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            <FlaskConicalIcon className="mr-1 inline size-4" /> POC 库（{pocs.length}）
+            <FlaskConicalIcon className="mr-1 inline size-4" /> POC library（{pocs.length}）
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>标题</TableHead>
-                <TableHead>指纹关键字</TableHead>
+                <TableHead>title</TableHead>
+                <TableHead>fingerprintclosekeycharacter</TableHead>
                 <TableHead>CVE</TableHead>
-                <TableHead>等级</TableHead>
-                <TableHead>来源</TableHead>
-                <TableHead>最近验证</TableHead>
-                <TableHead className="w-[280px]">验证</TableHead>
+                <TableHead>etclevel</TableHead>
+                <TableHead>source</TableHead>
+                <TableHead>mostnearverify</TableHead>
+                <TableHead className="w-[280px]">verify</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -131,7 +131,7 @@ export default function PocsPage() {
               {pocs.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-muted-foreground text-center">
-                    POC 库为空。手动新建，或在渗透任务里让 agent 验证成功后自动入库（save_poc）。
+                    POC libraryisempty。manualcreate，orinpenetrationtaskherelet agent verifysuccessafterautomaticenterlibrary（save_poc）。
                   </TableCell>
                 </TableRow>
               ) : (
@@ -141,7 +141,7 @@ export default function PocsPage() {
                       {p.title}
                       {p.verified ? (
                         <Badge className="ml-1" variant="default">
-                          已验证
+                          alreadyverify
                         </Badge>
                       ) : null}
                     </TableCell>
@@ -166,24 +166,24 @@ export default function PocsPage() {
                         />
                         <Button size="sm" variant="outline" disabled={verifying === p.id} onClick={() => verify(p.id)}>
                           <PlayIcon className="size-3.5" />
-                          {verifying === p.id ? "验证中…" : "验证"}
+                          {verifying === p.id ? "verifyin…" : "verify"}
                         </Button>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>
-                          编辑
+                          edit
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => {
-                            if (!confirm(`删除 POC「${p.title}」？`)) return;
+                            if (!confirm(`delete POC「${p.title}」？`)) return;
                             api
                               .pocDelete(p.id)
                               .then(load)
-                              .catch((e) => toast.error(`删除失败：${e.message}`));
+                              .catch((e) => toast.error(`deletefailed：${e.message}`));
                           }}
                         >
                           <Trash2Icon className="size-4" />
@@ -220,24 +220,24 @@ function PocEditor({
   return (
     <Card className="mb-4">
       <CardHeader>
-        <CardTitle className="text-base">{initial ? `编辑 POC #${initial.id}` : "新建 POC"}</CardTitle>
+        <CardTitle className="text-base">{initial ? `edit POC #${initial.id}` : "create POC"}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid gap-3 md:grid-cols-4">
           <div className="space-y-1">
-            <Label>标题</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="RuoYi 默认口令探测" />
+            <Label>title</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="RuoYi defaultportcauseprobe" />
           </div>
           <div className="space-y-1">
-            <Label>指纹关键字（逗号分隔）</Label>
-            <Input value={component} onChange={(e) => setComponent(e.target.value)} placeholder="ruoyi,若依" />
+            <Label>fingerprintclosekeycharacter（逗numberdivide隔）</Label>
+            <Input value={component} onChange={(e) => setComponent(e.target.value)} placeholder="ruoyi,ifrely" />
           </div>
           <div className="space-y-1">
-            <Label>CVE（可空）</Label>
+            <Label>CVE（canempty）</Label>
             <Input value={cve} onChange={(e) => setCve(e.target.value)} placeholder="CVE-2023-27025" />
           </div>
           <div className="space-y-1">
-            <Label>等级</Label>
+            <Label>etclevel</Label>
             <div className="flex gap-1">
               {SEVERITIES.map((s) => (
                 <Button key={s} size="sm" variant={severity === s ? "default" : "outline"} onClick={() => setSeverity(s)}>
@@ -248,7 +248,7 @@ function PocEditor({
           </div>
         </div>
         <div className="mt-3 space-y-1">
-          <Label>nuclei 模板 YAML</Label>
+          <Label>nuclei template YAML</Label>
           <Textarea rows={10} className="font-mono text-xs" value={template} onChange={(e) => setTemplate(e.target.value)} />
         </div>
         <div className="mt-3">
@@ -261,14 +261,14 @@ function PocEditor({
               const call = initial ? api.pocUpdate(initial.id, payload) : api.pocCreate(payload);
               call
                 .then(() => {
-                  toast.success(initial ? "已更新" : "已创建");
+                  toast.success(initial ? "alreadyupdate" : "alreadycreate");
                   onDone();
                 })
-                .catch((e) => toast.error(`保存失败：${e.message}`))
+                .catch((e) => toast.error(`save failed：${e.message}`))
                 .finally(() => setBusy(false));
             }}
           >
-            保存
+            save
           </Button>
         </div>
       </CardContent>

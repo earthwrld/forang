@@ -1,14 +1,14 @@
 package server
 
-// gate.go — 隐身入口（移植自哨兵 gate.ts，MIT）：控制台一旦暴露公网/大网，测绘
-// 引擎（FOFA 等）抓取首页就能指纹入库。gate 的职责不是鉴权（那是 JWT 的事），
-// 而是让陌生人「不知道这里有个控制台」：
-//   - 启用后，除 /api/health 外，无有效 cookie 的一切请求（含登录页/API/SSE）
-//     一律返回裸 404——无重定向、无登录页、无指纹；
-//   - 每次启用生成随机 token（或操作员指定），访问 /<token> 种下 HMAC cookie
-//     并跳转 /，之后一切正常；
-//   - cookie 是 token 的 HMAC（域分隔），服务器零状态；轮换 token 即全量失效。
-// 默认关闭（内网部署无此威胁）；设置页开关/查看/轮换 token。
+// gate.go — 隐bodyenterport（portselfsentinel gate.ts，MIT）：controlplatformone旦暴露publicnet/bignet，surveying
+// engine（FOFA etc）catchgetfirstpagethencanfingerprintenterlibrary。gate of职责notis鉴权（thatis JWT of事），
+// andislet陌generateperson「unknownwaythisherehavecountcontrolplatform」：
+//   - enableafter，除 /api/health outside，novalid cookie ofonecutrequest（containloginpage/API/SSE）
+//     onelawreturnnaked 404——noheavytargeted、nologinpage、nofingerprint；
+//   - eachsecondaryenablegeneraterandommachine token（oroperation员pointset），access /<token> typebelow HMAC cookie
+//     andskipconvert /，ofafteronecutcorrectusually；
+//   - cookie is token of HMAC（domaindivide隔），servicedevicezerostatus；roundswitch token i.e.fullvolumeinvalid。
+// defaultclose（intranetdeploynothis威胁）；settingspageopenclose/view/roundswitch token。
 
 import (
 	"crypto/hmac"
@@ -27,12 +27,12 @@ import (
 const (
 	gateCookieName = "artex-gate"
 	gateHMACLabel  = "artex-gate-v1"
-	gateTokenLen   = 12 // 72 bits，URL 安全字符
+	gateTokenLen   = 12 // 72 bits，URL safefullcharacter
 )
 
-// gateEnabled / gateToken 存 settings；enabled 默认 false。
+// gateEnabled / gateToken exist settings；enabled default false。
 func (s *Server) gateConfig() (enabled bool, token string) {
-	// 5s 缓存：gate 中间件对每个请求都会读，不能次次打 DB（审计修复：每请求 2 次 DB 读）。
+	// 5s bufferexist：gate intimeitemforeachrequestallsessionread，cannotsecondarysecondaryhit DB（auditfixed：eachrequest 2 secondary DB read）。
 	s.gateMu.Lock()
 	defer s.gateMu.Unlock()
 	if time.Since(s.gateCacheAt) < 5*time.Second {
@@ -51,7 +51,7 @@ func (s *Server) gateConfig() (enabled bool, token string) {
 	return enabled, token
 }
 
-// invalidateGateCache 供开关/轮换后立即生效（否则最多等 5s）。
+// invalidateGateCache supplyopenclose/roundswitchafterimmediatelytake effect（elsethenmostmultipleetc 5s）。
 func (s *Server) invalidateGateCache() {
 	s.gateMu.Lock()
 	s.gateCacheAt = time.Time{}
@@ -96,8 +96,8 @@ func newGateToken() string {
 	return string(b)
 }
 
-// gateCookieValue: HMAC-SHA256(serverKey, label|token) 的 hex。
-// cookie 不携带 token 本身；轮换 token 后旧 cookie 全部失效。
+// gateCookieValue: HMAC-SHA256(serverKey, label|token) of hex。
+// cookie not携carry token thisbody；roundswitch token afterold cookie allinvalid。
 func (s *Server) gateCookieValue(token string) string {
 	mac := hmac.New(sha256.New, s.jwtKey)
 	mac.Write([]byte(gateHMACLabel + "|" + token))
@@ -113,14 +113,14 @@ func (s *Server) gateCookieValid(r *http.Request, token string) bool {
 	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(want)) == 1
 }
 
-// gateMiddleware 包装整个 root handler。见文件头注释的语义。
+// gateMiddleware packageinstallwholecount root handler。seefileheadcommentofsemantic。
 func (s *Server) gateMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// 安全响应头（黑盒自审补齐，最外层覆盖静态/API/gate 全部响应）：
-		// XCTO 防 MIME 嗅探 / Referrer-Policy 防 token 经 Referrer 外送。
-		// XFO 不能全局 DENY——/function/c2 顶栏 iframe 内嵌同源 Classic 控制台
-		// （/api/tools/c2/classic/page），会直接拒绝加载。改用 CSP
-		// frame-ancestors：仅同源可嵌，外部站点仍无法 iframe 本平台。
+		// safefullresponsehead（黑盒self审repaircomplete，mostoutsidelayercoveragestatic/API/gate allresponse）：
+		// XCTO 防 MIME 嗅探 / Referrer-Policy 防 token through Referrer outsidesend。
+		// XFO cannotfullscope DENY——/function/c2 topbar iframe insideembedsamesource Classic controlplatform
+		// （/api/tools/c2/classic/page），sessiondirectrejectload。changeuse CSP
+		// frame-ancestors：onlysamesourcecanembed，externalstationpointstillunable to iframe thisplatform。
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
@@ -134,10 +134,10 @@ func (s *Server) gateMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		// 入口路径：种 cookie 后跳转（常量时间比较，防逐字符探测）。
-		// 支持两种形态，让分享出去的深链一次点通：
-		//   /<token>        → 跳 /（或 ?next= 站内路径）
-		//   /<token>/<rest> → 跳 /<rest>（保留 query）——审批/详情等推送链接用它
+		// enterportpath：type cookie afterskipconvert（usuallyvolumewhentimecompare，防one by onecharacterprobe）。
+		// supporttwotypeshapestate，letshareoutputgoofdeepchainonesecondarypointpass：
+		//   /<token>        → skip /（or ?next= stationinsidepath）
+		//   /<token>/<rest> → skip /<rest>（keep query）——approval/detailsetcpushchainconnectuseit
 		path := strings.TrimPrefix(r.URL.Path, "/")
 		if subtle.ConstantTimeCompare([]byte(path), []byte(token)) == 1 {
 			s.setGateCookie(w, r, token)
@@ -154,12 +154,12 @@ func (s *Server) gateMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		// 其余一律裸 404：不带登录页、不带重定向、不带 Server 头指纹。
+		// thatremainingonelawnaked 404：notcarryloginpage、notcarryheavytargeted、notcarry Server headfingerprint。
 		http.NotFound(w, r)
 	})
 }
 
-// ---------- HTTP（这些路由本身在 gate 后面：能调到它们说明已过 gate 或 gate 关闭） ----------
+// ---------- HTTP（thissomeroutebythisbodyin gate afterface：cantunetoit们instructionalreadypassed gate or gate close） ----------
 
 func (s *Server) registerGateRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/gate", s.gateGet)
@@ -177,7 +177,7 @@ func (s *Server) gateSet(w http.ResponseWriter, r *http.Request) {
 		Rotate  bool  `json:"rotate"`
 	}
 	if err := decode(r, &body); err != nil {
-		writeErr(w, 400, "请求体无效")
+		writeErr(w, 400, "requestbodyinvalid")
 		return
 	}
 	enabled, token := s.gateConfig()
@@ -190,7 +190,7 @@ func (s *Server) gateSet(w http.ResponseWriter, r *http.Request) {
 		}
 		token = t
 		enabled = true
-		log.Printf("[gate] token 已轮换（旧 cookie 全部失效）")
+		log.Printf("[gate] token alreadyroundswitch（old cookie allinvalid）")
 	case body.Enabled != nil:
 		t, err := s.setGateEnabled(*body.Enabled)
 		if err != nil {
@@ -199,19 +199,19 @@ func (s *Server) gateSet(w http.ResponseWriter, r *http.Request) {
 		}
 		enabled, token = *body.Enabled, t
 		if enabled {
-			log.Printf("[gate] 隐身入口已启用")
+			log.Printf("[gate] 隐bodyenterportalreadyenable")
 		} else {
-			log.Printf("[gate] 隐身入口已关闭")
+			log.Printf("[gate] 隐bodyenterportalreadyclose")
 		}
 	}
 	writeJSON(w, 200, map[string]any{"enabled": enabled, "token": token})
 }
 
-// gateExemptPath 是 gate 白名单：这些路径无 cookie 也放行。
-//   - /api/health：健康检查；
-//   - /approval-quick：飞书/企微推送的一键审批链接。它自带 HMAC 一次性令牌
-//     （10 分钟、单次使用），安全性不依赖 gate；而手机点开时必然没有 gate
-//     cookie——不放行就是裸 404，这正是「飞书点批准/拒绝无效、平台还卡着」的根因。
+// gateExemptPath is gate whitenamesingle：thissomepathno cookie alsoputrow。
+//   - /api/health：健康check；
+//   - /approval-quick：Feishu/企微pushofonekeyapprovalchainconnect。itselfcarry HMAC onesecondaryabilitytoken
+//     （10 minute、singlesecondaryuseuse），safefullabilitynotdependency gate；andhandmachinepointopenwheninevitableno gate
+//     cookie——notputrowthenisnaked 404，thiscorrectis「Feishupointapprove/rejectinvalid、platformstill卡着」ofrootbecause。
 func (s *Server) gateExemptPath(p string) bool {
 	switch p {
 	case "/api/health", "/approval-quick":
@@ -220,7 +220,7 @@ func (s *Server) gateExemptPath(p string) bool {
 	return false
 }
 
-// setGateCookie 种下 gate cookie（HTTPS 时带 Secure）。
+// setGateCookie typebelow gate cookie（HTTPS whencarry Secure）。
 func (s *Server) setGateCookie(w http.ResponseWriter, r *http.Request, token string) {
 	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 	http.SetCookie(w, &http.Cookie{
@@ -234,7 +234,7 @@ func (s *Server) setGateCookie(w http.ResponseWriter, r *http.Request, token str
 	})
 }
 
-// gateNextTarget 校验 next 参数：只允许站内相对路径，防开放重定向。
+// gateNextTarget check next parameter：onlyallowstationinsideeach otherforpath，防openheavytargeted。
 func gateNextTarget(next string) string {
 	n := strings.TrimSpace(next)
 	if n == "" || !strings.HasPrefix(n, "/") || strings.HasPrefix(n, "//") || strings.Contains(n, "\\") {
@@ -243,15 +243,15 @@ func gateNextTarget(next string) string {
 	return n
 }
 
-// gateInternalRequest 识别"本机 agent 的环回 API 调用"并放行。
+// gateInternalRequest identify"thismachine agent of环back API call"andputrow。
 //
-// port_scan / dir_scan / fingerprint 是 agent 进程内通过环回 HTTP 调平台工具箱
-// 实现的；gate 一开，这些请求没有 gate cookie，会被裸 404，
-// 表现为 "扫描启动失败: HTTP 404: 404 page not found"（线上实测）。
+// port_scan / dir_scan / fingerprint is agent processinsidepasspassed环back HTTP tuneplatformtool箱
+// implementof；gate oneopen，thissomerequestno gate cookie，sessionbynaked 404，
+// tableappearis "scanstartfailed: HTTP 404: 404 page not found"（threadaboverealtest）。
 //
-// 判定从严：对端必须是回环、不带任何反代/边缘头（nginx 一定写
-// X-Forwarded-For/X-Real-IP，Cloudflare 写 CF-Connecting-IP）、
-// 且路径限定在工具箱 API 前缀（这些接口本身仍要求 Bearer 内部 token）。
+// determinefromstrict：forendmustisback环、notcarryanyreversegeneration/marginhead（nginx onesetwrite
+// X-Forwarded-For/X-Real-IP，Cloudflare write CF-Connecting-IP）、
+// andpathspecifyintool箱 API frontsuffix（thissomeinterfacethisbodystillrequire Bearer insidedepartment token）。
 func (s *Server) gateInternalRequest(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
 	if err != nil {

@@ -51,16 +51,16 @@ import { RetestsTab } from "./_tabs/retests-tab";
 import { SessionsTab } from "./_tabs/sessions-tab";
 
 const TABS = [
-  { value: "sessions", label: "会话" },
-  { value: "overview", label: "总览" },
-  { value: "graph", label: "探索链路" },
-  { value: "broadcast", label: "播报板" },
-  { value: "findings", label: "发现" },
-  { value: "retests", label: "复测" },
-  { value: "assets", label: "测试资产" },
-  { value: "coverage", label: "资产覆盖图" },
-  { value: "intercept", label: "拦截审批" },
-  { value: "report", label: "报告" },
+  { value: "sessions", label: "session" },
+  { value: "overview", label: "total览" },
+  { value: "graph", label: "exploration path" },
+  { value: "broadcast", label: "broadcastreportboard" },
+  { value: "findings", label: "discovery" },
+  { value: "retests", label: "retest" },
+  { value: "assets", label: "testasset" },
+  { value: "coverage", label: "assetcoverageimage" },
+  { value: "intercept", label: "interceptapproval" },
+  { value: "report", label: "report" },
 ];
 
 function taskProfileIDs(task: Task): string[] {
@@ -81,8 +81,8 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
 
   const chain = taskProfileIDs(task);
   const exhausted = task.llm_failover_state === "chain_exhausted";
-  // 任何状态都可以改链,终态也不例外:任务结束后主 Agent 对话仍走这条链,
-  // 链上模型出问题时必须能换掉,否则已完成任务就没法继续交互。
+  // anystatusallcanbychangechain,final statealsonotexampleoutside:taskendaftermain Agent forwordstillgothisitemchain,
+  // chainabovemodeloutputissuewhenmustcanswitchdrop,elsethencompletedtaskthennotwaycontinueinteractive。
   const terminal = ["done", "failed", "timeout"].includes(task.status);
   // A null active profile on an exhausted, non-empty chain is a persisted end
   // cursor. Keep the status display honest; choosing the first profile is only
@@ -92,18 +92,18 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
   if (task.active_llm_profile_id) activeID = String(task.active_llm_profile_id);
   const activeProfile = profiles.find((profile) => profile.id === activeID);
   const currentLabel = exhausted
-    ? "配置链已耗尽"
-    : (activeProfile?.name ?? (activeID ? `配置 #${activeID}` : "跟随默认配置"));
+    ? "configurationchainalready耗尽"
+    : (activeProfile?.name ?? (activeID ? `configuration #${activeID}` : "followrandomdefaultconfiguration"));
   const activeIndex = chain.indexOf(activeID);
   const backupCount = activeIndex >= 0 ? Math.max(0, chain.length - activeIndex - 1) : 0;
-  const currentTitle = [currentLabel, activeProfile?.model, backupCount > 0 ? `${backupCount} 个备用` : ""]
+  const currentTitle = [currentLabel, activeProfile?.model, backupCount > 0 ? `${backupCount} count备use` : ""]
     .filter(Boolean)
     .join(" · ");
-  let editorDescription = "调整顺序或当前配置后，将从下一次 LLM 调用开始生效。";
-  if (terminal) editorDescription = "任务已结束，改动只影响后续的主 Agent 对话。";
-  let saveLabel = "保存";
-  if (exhausted) saveLabel = "保存并重置";
-  if (saving) saveLabel = "保存中";
+  let editorDescription = "tunewholesmoothsequenceorcurrentconfigurationafter，willfrombelowonesecondary LLM callstarttake effect。";
+  if (terminal) editorDescription = "taskalreadyend，changemoveonlyaffectaftercontinueofmain Agent forword。";
+  let saveLabel = "save";
+  if (exhausted) saveLabel = "saveandreset";
+  if (saving) saveLabel = "savein";
 
   const syncDraft = React.useCallback(() => {
     const next = taskProfileIDs(task);
@@ -134,14 +134,14 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
       } else {
         toast.success(
           result.reopened_intents > 0
-            ? `LLM 配置已更新，并恢复 ${result.reopened_intents} 条额度阻塞意图`
-            : "LLM 配置已更新",
+            ? `LLM configurationalreadyupdate，andrestore ${result.reopened_intents} itemforeheaddegree阻塞intent`
+            : "LLM configurationalreadyupdate",
         );
       }
       setOpen(false);
       onUpdated();
     } catch (error) {
-      toast.error("更新失败：" + (error as Error).message);
+      toast.error("updatefailed：" + (error as Error).message);
     } finally {
       setSaving(false);
     }
@@ -153,7 +153,7 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
         <Button
           size="sm"
           variant={exhausted ? "destructive" : "outline"}
-          aria-label="查看或切换任务 LLM 配置"
+          aria-label="vieworswitchtask LLM configuration"
           title={currentTitle}
         >
           <BrainIcon data-icon="inline-start" />
@@ -163,16 +163,16 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
       </PopoverTrigger>
       <PopoverContent ref={popoverContentRef} align="start" className="w-[min(28rem,calc(100vw-2rem))] gap-4 p-4">
         <PopoverHeader>
-          <PopoverTitle>任务 LLM 配置链</PopoverTitle>
+          <PopoverTitle>task LLM configurationchain</PopoverTitle>
           <PopoverDescription>{editorDescription}</PopoverDescription>
         </PopoverHeader>
 
         {exhausted && (
           <Alert variant="destructive">
             <CircleAlertIcon />
-            <AlertTitle>配置链额度已耗尽</AlertTitle>
+            <AlertTitle>configurationchainforeheaddegreealready耗尽</AlertTitle>
             <AlertDescription>
-              {task.llm_failover_reason ?? "所有已选配置均被判定为额度不足。保存配置链可重置故障状态。"}
+              {task.llm_failover_reason ?? "allalreadyselectconfigurationequalbydetermineisforeheaddegreenotsufficient。saveconfigurationchaincanresetfailurestatus。"}
             </AlertDescription>
           </Alert>
         )}
@@ -190,7 +190,7 @@ function TaskLLMControl({ task, profiles, onUpdated }: { task: Task; profiles: L
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-            关闭
+            close
           </Button>
           <Button type="button" size="sm" onClick={save} disabled={saving}>
             {saving && <Spinner data-icon="inline-start" />}
@@ -283,9 +283,9 @@ function TaskDetailInner() {
     try {
       await api.controlTask(id, next ? "pause" : "resume");
       setPaused(next);
-      toast.success(next ? "已暂停探索" : "已恢复探索");
+      toast.success(next ? "alreadypausedexploration" : "alreadyrestoreexploration");
     } catch (e) {
-      toast.error("操作失败：" + (e as Error).message);
+      toast.error("operationfailed：" + (e as Error).message);
     }
   }
 
@@ -294,10 +294,10 @@ function TaskDetailInner() {
     setArchiving(true);
     try {
       await api.archiveTask(task.id);
-      toast.success("任务已加入归档队列");
+      toast.success("taskalreadyaddenterarchivequeuecolumn");
       router.push("/function/tasks");
     } catch (error) {
-      toast.error(`归档失败：${(error as Error).message}`);
+      toast.error(`archivefailed：${(error as Error).message}`);
       setArchiving(false);
     }
   }
@@ -305,11 +305,11 @@ function TaskDetailInner() {
   if (!task) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center">
-        <p className="text-muted-foreground">{loaded ? `任务 ${id} 已被删除、归档或不存在` : "加载中…"}</p>
+        <p className="text-muted-foreground">{loaded ? `task ${id} alreadybydelete、archiveornot existin` : "loading…"}</p>
         {loaded && (
           <Button asChild variant="outline">
             <Link href="/function/tasks">
-              <ArrowLeftIcon /> 返回任务列表
+              <ArrowLeftIcon /> returntaskcolumntable
             </Link>
           </Button>
         )}
@@ -321,24 +321,24 @@ function TaskDetailInner() {
   const terminal = ["done", "failed", "timeout"].includes(task.status);
   const archiveLifecycleEligible = terminal || paused || task.status === "paused";
   const canArchive = archiveLifecycleEligible && !task.archive_blocked_by_task_id;
-  let archiveDisabledReason = task.queued ? "排队中的任务必须先暂停" : "运行中的任务必须先暂停";
+  let archiveDisabledReason = task.queued ? "arrangequeueinoftaskmustfirstpaused" : "runningoftaskmustfirstpaused";
   if (archiveLifecycleEligible && task.archive_blocked_by_task_id) {
-    archiveDisabledReason = `任务被未归档任务 #${task.archive_blocked_by_task_id} 直接继承，请先归档依赖任务`;
+    archiveDisabledReason = `taskbynotarchivetask #${task.archive_blocked_by_task_id} directinherit，pleasefirstarchivedependencytask`;
   }
   const engineMode = paused ? "paused" : (task.engine_mode ?? "idle");
   let controlVariant: "default" | "secondary" | "outline" = "outline";
   let controlIcon = <PauseIcon data-icon="inline-start" />;
-  let controlLabel = "暂停";
+  let controlLabel = "paused";
   if (terminal) {
     controlVariant = "secondary";
     controlIcon = <CheckIcon data-icon="inline-start" />;
-    controlLabel = completed ? "已完成" : "已结束";
+    controlLabel = completed ? "completed" : "alreadyend";
   } else if (paused) {
     controlVariant = "default";
     controlIcon = <PlayIcon data-icon="inline-start" />;
-    controlLabel = "恢复";
+    controlLabel = "restore";
   }
-  // 清理痕迹：派生清理任务（AI 审批删除测试数据、人兜底；重复点击幂等返回已有任务）。
+  // clean痕迹：sendgeneratecleantask（AI approvaldeletetestdata、personfallback；repeatclick幂etcreturnalreadyhavetask）。
   const runCleanup = async () => {
     setCleaning(true);
     try {
@@ -348,10 +348,10 @@ function TaskDetailInner() {
       });
       const j = await r.json();
       if (!r.ok) {
-        toast.error(j.error || "清理任务创建失败");
+        toast.error(j.error || "cleantaskcreatefailed");
         return;
       }
-      toast.success(`清理任务 #${j.cleanup_task_id} 已创建并开始执行`);
+      toast.success(`cleantask #${j.cleanup_task_id} alreadycreateandstartexecution`);
       window.location.href = `/function/tasks/detail?id=${j.cleanup_task_id}`;
     } catch (e) {
       toast.error((e as Error).message);
@@ -366,13 +366,13 @@ function TaskDetailInner() {
           size="icon-sm"
           variant="ghost"
           disabled={cleaning}
-          aria-label="清理痕迹：清除本次测试在被测目标上留下的数据"
+          aria-label="clean痕迹：clearthissecondarytestinbytesttargetabovekeepbelowofdata"
           onClick={() => setConfirmCleanup(true)}
         >
           {cleaning ? <Spinner /> : <EraserIcon />}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>清理痕迹：派生清理任务，AI 审批删除测试数据</TooltipContent>
+      <TooltipContent>clean痕迹：sendgeneratecleantask，AI approvaldeletetestdata</TooltipContent>
     </Tooltip>
   );
   const archiveTrigger = (
@@ -380,7 +380,7 @@ function TaskDetailInner() {
       size="icon-sm"
       variant="ghost"
       disabled={!canArchive || archiving}
-      aria-label={canArchive ? "归档任务" : archiveDisabledReason}
+      aria-label={canArchive ? "archivetask" : archiveDisabledReason}
     >
       {archiving ? <Spinner /> : <ArchiveIcon />}
     </Button>
@@ -410,17 +410,17 @@ function TaskDetailInner() {
           <AlertDialog open={confirmCleanup} onOpenChange={setConfirmCleanup}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>清理本次测试在目标上留下的痕迹？</AlertDialogTitle>
+                <AlertDialogTitle>cleanthissecondarytestintargetabovekeepbelowof痕迹？</AlertDialogTitle>
                 <AlertDialogDescription>
-                  将派生一个清理任务：读取本任务图谱中记录的测试痕迹（payload 留言、上传的
-                  webshell、测试账号），到被测目标上逐项核实并经应用接口删除。删除操作由 AI
-                  裁判审批、指纹匹配才放行、判不了的转人工，绝不触碰真实业务数据。
-                  无法经接口清除的会整理成待人工清单。
+                  willsendgenerateonecountcleantask：readthistaskimage谱inrecordoftest痕迹（payload keep言、uploadof
+                  webshell、testaccount），tobytesttargetaboveone by oneitemcorerealandthroughshoulduseinterfacedelete。deleteoperationby AI
+                  judgeapproval、fingerprintmatchjustputrow、judgecannotofconvertmanual，absolutelynot触碰realbusinessdata。
+                  unable tothroughinterfaceclearofsessionwholemanagebecomewaitmanualclearsingle。
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>取消</AlertDialogCancel>
-                <AlertDialogAction onClick={() => void runCleanup()}>开始清理</AlertDialogAction>
+                <AlertDialogCancel>cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void runCleanup()}>startclean</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -429,15 +429,15 @@ function TaskDetailInner() {
               <AlertDialogTrigger asChild>{archiveTrigger}</AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>归档任务 #{task.id}？</AlertDialogTitle>
+                  <AlertDialogTitle>archivetask #{task.id}？</AlertDialogTitle>
                   <AlertDialogDescription>
-                    任务图谱、关联记录、独占资产与流量、工作文件和 LLM
-                    历史将压缩到冷存储。归档完成后可在任务列表的“已归档”页还原。
+                    taskimage谱、relationshiprecord、aloneoccupyassetandtraffic、workfileand LLM
+                    historywillcompressto冷exist储。archivecompleteaftercanintaskcolumntableof“alreadyarchive”pagerestore。
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>取消</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => void archiveTask()}>确认归档</AlertDialogAction>
+                  <AlertDialogCancel>cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => void archiveTask()}>confirmarchive</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

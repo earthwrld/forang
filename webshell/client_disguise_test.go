@@ -1,7 +1,7 @@
 package webshell
 
-// client_disguise_test.go — 端到端验证：服务端用容器返回加密响应，客户端能剥壳解出结果。
-// 这是伪装链真正落地的那一环——单测只证明容器合法，这里证明整条往返链路通。
+// client_disguise_test.go — endtoendverify：serviceenduseallowdevicereturnencryptionresponse，customerendcan剥壳solveoutputresult。
+// thisisfakeinstallchaintruecorrectfallgroundofthatone环——singletestonlyproofallowdevicemergeway，thishereproofwholeitem往返chainroutepass。
 
 import (
 	"net/http"
@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// disguiseServer 起一个假目标：把 plain 用指定加密器加密、再用指定容器包起来返回。
+// disguiseServer startonecountfalsetarget：to plain usepointsetencryptiondeviceencryption、againusepointsetallowdevicepackageseemreturn。
 func disguiseServer(t *testing.T, plain, password, disguise string) *httptest.Server {
 	t.Helper()
 	enc, err := GetEncoder("aes")
@@ -22,7 +22,7 @@ func disguiseServer(t *testing.T, plain, password, disguise string) *httptest.Se
 	}
 	d, err := GetDisguise(disguise)
 	if err != nil || d == nil {
-		t.Fatalf("伪装链 %q: %v", disguise, err)
+		t.Fatalf("fakeinstallchain %q: %v", disguise, err)
 	}
 	container, err := d.Wrap(cipherText)
 	if err != nil {
@@ -52,13 +52,13 @@ func TestClientUnwrapsDisguisedResponse(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if !res.OK || res.Output != "www-data" || res.CWD != "/var/www" {
-			t.Fatalf("%s: 解析失败 %+v", name, res)
+			t.Fatalf("%s: parsefailed %+v", name, res)
 		}
 	}
 }
 
 func TestClientAutoDetectsDisguise(t *testing.T) {
-	// 未配置 Disguise 时靠文件签名识别，接管既有 shell 不必事先知道用的哪条链
+	// notconfiguration Disguise whenrelyfilesignatureidentify，connect管sincehave shell notmust事firstknowuseofwhichitemchain
 	const pw = "s3cret"
 	plain := "root\n" + CWDMarker + "/__" + EndMarker
 	srv := disguiseServer(t, plain, pw, "gif")
@@ -69,18 +69,18 @@ func TestClientAutoDetectsDisguise(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !res.OK || res.Output != "root" {
-		t.Fatalf("自动识别失败 %+v", res)
+		t.Fatalf("automaticidentifyfailed %+v", res)
 	}
 }
 
 func TestClientFallsBackOnBrokenContainer(t *testing.T) {
-	// 容器损坏时必须回退到裸密文路径，而不是直接把 shell 判死
+	// allowdevice损坏whenmustbackexittonakedsecrettextpath，andnotisdirectto shell judge死
 	const pw = "s3cret"
 	plain := "ok\n" + CWDMarker + "/__" + EndMarker
 	enc, _ := GetEncoder("aes")
 	raw, _ := enc.Encrypt([]byte(plain), pw)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write(raw) // 服务端其实没开伪装
+		_, _ = w.Write(raw) // serviceendthatrealnotopenfakeinstall
 	}))
 	defer srv.Close()
 	c := &Client{URL: srv.URL, Password: pw, Encoder: "aes", ScriptType: "jsp", Disguise: "png"}
@@ -89,6 +89,6 @@ func TestClientFallsBackOnBrokenContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !res.OK || res.Output != "ok" {
-		t.Fatalf("回退失败 %+v", res)
+		t.Fatalf("backexitfailed %+v", res)
 	}
 }

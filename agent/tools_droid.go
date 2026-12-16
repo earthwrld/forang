@@ -1,15 +1,15 @@
 package agent
 
-// tools_droid.go — 移动设备动态测试工具集（APP 渗透预设的执行层）。
+// tools_droid.go — movemovedevicedynamictesttoolcollect（APP penetrationpredictsetofexecutionlayer）。
 //
-// 工具面对标全链哨兵的 DroidBridge（exec/pull/push/screencap/logcat/packages），
-// 但载体从「桥接 APK 反连 WebSocket」改为 adb 直连：平台宿主机装 adb，
-// `droid_connect` 到模拟器（MuMu 默认 127.0.0.1:16384，雷电 5555，真机走 USB/
-// wireless）后即可驱动，无需在设备上装任何东西。
+// toolfaceformarkfullchainsentinelof DroidBridge（exec/pull/push/screencap/logcat/packages），
+// butcarrierfrom「桥connect APK reverseconnect WebSocket」changeis adb straightconnect：platformlodgehostinstall adb，
+// `droid_connect` to模拟device（MuMu default 127.0.0.1:16384，雷电 5555，truemachinego USB/
+// wireless）afteri.e.candriver，no need toindeviceaboveinstallany东西。
 //
-// 串口选择：所有工具接受可选 device 参数；不传时若恰好一台在线设备则自动选中，
-// 多台时报错列出清单让模型指名。连接状态由宿主机 adb server 持有，connect 一次
-// 后续工具即可复用。
+// stringportselect：alltoolconnectreceiveoptional device parameter；notpasswhenif恰好oneplatforminthreaddevicethenautomaticselectin，
+// multipleplatformwhenerrorcolumnoutputclearsingleletmodelpointname。connectionstatusbylodgehost adb server holdhave，connect onesecondary
+// aftercontinuetooli.e.canrepeatuse。
 
 import (
 	"bytes"
@@ -30,9 +30,9 @@ import (
 
 const (
 	droidAdbBin     = "adb"
-	droidMaxOut     = 64 << 10  // shell/logcat/packages 输出上限
-	droidMaxFile    = 200 << 20 // pull/截图 落盘大小上限
-	droidTimeoutMax = 600       // shell 超时上限（秒）
+	droidMaxOut     = 64 << 10  // shell/logcat/packages outputlimit
+	droidMaxFile    = 200 << 20 // pull/screenshot falldisksizelimit
+	droidTimeoutMax = 600       // shell timeoutlimit（second）
 )
 
 // SetDroidDir wires the local scratch dir for screencap/pull/push/install
@@ -41,7 +41,7 @@ func (t *ToolSet) SetDroidDir(dir string) { t.droidDir = dir }
 
 func (t *ToolSet) needDroidDir() (string, error) {
 	if t.droidDir == "" {
-		return "", fmt.Errorf("文件类 droid 工具不可用（本 agent 未接通工作目录）")
+		return "", fmt.Errorf("fileclass droid toolnotcanuse（this agent notconnectpassworkdirectory）")
 	}
 	return t.droidDir, nil
 }
@@ -53,7 +53,7 @@ func droidSerial(device string) ([]string, error) {
 	}
 	out, err := exec.Command(droidAdbBin, "devices").CombinedOutput()
 	if err != nil {
-		return nil, fmt.Errorf("宿主机 adb 不可用（请安装 android platform-tools）: %v", err)
+		return nil, fmt.Errorf("lodgehost adb notcanuse（pleasesafeinstall android platform-tools）: %v", err)
 	}
 	var online []string
 	for _, ln := range strings.Split(string(out), "\n")[1:] {
@@ -70,9 +70,9 @@ func droidSerial(device string) ([]string, error) {
 	case 1:
 		return []string{"-s", online[0]}, nil
 	case 0:
-		return nil, fmt.Errorf("没有在线设备，请先 droid_connect（MuMu 默认 127.0.0.1:16384）")
+		return nil, fmt.Errorf("nointhreaddevice，pleasefirst droid_connect（MuMu default 127.0.0.1:16384）")
 	default:
-		return nil, fmt.Errorf("多台设备在线，请用 device 参数指名: %s", strings.Join(online, ", "))
+		return nil, fmt.Errorf("multipleplatformdeviceinthread，pleaseuse device parameterpointname: %s", strings.Join(online, ", "))
 	}
 }
 
@@ -93,11 +93,11 @@ func droidRun(ctx context.Context, secs int, args ...string) (string, error) {
 	err := cmd.Run()
 	out := buf.String()
 	if len(out) > droidMaxOut {
-		out = out[:droidMaxOut] + "\n…(输出截断)"
+		out = out[:droidMaxOut] + "\n…(outputtruncate)"
 	}
 	if err != nil {
 		if c.Err() == context.DeadlineExceeded {
-			return out, fmt.Errorf("adb 超时(%ds)", secs)
+			return out, fmt.Errorf("adb timeout(%ds)", secs)
 		}
 		return out, err
 	}
@@ -124,9 +124,9 @@ func droidInt(in json.RawMessage, key string, def int) int {
 	return def
 }
 
-// ---------- 工具集 ----------
+// ---------- toolcollect ----------
 
-// droidTools 被装配进 Worker / MainAgent 工具清单（tools_insert.go）。
+// droidTools byinstallallocateenter Worker / MainAgent toolclearsingle（tools_insert.go）。
 func (t *ToolSet) droidTools() []actool.CoreTool {
 	return []actool.CoreTool{
 		t.droidDevicesTool(),
@@ -145,12 +145,12 @@ func (t *ToolSet) droidTools() []actool.CoreTool {
 
 func (t *ToolSet) droidDevicesTool() actool.CoreTool {
 	return readTool("droid_devices",
-		"列出 adb 已知设备与在线状态（device=在线/offline/unauthorized）。APP 动态测试前先调本工具确认设备；没有在线设备时用 droid_connect 连接。",
+		"columnoutput adb alreadyknowdeviceandinthreadstatus（device=inthread/offline/unauthorized）。APP dynamictestfrontfirsttunethistoolconfirmdevice；nointhreaddevicewhenuse droid_connect connection。",
 		obj(map[string]any{}),
 		func(_ context.Context, _ json.RawMessage) (actool.Result, error) {
 			out, err := exec.Command(droidAdbBin, "devices", "-l").CombinedOutput()
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("宿主机 adb 不可用: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("lodgehost adb notcanuse: %v", err)), nil
 			}
 			return actool.Text(strings.TrimSpace(string(out))), nil
 		})
@@ -158,33 +158,33 @@ func (t *ToolSet) droidDevicesTool() actool.CoreTool {
 
 func (t *ToolSet) droidConnectTool() actool.CoreTool {
 	return writeTool("droid_connect",
-		"连接一台模拟器/真机（adb connect host:port）。MuMu 默认 127.0.0.1:16384，雷电默认 127.0.0.1:5555，网络调试真机为 IP:5555。连接成功后其他 droid 工具即可使用。",
-		obj(map[string]any{"addr": str("设备地址 host:port，如 127.0.0.1:16384")}, "addr"),
+		"connectiononeplatform模拟device/truemachine（adb connect host:port）。MuMu default 127.0.0.1:16384，雷电default 127.0.0.1:5555，networkdebugtruemachineis IP:5555。connectionsuccessafterother droid tooli.e.canuseuse。",
+		obj(map[string]any{"addr": str("deviceaddress host:port，such as 127.0.0.1:16384")}, "addr"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			addr := droidString(in, "addr")
 			if addr == "" {
-				return actool.Errorf("addr 必填"), nil
+				return actool.Errorf("addr required"), nil
 			}
 			out, err := droidRun(ctx, 20, "connect", addr)
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("连接失败: %v\n%s", err, out)), nil
+				return actool.Errorf(fmt.Sprintf("connection failed: %v\n%s", err, out)), nil
 			}
-			return actool.Text("连接结果: " + strings.TrimSpace(out)), nil
+			return actool.Text("connectionresult: " + strings.TrimSpace(out)), nil
 		})
 }
 
 func (t *ToolSet) droidShellTool() actool.CoreTool {
 	return writeTool("droid_shell",
-		"在设备上执行一条 shell 命令（如 dumpsys activity top、input tap x y、settings get global http_proxy、dumpsys package <pkg>、su -c id）。输出上限 64KB，超时默认 30s 上限 600s。",
+		"indeviceaboveexecutiononeitem shell command（such as dumpsys activity top、input tap x y、settings get global http_proxy、dumpsys package <pkg>、su -c id）。outputlimit 64KB，timeoutdefault 30s limit 600s。",
 		obj(map[string]any{
-			"cmd":         str("要执行的 shell 命令"),
-			"device":      str("可选，设备 serial；只有一台在线时可省略"),
-			"timeoutSecs": intp("可选，默认 30，上限 600"),
+			"cmd":         str("needexecutionof shell command"),
+			"device":      str("optional，device serial；onlyhaveoneplatforminthreadwhencanomit"),
+			"timeoutSecs": intp("optional，default 30，limit 600"),
 		}, "cmd"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			cmd := droidString(in, "cmd")
 			if cmd == "" {
-				return actool.Errorf("cmd 必填"), nil
+				return actool.Errorf("cmd required"), nil
 			}
 			pre, err := droidSerial(droidString(in, "device"))
 			if err != nil {
@@ -193,11 +193,11 @@ func (t *ToolSet) droidShellTool() actool.CoreTool {
 			out, err := droidRun(ctx, droidInt(in, "timeoutSecs", 30),
 				append(pre, "shell", cmd)...)
 			if err != nil && out == "" {
-				return actool.Errorf(fmt.Sprintf("执行失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("executionfailed: %v", err)), nil
 			}
 			text := strings.TrimRight(out, "\n")
 			if err != nil {
-				text += "\n(adb 报错: " + err.Error() + ")"
+				text += "\n(adb error: " + err.Error() + ")"
 			}
 			return actool.Text(text), nil
 		})
@@ -205,11 +205,11 @@ func (t *ToolSet) droidShellTool() actool.CoreTool {
 
 func (t *ToolSet) droidListPackagesTool() actool.CoreTool {
 	return readTool("droid_list_packages",
-		"列出设备上已安装的包名。默认只列第三方应用（-3）；filter 按子串过滤（如 filter=bank 或 com.tencent）。APP 测试的起点：先列包再挑目标。",
+		"columnoutputdeviceabovealreadysafeinstallofpackagename。defaultonlycolumnththreewayshoulduse（-3）；filter bysubstringpassedfilter（such as filter=bank or com.tencent）。APP testofstartpoint：firstcolumnpackageagain挑target。",
 		obj(map[string]any{
-			"device": str("可选，设备 serial"),
-			"filter": str("可选，包名子串过滤"),
-			"system": intp("可选，1=连系统包一起列（默认仅第三方）"),
+			"device": str("optional，device serial"),
+			"filter": str("optional，packagenamesubstringpassedfilter"),
+			"system": intp("optional，1=connectsystempackageonestartcolumn（defaultonlyththreeway）"),
 		}),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			pre, err := droidSerial(droidString(in, "device"))
@@ -222,7 +222,7 @@ func (t *ToolSet) droidListPackagesTool() actool.CoreTool {
 			}
 			out, err := droidRun(ctx, 30, args...)
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("列出包失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("columnoutputpackagefailed: %v", err)), nil
 			}
 			filter := droidString(in, "filter")
 			lines := []string{}
@@ -237,16 +237,16 @@ func (t *ToolSet) droidListPackagesTool() actool.CoreTool {
 			}
 			sort.Strings(lines)
 			if len(lines) == 0 {
-				return actool.Text("（没有匹配的包）"), nil
+				return actool.Text("（nomatchofpackage）"), nil
 			}
-			return actool.Text(fmt.Sprintf("共 %d 个包:\n%s", len(lines), strings.Join(lines, "\n"))), nil
+			return actool.Text(fmt.Sprintf("total %d countpackage:\n%s", len(lines), strings.Join(lines, "\n"))), nil
 		})
 }
 
 func (t *ToolSet) droidScreencapTool() actool.CoreTool {
 	return readTool("droid_screencap",
-		"截取设备当前屏幕为 PNG，保存到平台工作目录（droid/ 下）并返回路径。配合 droid_uiautomator 看清界面状态。",
-		obj(map[string]any{"device": str("可选，设备 serial")}),
+		"截getdevicecurrent屏幕is PNG，savetoplatformworkdirectory（droid/ below）andreturnpath。allocatemerge droid_uiautomator lookclearboundaryfacestatus。",
+		obj(map[string]any{"device": str("optional，device serial")}),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			dir, err := t.needDroidDir()
 			if err != nil {
@@ -262,20 +262,20 @@ func (t *ToolSet) droidScreencapTool() actool.CoreTool {
 			cmd := exec.CommandContext(c, droidAdbBin, append(append([]string{}, pre...), "exec-out", "screencap", "-p")...)
 			cmd.Stdout = &buf
 			if err := cmd.Run(); err != nil {
-				return actool.Errorf(fmt.Sprintf("截图失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("screenshotfailed: %v", err)), nil
 			}
 			if buf.Len() == 0 || buf.Len() > droidMaxFile {
-				return actool.Errorf(fmt.Sprintf("截图异常（%d 字节）", buf.Len())), nil
+				return actool.Errorf(fmt.Sprintf("screenshotexception（%d byte）", buf.Len())), nil
 			}
 			if err := os.MkdirAll(filepath.Join(dir, "droid"), 0o755); err != nil {
-				return actool.Errorf(fmt.Sprintf("建目录失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("builddirectoryfailed: %v", err)), nil
 			}
 			name := "droid/scr-" + time.Now().Format("0102-150405") + ".png"
 			path := filepath.Join(dir, name)
 			if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
-				return actool.Errorf(fmt.Sprintf("保存失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("save failed: %v", err)), nil
 			}
-			return actool.Text(fmt.Sprintf("截图已保存: %s（%d KB）", path, buf.Len()/1024)), nil
+			return actool.Text(fmt.Sprintf("screenshotalreadysave: %s（%d KB）", path, buf.Len()/1024)), nil
 		})
 }
 
@@ -287,8 +287,8 @@ var (
 
 func (t *ToolSet) droidUiautomatorTool() actool.CoreTool {
 	return readTool("droid_uiautomator",
-		"抓取当前界面的控件树（uiautomator dump），返回可点控件的文本/ID/类名/中心坐标。用坐标配合 droid_shell 的 input tap 完成 UI 驱动；界面看不清时补 droid_screencap。",
-		obj(map[string]any{"device": str("可选，设备 serial")}),
+		"catchgetcurrentboundaryfaceofcontrolitemtree（uiautomator dump），returncanpointcontrolitemoftextthis/ID/classname/inheart坐mark。use坐markallocatemerge droid_shell of input tap complete UI driver；boundaryfacelooknotclearwhenrepair droid_screencap。",
+		obj(map[string]any{"device": str("optional，device serial")}),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			pre, err := droidSerial(droidString(in, "device"))
 			if err != nil {
@@ -300,14 +300,14 @@ func (t *ToolSet) droidUiautomatorTool() actool.CoreTool {
 				out2, _ := droidRun(ctx, 45, append(append([]string{}, pre...),
 					"shell", "uiautomator dump /sdcard/artex_ui.xml")...)
 				if !strings.Contains(out2, "dumped") {
-					return actool.Errorf(fmt.Sprintf("uiautomator dump 失败（界面可能禁止无障碍转储，可改用 droid_screencap）: %s %s", strings.TrimSpace(out), strings.TrimSpace(out2))), nil
+					return actool.Errorf(fmt.Sprintf("uiautomator dump failed（boundaryfacecancanprohibitno障碍convert储，canchangeuse droid_screencap）: %s %s", strings.TrimSpace(out), strings.TrimSpace(out2))), nil
 				}
 				out = out2
 			}
 			xml, err := droidRun(ctx, 30, append(append([]string{}, pre...), "shell", "cat", "/sdcard/artex_ui.xml")...)
 			_, _ = droidRun(ctx, 15, append(append([]string{}, pre...), "shell", "rm", "-f", "/sdcard/artex_ui.xml")...)
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("读取控件树失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("readcontrolitemtreefailed: %v", err)), nil
 			}
 			var lines []string
 			for _, node := range droidNodeRe.FindAllString(xml, -1) {
@@ -335,23 +335,23 @@ func (t *ToolSet) droidUiautomatorTool() actool.CoreTool {
 				lines = append(lines, fmt.Sprintf("%s text=%q id=%s class=%s center=(%d,%d)",
 					mark, text, id, attrs["class"], (x1+x2)/2, (y1+y2)/2))
 				if len(lines) >= 80 {
-					lines = append(lines, "…(截断，共 80 条)")
+					lines = append(lines, "…(truncate，total 80 item)")
 					break
 				}
 			}
 			if len(lines) == 0 {
-				return actool.Text("（界面无可交互控件转储，建议 droid_screencap 看实际画面）"), nil
+				return actool.Text("（boundaryfacenocaninteractivecontrolitemconvert储，suggestion droid_screencap lookpractical画face）"), nil
 			}
-			return actool.Text("当前界面控件（* = 可点击，center 即 input tap 坐标）:\n" + strings.Join(lines, "\n")), nil
+			return actool.Text("currentboundaryfacecontrolitem（* = canclick，center i.e. input tap 坐mark）:\n" + strings.Join(lines, "\n")), nil
 		})
 }
 
 func (t *ToolSet) droidPullTool() actool.CoreTool {
 	return writeTool("droid_file_pull",
-		"从设备拉取文件到平台工作目录（droid/ 下），如 /data/app/…/base.apk（拉回来可交三端载体解析/静态审计）。上限 200MB。",
+		"fromdevicepullgetfiletoplatformworkdirectory（droid/ below），such as /data/app/…/base.apk（pullbackcomecanexchangethreeendcarrierparse/staticaudit）。limit 200MB。",
 		obj(map[string]any{
-			"device_path": str("设备上的绝对路径"),
-			"device":      str("可选，设备 serial"),
+			"device_path": str("deviceaboveofabsolutelyforpath"),
+			"device":      str("optional，device serial"),
 		}, "device_path"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			dir, err := t.needDroidDir()
@@ -360,40 +360,40 @@ func (t *ToolSet) droidPullTool() actool.CoreTool {
 			}
 			dp := droidString(in, "device_path")
 			if dp == "" || !strings.HasPrefix(dp, "/") {
-				return actool.Errorf("device_path 必须是设备上的绝对路径"), nil
+				return actool.Errorf("device_path mustisdeviceaboveofabsolutelyforpath"), nil
 			}
 			pre, err := droidSerial(droidString(in, "device"))
 			if err != nil {
 				return actool.Errorf(err.Error()), nil
 			}
 			if err := os.MkdirAll(filepath.Join(dir, "droid"), 0o755); err != nil {
-				return actool.Errorf(fmt.Sprintf("建目录失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("builddirectoryfailed: %v", err)), nil
 			}
 			name := filepath.Base(dp)
 			if name == "" || name == "/" || name == "." {
-				return actool.Errorf("device_path 需指向具体文件"), nil
+				return actool.Errorf("device_path needpoint totoolbodyfile"), nil
 			}
 			local := filepath.Join(dir, "droid", name)
 			out, err := droidRun(ctx, 300, append(append([]string{}, pre...), "pull", dp, local)...)
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("拉取失败: %v\n%s", err, strings.TrimSpace(out))), nil
+				return actool.Errorf(fmt.Sprintf("pullgetfailed: %v\n%s", err, strings.TrimSpace(out))), nil
 			}
 			st, serr := os.Stat(local)
 			if serr != nil || st.Size() > droidMaxFile {
 				os.Remove(local)
-				return actool.Errorf("拉取结果异常（不存在或超过 200MB 上限）"), nil
+				return actool.Errorf("pullgetresultexception（not existinorexceedpassed 200MB limit）"), nil
 			}
-			return actool.Text(fmt.Sprintf("已拉取: %s（%d KB）", local, st.Size()/1024)), nil
+			return actool.Text(fmt.Sprintf("alreadypullget: %s（%d KB）", local, st.Size()/1024)), nil
 		})
 }
 
 func (t *ToolSet) droidPushTool() actool.CoreTool {
 	return writeTool("droid_file_push",
-		"把平台工作目录里的文件推到设备（如修改过的配置/测试数据），落点一般用 /data/local/tmp/。",
+		"toplatformworkdirectoryhereoffilepushtodevice（such asmodifypassedofconfiguration/testdata），fallpointone般use /data/local/tmp/。",
 		obj(map[string]any{
-			"local_path":  str("平台工作目录内的相对路径（droid/…）或绝对路径"),
-			"device_path": str("设备上的目标绝对路径"),
-			"device":      str("可选，设备 serial"),
+			"local_path":  str("platformworkdirectoryinsideofeach otherforpath（droid/…）orabsolutelyforpath"),
+			"device_path": str("deviceaboveoftargetabsolutelyforpath"),
+			"device":      str("optional，device serial"),
 		}, "local_path", "device_path"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			dir, err := t.needDroidDir()
@@ -403,14 +403,14 @@ func (t *ToolSet) droidPushTool() actool.CoreTool {
 			lp := droidString(in, "local_path")
 			dp := droidString(in, "device_path")
 			if lp == "" || dp == "" || !strings.HasPrefix(dp, "/") {
-				return actool.Errorf("local_path 与 device_path（设备绝对路径）必填"), nil
+				return actool.Errorf("local_path and device_path（deviceabsolutelyforpath）required"), nil
 			}
 			if !filepath.IsAbs(lp) {
 				lp = filepath.Join(dir, lp)
 			}
 			st, err := os.Stat(lp)
 			if err != nil || st.IsDir() {
-				return actool.Errorf("本地文件不存在: " + lp), nil
+				return actool.Errorf("thisgroundfilenot existin: " + lp), nil
 			}
 			pre, err := droidSerial(droidString(in, "device"))
 			if err != nil {
@@ -418,18 +418,18 @@ func (t *ToolSet) droidPushTool() actool.CoreTool {
 			}
 			out, err := droidRun(ctx, 300, append(append([]string{}, pre...), "push", lp, dp)...)
 			if err != nil {
-				return actool.Errorf(fmt.Sprintf("推送失败: %v\n%s", err, strings.TrimSpace(out))), nil
+				return actool.Errorf(fmt.Sprintf("pushfailed: %v\n%s", err, strings.TrimSpace(out))), nil
 			}
-			return actool.Text("推送完成: " + strings.TrimSpace(out)), nil
+			return actool.Text("pushcomplete: " + strings.TrimSpace(out)), nil
 		})
 }
 
 func (t *ToolSet) droidInstallTool() actool.CoreTool {
 	return writeTool("droid_install",
-		"安装 APK 到设备（adb install -r）。apk 为平台工作目录内的路径（通常是三端载体上传或 droid_file_pull 下来的 base.apk）。",
+		"safeinstall APK todevice（adb install -r）。apk isplatformworkdirectoryinsideofpath（passusuallyisthreeendcarrieruploador droid_file_pull belowcomeof base.apk）。",
 		obj(map[string]any{
-			"apk":    str("APK 在平台工作目录内的路径"),
-			"device": str("可选，设备 serial"),
+			"apk":    str("APK inplatformworkdirectoryinsideofpath"),
+			"device": str("optional，device serial"),
 		}, "apk"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			dir, err := t.needDroidDir()
@@ -438,13 +438,13 @@ func (t *ToolSet) droidInstallTool() actool.CoreTool {
 			}
 			apk := droidString(in, "apk")
 			if apk == "" {
-				return actool.Errorf("apk 必填"), nil
+				return actool.Errorf("apk required"), nil
 			}
 			if !filepath.IsAbs(apk) {
 				apk = filepath.Join(dir, apk)
 			}
 			if st, serr := os.Stat(apk); serr != nil || st.IsDir() {
-				return actool.Errorf("APK 文件不存在: " + apk), nil
+				return actool.Errorf("APK filenot existin: " + apk), nil
 			}
 			pre, err := droidSerial(droidString(in, "device"))
 			if err != nil {
@@ -452,19 +452,19 @@ func (t *ToolSet) droidInstallTool() actool.CoreTool {
 			}
 			out, err := droidRun(ctx, 300, append(append([]string{}, pre...), "install", "-r", apk)...)
 			if err != nil || strings.Contains(out, "Failure") {
-				return actool.Errorf(fmt.Sprintf("安装失败: %s", strings.TrimSpace(out))), nil
+				return actool.Errorf(fmt.Sprintf("safeinstallfailed: %s", strings.TrimSpace(out))), nil
 			}
-			return actool.Text("安装结果: " + strings.TrimSpace(out)), nil
+			return actool.Text("safeinstallresult: " + strings.TrimSpace(out)), nil
 		})
 }
 
 func (t *ToolSet) droidLogcatTool() actool.CoreTool {
 	return readTool("droid_logcat",
-		"读取设备日志缓冲（logcat -d -t N），filter 按子串过滤（包名/tag）。常用于找崩溃栈、泄露的敏感日志、接口报错。",
+		"readdevicelogbuffer（logcat -d -t N），filter bysubstringpassedfilter（packagename/tag）。usuallyuseatfind崩溃栈、leakofsensitivelog、interfaceerror。",
 		obj(map[string]any{
-			"device": str("可选，设备 serial"),
-			"lines":  intp("可选，默认 200，上限 2000"),
-			"filter": str("可选，子串过滤"),
+			"device": str("optional，device serial"),
+			"lines":  intp("optional，default 200，limit 2000"),
+			"filter": str("optional，substringpassedfilter"),
 		}),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			pre, err := droidSerial(droidString(in, "device"))
@@ -478,7 +478,7 @@ func (t *ToolSet) droidLogcatTool() actool.CoreTool {
 			out, err := droidRun(ctx, 60, append(append([]string{}, pre...),
 				"logcat", "-d", "-t", strconv.Itoa(n))...)
 			if err != nil && out == "" {
-				return actool.Errorf(fmt.Sprintf("读取日志失败: %v", err)), nil
+				return actool.Errorf(fmt.Sprintf("readlogfailed: %v", err)), nil
 			}
 			filter := droidString(in, "filter")
 			if filter != "" {
@@ -491,7 +491,7 @@ func (t *ToolSet) droidLogcatTool() actool.CoreTool {
 				out = strings.Join(kept, "\n")
 			}
 			if strings.TrimSpace(out) == "" {
-				return actool.Text("（无匹配日志）"), nil
+				return actool.Text("（nomatchlog）"), nil
 			}
 			return actool.Text(strings.TrimRight(out, "\n")), nil
 		})
@@ -499,11 +499,11 @@ func (t *ToolSet) droidLogcatTool() actool.CoreTool {
 
 func (t *ToolSet) droidProxyTool() actool.CoreTool {
 	return writeTool("droid_proxy",
-		"设备全局 HTTP 代理管理：action=set 时 addr 必填（如 <platform-host>:8788，指向平台流量代理做抓包）；action=clear 恢复直连；action=status 查询当前代理。HTTPS 抓包需设备安装并信任代理 CA。",
+		"devicefullscope HTTP proxymanage：action=set when addr required（such as <platform-host>:8788，point toplatformtrafficproxydocatchpackage）；action=clear restorestraightconnect；action=status checkinquirecurrentproxy。HTTPS catchpackageneeddevicesafeinstalland信任proxy CA。",
 		obj(map[string]any{
 			"action": str("set / clear / status"),
-			"addr":   str("action=set 时必填，host:port"),
-			"device": str("可选，设备 serial"),
+			"addr":   str("action=set whenrequired，host:port"),
+			"device": str("optional，device serial"),
 		}, "action"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			action := droidString(in, "action")
@@ -515,31 +515,31 @@ func (t *ToolSet) droidProxyTool() actool.CoreTool {
 			case "set":
 				addr := droidString(in, "addr")
 				if addr == "" {
-					return actool.Errorf("action=set 时 addr 必填"), nil
+					return actool.Errorf("action=set when addr required"), nil
 				}
 				out, err := droidRun(ctx, 30, append(append([]string{}, pre...),
 					"shell", "settings", "put", "global", "http_proxy", addr)...)
 				if err != nil {
-					return actool.Errorf(fmt.Sprintf("设置代理失败: %v\n%s", err, strings.TrimSpace(out))), nil
+					return actool.Errorf(fmt.Sprintf("settingsproxyfailed: %v\n%s", err, strings.TrimSpace(out))), nil
 				}
-				return actool.Text("已设置设备全局 HTTP 代理 → " + addr), nil
+				return actool.Text("alreadysettingsdevicefullscope HTTP proxy → " + addr), nil
 			case "clear":
 				out, _ := droidRun(ctx, 30, append(append([]string{}, pre...),
 					"shell", "settings", "put", "global", "http_proxy", ":0")...)
-				return actool.Text("已清除设备全局 HTTP 代理\n" + strings.TrimSpace(out)), nil
+				return actool.Text("alreadycleardevicefullscope HTTP proxy\n" + strings.TrimSpace(out)), nil
 			case "status":
 				out, err := droidRun(ctx, 30, append(append([]string{}, pre...),
 					"shell", "settings", "get", "global", "http_proxy")...)
 				if err != nil {
-					return actool.Errorf(fmt.Sprintf("查询失败: %v", err)), nil
+					return actool.Errorf(fmt.Sprintf("checkinquirefailed: %v", err)), nil
 				}
 				v := strings.TrimSpace(out)
 				if v == "" || v == "null" || v == ":0" {
-					v = "（未设置）"
+					v = "（notsettings）"
 				}
-				return actool.Text("当前设备全局 HTTP 代理: " + v), nil
+				return actool.Text("currentdevicefullscope HTTP proxy: " + v), nil
 			default:
-				return actool.Errorf("action 仅支持 set/clear/status"), nil
+				return actool.Errorf("action onlysupport set/clear/status"), nil
 			}
 		})
 }

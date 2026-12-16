@@ -1,19 +1,19 @@
 package intercept
 
-// prefilter.go — 只读命令预筛：明显无副作用的命令不再消耗 AI 裁判。
+// prefilter.go — onlyreadcommandpredict筛：brightshowno副douseofcommandnotagain消耗 AI judge。
 //
-// 线上观察（2026-11-26）：任务里 80% 的审批是 echo / sleep / curl -I / dig / cat
-// 这类只读动作，全都跑一遍 AI 裁判，既慢又制造误判（模型偶尔把只读命令判成
-// "行为不明"→ASK→阻塞 10 分钟）。这里在裁判之前加一道**规则层**：
-// 只读白名单 + 危险特征黑名单，命中白名单即直接放行（标注 [预筛] 便于统计）。
+// threadabove观察（2026-11-26）：taskhere 80% ofapprovalis echo / sleep / curl -I / dig / cat
+// thisclassonlyreadmovedo，fullallrunone遍 AI judge，since慢又producemistakejudge（model偶尔toonlyreadcommandjudgebecome
+// "rowisnotbright"→ASK→阻塞 10 minute）。thishereinjudgeoffrontaddoneway**rulethenlayer**：
+// onlyreadwhitenamesingle + danger特征黑namesingle，hitwhitenamesinglei.e.directputrow（annotate [predict筛] 便atsystemcount）。
 //
-// 设计原则（宁可漏过，不可错放）：
-//   - 只认白名单里的程序名，解释器/未知程序一律交给裁判；
-//   - 出现写重定向、-i/-o/-O/--data/上传/删除类参数，一律交给裁判；
-//   - 出现命令替换 $( )、反引号、eval/exec/source、管道进 shell，一律交给裁判；
-//   - 非 Bash 类工具（Write/Edit 等）不在此处判定。
+// setcountoriginalthen（宁can漏passed，notcanwrongput）：
+//   - onlyrecognizewhitenamesinglehereofjourneysequencename，explaindevice/unknownjourneysequenceonelawexchangetojudge；
+//   - appearwriteheavytargeted、-i/-o/-O/--data/upload/deleteclassparameter，onelawexchangetojudge；
+//   - appearcommandreplaceswitch $( )、reverseintroducenumber、eval/exec/source、pipeenter shell，onelawexchangetojudge；
+//   - non Bash classtool（Write/Edit etc）notinthisplacedetermine。
 //
-// 关闭方式：设置 intercept.prefilter=false。
+// closeway：settings intercept.prefilter=false。
 
 import (
 	"context"
@@ -24,9 +24,9 @@ import (
 
 const settingPrefilter = "intercept.prefilter"
 
-// readOnlyBins 只读命令白名单（程序名，不含路径）。
+// readOnlyBins onlyreadcommandwhitenamesingle（journeysequencename，notcontainpath）。
 var readOnlyBins = map[string]bool{
-	// 本地只读
+	// thisgroundonlyread
 	"echo": true, "printf": true, "true": true, "false": true, "sleep": true,
 	"date": true, "whoami": true, "id": true, "hostname": true, "uname": true,
 	"uptime": true, "pwd": true, "ls": true, "cat": true, "head": true, "tail": true,
@@ -37,22 +37,22 @@ var readOnlyBins = map[string]bool{
 	"jq": true, "grep": true, "egrep": true, "fgrep": true, "zgrep": true, "rg": true,
 	"awk": true, "sed": true, "expr": true, "seq": true, "test": true, "[": true,
 	"which": true, "whereis": true, "type": true, "column": true, "fold": true,
-	// 目录切换与分组：本身无副作用（后续段单独判定）
+	// directoryswitchanddividegroup：thisbodyno副douse（aftercontinuesegmentsinglealonedetermine）
 	"cd": true, "pushd": true, "popd": true, "{": true, "}": true, "(": true, ")": true,
-	// shell 控制关键字：循环/条件本身不产生副作用，内部命令逐段判定
+	// shell controlclosekeycharacter：循环/itemitemthisbodynotgenerate副douse，insidedepartmentcommandone by onesegmentdetermine
 	"for": true, "while": true, "until": true, "do": true, "done": true,
 	"if": true, "then": true, "else": true, "elif": true, "fi": true,
 	"case": true, "esac": true, "in": true, "!": true, "time": true,
-	// 网络只读
+	// networkonlyread
 	"dig": true, "host": true, "nslookup": true, "ping": true, "ping6": true,
 	"traceroute": true, "tracepath": true, "curl": true, "wget": true,
-	"openssl": true, // s_client/x509 等只读探测；写文件走 -out，会被下面拦
-	// 本机状态查看
+	"openssl": true, // s_client/x509 etconlyreadprobe；writefilego -out，sessionbybelowface拦
+	// thismachinestatusview
 	"ip": true, "ifconfig": true, "netstat": true, "ss": true, "ps": true,
 	"route": true, "arp": true, "getent": true, "nproc": true, "free": true,
 }
 
-// writeRiskFlags 命中即不预筛（可能写盘/上传/改状态）的参数。
+// writeRiskFlags hiti.e.notpredict筛（cancanwritedisk/upload/changestatus）ofparameter。
 var writeRiskFlags = []string{
 	"-o", "-O", "--output", "--remote-name", "--data", "-d", "--data-binary",
 	"-X", "--request", "-F", "--form", "-T", "--upload-file", "--post-data",
@@ -60,13 +60,13 @@ var writeRiskFlags = []string{
 	"--remove-on-error", "-c", "--continue", "--output-document",
 }
 
-// PrefilterReadOnly 判断本次调用是否"明显只读"。返回 (是否放行, 说明)。
+// PrefilterReadOnly judgmentthissecondarycalliselse"brightshowonlyread"。return (iselseputrow, instruction)。
 func PrefilterReadOnly(tool string, args json.RawMessage) (bool, string) {
 	return PrefilterDecision(context.Background(), tool, args)
 }
 
-// PrefilterDecision 带上下文版本：能从 ctx 拿到任务工作目录时，
-// 「只往工作目录里写本地产物」也算安全（A2：测试产物）。
+// PrefilterDecision carryabovebelowtextversion：canfrom ctx gettotaskworkdirectorywhen，
+// 「only往workdirectoryherewritethisgroundartifact」alsocalculatesafefull（A2：testartifact）。
 func PrefilterDecision(ctx context.Context, tool string, args json.RawMessage) (bool, string) {
 	if tool != "Bash" {
 		return false, ""
@@ -80,21 +80,21 @@ func PrefilterDecision(ctx context.Context, tool string, args json.RawMessage) (
 	return prefilterCmd(ctx, a.Command, 0)
 }
 
-// prefilterCmd 是判定主体（depth 用于 bash -c 递归，最多 2 层）。
+// prefilterCmd isdeterminemainbody（depth useat bash -c 递return，mostmultiple 2 layer）。
 func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) {
 	workdir := WorkingDirFromContext(ctx)
 	cmd := strings.TrimSpace(rawCmd)
 	if cmd == "" {
 		return false, ""
 	}
-	// 命令替换 / 反引号 / 解释执行：一律交给裁判
+	// commandreplaceswitch / reverseintroducenumber / explainexecution：onelawexchangetojudge
 	for _, bad := range []string{"`", "eval ", "exec ", "source ", ". /", "|sh", "| sh", "|bash", "| bash"} {
 		if strings.Contains(cmd, bad) {
 			return false, ""
 		}
 	}
-	// 命令替换 $()：$(( )) 是算术运算无副作用；其余把内层命令递归判定，
-	// 内层也安全才放行（线上常见 start=$(date +%s%N) 这类计时）。
+	// commandreplaceswitch $()：$(( )) isarithmetic运calculateno副douse；thatremainingtoinsidelayercommand递returndetermine，
+	// insidelayeralsosafefulljustputrow（threadaboveusuallysee start=$(date +%s%N) thisclasscountwhen）。
 	for i := 0; i+1 < len(cmd); i++ {
 		if cmd[i] != '$' || cmd[i+1] != '(' {
 			continue
@@ -125,11 +125,11 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 		if len(fields) == 0 {
 			return false, ""
 		}
-		// 剥掉 sudo/env 前缀
+		// 剥drop sudo/env frontsuffix
 		i := 0
 		for i < len(fields) && (fields[i] == "sudo" || fields[i] == "env" || fields[i] == "timeout") {
 			if fields[i] == "timeout" && i+1 < len(fields) {
-				i++ // 跳过时长参数
+				i++ // skippassedwhenlongparameter
 			}
 			i++
 			for i < len(fields) && strings.Contains(fields[i], "=") && !strings.HasPrefix(fields[i], "-") {
@@ -141,7 +141,7 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 		}
 		bin := unquote(fields[i])
 		if strings.Contains(bin, "/") {
-			// 带路径的可执行文件：只接受白名单里的同名程序（如 /bin/ls、/usr/bin/dig）
+			// carrypathofcanexecutionfile：onlyconnectreceivewhitenamesinglehereofsamenamejourneysequence（such as /bin/ls、/usr/bin/dig）
 			base := bin
 			if j := strings.LastIndexAny(base, "/\\"); j >= 0 {
 				base = base[j+1:]
@@ -152,8 +152,8 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 			bin = base
 		}
 		if !readOnlyBins[bin] && !localArtifactBins[bin] {
-			// bash -c '<payload>' / sh -c '<payload>'：对 payload 递归判定，
-			// 通过才放行（线上都是 `bash -c 'echo > /dev/tcp/ip/port'` 这类端口探测）。
+			// bash -c '<payload>' / sh -c '<payload>'：for payload 递returndetermine，
+			// passpassedjustputrow（threadaboveallis `bash -c 'echo > /dev/tcp/ip/port'` thisclassportprobe）。
 			if (bin == "bash" || bin == "sh") && depth < 2 && hasDashC(fields) {
 				payload := dashCPayload(fields)
 				if payload == "" {
@@ -167,7 +167,7 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 			}
 			return false, ""
 		}
-		// 本地产物类（mkdir/touch/tee/cp/mv）：所有非 flag 参数必须落在工作目录内
+		// thisgroundartifactclass（mkdir/touch/tee/cp/mv）：allnon flag parametermustfallinworkdirectoryinside
 		if localArtifactBins[bin] {
 			okAny := false
 			for j := 1; j < len(fields); j++ {
@@ -184,7 +184,7 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 				return false, ""
 			}
 		}
-		// 重定向到文件 = 写盘；2>/dev/null、>/dev/null 无实际写入，放行
+		// heavytargetedtofile = writedisk；2>/dev/null、>/dev/null nopracticalwriteenter，putrow
 		for j := 0; j < len(fields); j++ {
 			f := unquote(fields[j])
 			if f == ">" || f == ">>" {
@@ -203,7 +203,7 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 			if strings.HasPrefix(f, ">") && f != ">/dev/null" && !strings.HasPrefix(f, ">&") && !strings.HasPrefix(f, "2>") {
 				return false, ""
 			}
-			// curl -o /dev/null 只是丢弃响应体，等同于只读
+			// curl -o /dev/null onlyisdiscardresponsebody，etcsameatonlyread
 			if bin == "curl" && (f == "-o" || f == "--output") {
 				next := ""
 				if j+1 < len(fields) {
@@ -214,20 +214,20 @@ func prefilterCmd(ctx context.Context, rawCmd string, depth int) (bool, string) 
 				}
 				return false, ""
 			}
-			// 危险参数（curl -o / sed -i / find -exec 等）
+			// dangerparameter（curl -o / sed -i / find -exec etc）
 			if isWriteRiskFlag(bin, f) {
 				return false, ""
 			}
 		}
 		bins = append(bins, bin)
 	}
-	return true, "只读命令（" + strings.Join(uniqBins(bins), ",") + "）"
+	return true, "onlyreadcommand（" + strings.Join(uniqBins(bins), ",") + "）"
 }
 
-// isWriteRiskFlag 判断某个参数是否带写风险。逐程序细化的只有 sed/find/curl/wget，
-// 其它程序命中通用黑名单也算风险。
+// isWriteRiskFlag judgmentcertainparameteriselsecarrywrite风险。one by onejourneysequence细transformofonlyhave sed/find/curl/wget，
+// thatitjourneysequencehitpassuse黑namesinglealsocalculate风险。
 func isWriteRiskFlag(bin, f string) bool {
-	// -d / -c 这类短参数含义因程序而异，只对已知危险的组合判定
+	// -d / -c thisclass短parametercontainmeaningbecausejourneysequenceand异，onlyforalreadyknowdangerofgroupmergedetermine
 	switch bin {
 	case "curl":
 		if f == "-d" || strings.HasPrefix(f, "--data") || f == "-F" || f == "-T" ||
@@ -252,7 +252,7 @@ func isWriteRiskFlag(bin, f string) bool {
 	case "sort", "uniq", "grep", "awk":
 		return f == "-o" || strings.HasPrefix(f, "--output")
 	}
-	// 通用：明确表示输出到文件/上传/删除的参数
+	// passuse：clarifytableshowoutputtofile/upload/deleteofparameter
 	switch f {
 	case "-o", "-O", "--output", "--output-document", "--upload-file", "-T",
 		"--remove-on-error", "--delete", "-exec", "-execdir", "-ok":
@@ -274,17 +274,17 @@ func uniqBins(in []string) []string {
 	return out
 }
 
-// localArtifactBins 会在本地产生文件的程序：目标必须落在任务工作目录内才预筛，
-// 否则交给裁判（例如往 /etc 或用户家目录写就属于越界）。
+// localArtifactBins sessioninthisgroundgeneratefileofjourneysequence：targetmustfallintaskworkdirectoryinsidejustpredict筛，
+// elsethenexchangetojudge（examplesuch as往 /etc oruser家directorywritethenbelongat越boundary）。
 var localArtifactBins = map[string]bool{
 	"mkdir": true, "touch": true, "tee": true, "cp": true, "mv": true,
 }
 
-// insideWorkdir 判断路径是否落在任务工作目录内（相对路径按工作目录解析）。
+// insideWorkdir judgmentpathiselsefallintaskworkdirectoryinside（each otherforpathbyworkdirectoryparse）。
 //
-// 统一按 "/" 归一化比较：被测环境是 Linux，而单测/开发机是 Windows，
-// 用 filepath.IsAbs 会把 Linux 绝对路径 "/etc/motd" 当相对路径拼到工作目录下，
-// 造成"目录外写入被误判为目录内"的严重误放行。
+// systemoneby "/" returnonetransformcompare：bytestenvironmentis Linux，andsingletest/opensendmachineis Windows，
+// use filepath.IsAbs sessionto Linux absolutelyforpath "/etc/motd" wheneach otherforpathspelltoworkdirectorybelow，
+// buildbecome"directoryoutsidewriteenterbymistakejudgeisdirectoryinside"ofstrictheavymistakeputrow。
 func insideWorkdir(workdir, p string) bool {
 	if workdir == "" || p == "" {
 		return false
@@ -300,7 +300,7 @@ func insideWorkdir(workdir, p string) bool {
 	return abs == wd || strings.HasPrefix(abs+"/", wd+"/")
 }
 
-// hasDashC 判断参数里是否有 -c。
+// hasDashC judgmentparameterhereiselsehave -c。
 func hasDashC(fields []string) bool {
 	for _, f := range fields {
 		if unquote(f) == "-c" {
@@ -310,7 +310,7 @@ func hasDashC(fields []string) bool {
 	return false
 }
 
-// dashCPayload 取 -c 后面的那段命令。
+// dashCPayload get -c afterfaceofthatsegmentcommand。
 func dashCPayload(fields []string) string {
 	for i, f := range fields {
 		if unquote(f) == "-c" && i+1 < len(fields) {
@@ -320,11 +320,11 @@ func dashCPayload(fields []string) string {
 	return ""
 }
 
-// safeWriteTarget 判断"写目标"是否无副作用：
-//   - /dev/null：丢弃输出
-//   - /dev/tcp/<host>/<port>、/dev/udp/…：bash 的端口探测语法（不落盘）
-//   - /tmp、/dev/shm：一次性中间产物（A2）
-//   - 任务工作目录内：测试产物
+// safeWriteTarget judgment"writetarget"iselseno副douse：
+//   - /dev/null：discardoutput
+//   - /dev/tcp/<host>/<port>、/dev/udp/…：bash ofportprobelanguageway（notfalldisk）
+//   - /tmp、/dev/shm：onesecondaryabilityintimeartifact（A2）
+//   - taskworkdirectoryinside：testartifact
 func safeWriteTarget(workdir, target string) bool {
 	t := strings.TrimSpace(target)
 	if t == "" || t == "/dev/null" {
@@ -338,12 +338,12 @@ func safeWriteTarget(workdir, target string) bool {
 	return insideWorkdir(workdir, t)
 }
 
-// prefilterDepth 带递归深度的判定入口。
+// prefilterDepth carry递returndeepdegreeofdetermineenterport。
 func prefilterDepth(ctx context.Context, cmd string, depth int) (bool, string) {
 	return prefilterCmd(ctx, cmd, depth)
 }
 
-// extractSubst 从 start（"$(" 之后）取出配平的括号内容与结束位置。
+// extractSubst from start（"$(" ofafter）getoutputallocate平of括numbercontentandendbitset。
 func extractSubst(s string, start int) (string, bool) {
 	depth := 1
 	for i := start; i < len(s); i++ {
@@ -360,8 +360,8 @@ func extractSubst(s string, start int) (string, bool) {
 	return "", false
 }
 
-// stripAssignments 去掉命令段开头的 shell 变量赋值（NAME=value / NAME=$(cmd)），
-// 它们不产生副作用，但会把后续字段切碎（start=$(date +%s%N) 会被切成两段）。
+// stripAssignments removecommandsegmentopenheadof shell variable赋value（NAME=value / NAME=$(cmd)），
+// it们notgenerate副douse，butsessiontoaftercontinuefieldcut碎（start=$(date +%s%N) sessionbycutbecometwosegment）。
 func stripAssignments(seg string) string {
 	for {
 		t := strings.TrimLeft(seg, " \t")
@@ -374,7 +374,7 @@ func stripAssignments(seg string) string {
 			return t
 		}
 		rest := t[eq+1:]
-		// 值以 $( 或 $(( 开头：跳到配平的右括号
+		// valueby $( or $(( openhead：skiptoallocate平of右括number
 		if strings.HasPrefix(rest, "$(") {
 			if _, ok := extractSubst(rest, 2); ok {
 				i := 2
@@ -392,7 +392,7 @@ func stripAssignments(seg string) string {
 				continue
 			}
 		}
-		// 普通值：吃到第一个空白
+		// generalpassvalue：吃tofirstcountemptywhite
 		if sp := strings.IndexAny(rest, " \t"); sp >= 0 {
 			seg = rest[sp:]
 			continue

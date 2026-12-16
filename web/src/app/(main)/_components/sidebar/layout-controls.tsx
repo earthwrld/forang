@@ -106,15 +106,15 @@ export function LayoutControls() {
       <PopoverContent align="end">
         <div className="flex flex-col gap-5">
           <div className="space-y-1.5">
-            <h4 className="font-medium text-sm leading-none">界面偏好</h4>
-            <p className="text-muted-foreground text-xs">自定义工作台外观与布局。</p>
+            <h4 className="font-medium text-sm leading-none">boundaryface偏好</h4>
+            <p className="text-muted-foreground text-xs">customworkplatformoutside观andclothscope。</p>
           </div>
           <div className="space-y-3 **:data-[slot=toggle-group]:w-full **:data-[slot=toggle-group-item]:flex-1 **:data-[slot=toggle-group-item]:text-xs">
             <div className="space-y-1">
-              <Label className="font-medium text-xs">主题预设</Label>
+              <Label className="font-medium text-xs">main题predictset</Label>
               <Select value={themePreset} onValueChange={onThemePresetChange}>
                 <SelectTrigger size="sm" className="w-full text-xs">
-                  <SelectValue placeholder="选择主题" />
+                  <SelectValue placeholder="selectmain题" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -136,10 +136,10 @@ export function LayoutControls() {
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">字体</Label>
+              <Label className="font-medium text-xs">characterbody</Label>
               <Select value={font} onValueChange={onFontChange}>
                 <SelectTrigger size="sm" className="w-full text-xs">
-                  <SelectValue placeholder="选择字体" />
+                  <SelectValue placeholder="selectcharacterbody" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -154,7 +154,7 @@ export function LayoutControls() {
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">明暗模式</Label>
+              <Label className="font-medium text-xs">bright暗mode</Label>
               <ToggleGroup
                 size="sm"
                 spacing={0}
@@ -163,20 +163,20 @@ export function LayoutControls() {
                 value={themeMode}
                 onValueChange={onThemeModeChange}
               >
-                <ToggleGroupItem value="light" aria-label="切换浅色">
+                <ToggleGroupItem value="light" aria-label="switch浅色">
                   浅色
                 </ToggleGroupItem>
-                <ToggleGroupItem value="dark" aria-label="切换深色">
-                  深色
+                <ToggleGroupItem value="dark" aria-label="switchdark">
+                  dark
                 </ToggleGroupItem>
-                <ToggleGroupItem value="system" aria-label="跟随系统">
-                  跟随系统
+                <ToggleGroupItem value="system" aria-label="followrandomsystem">
+                  followrandomsystem
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">页面布局</Label>
+              <Label className="font-medium text-xs">pageclothscope</Label>
               <ToggleGroup
                 size="sm"
                 spacing={0}
@@ -185,17 +185,17 @@ export function LayoutControls() {
                 value={contentLayout}
                 onValueChange={onContentLayoutChange}
               >
-                <ToggleGroupItem value="centered" aria-label="居中布局">
-                  居中
+                <ToggleGroupItem value="centered" aria-label="居inclothscope">
+                  居in
                 </ToggleGroupItem>
-                <ToggleGroupItem value="full-width" aria-label="全宽布局">
-                  全宽
+                <ToggleGroupItem value="full-width" aria-label="fullwideclothscope">
+                  fullwide
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">顶栏行为</Label>
+              <Label className="font-medium text-xs">topbarrowis</Label>
               <ToggleGroup
                 size="sm"
                 spacing={0}
@@ -204,17 +204,17 @@ export function LayoutControls() {
                 value={navbarStyle}
                 onValueChange={onNavbarStyleChange}
               >
-                <ToggleGroupItem value="sticky" aria-label="顶栏固定">
-                  固定
+                <ToggleGroupItem value="sticky" aria-label="topbarsolidset">
+                  solidset
                 </ToggleGroupItem>
-                <ToggleGroupItem value="scroll" aria-label="顶栏跟随滚动">
-                  跟随滚动
+                <ToggleGroupItem value="scroll" aria-label="topbarfollowrandom滚move">
+                  followrandom滚move
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">侧栏样式</Label>
+              <Label className="font-medium text-xs">sidebarstyle</Label>
               <ToggleGroup
                 size="sm"
                 spacing={0}
@@ -223,20 +223,20 @@ export function LayoutControls() {
                 value={variant}
                 onValueChange={onSidebarStyleChange}
               >
-                <ToggleGroupItem value="inset" aria-label="内嵌侧栏">
-                  内嵌
+                <ToggleGroupItem value="inset" aria-label="insideembedsidebar">
+                  insideembed
                 </ToggleGroupItem>
-                <ToggleGroupItem value="sidebar" aria-label="经典侧栏">
-                  经典
+                <ToggleGroupItem value="sidebar" aria-label="throughclassicsidebar">
+                  throughclassic
                 </ToggleGroupItem>
-                <ToggleGroupItem value="floating" aria-label="悬浮侧栏">
+                <ToggleGroupItem value="floating" aria-label="悬浮sidebar">
                   悬浮
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <div className="space-y-1">
-              <Label className="font-medium text-xs">侧栏折叠方式</Label>
+              <Label className="font-medium text-xs">sidebar折叠way</Label>
               <ToggleGroup
                 size="sm"
                 spacing={0}
@@ -245,17 +245,17 @@ export function LayoutControls() {
                 value={collapsible}
                 onValueChange={onSidebarCollapseModeChange}
               >
-                <ToggleGroupItem value="icon" aria-label="折叠为图标">
-                  仅图标
+                <ToggleGroupItem value="icon" aria-label="折叠isimagemark">
+                  onlyimagemark
                 </ToggleGroupItem>
-                <ToggleGroupItem value="offcanvas" aria-label="抽屉式隐藏">
-                  抽屉隐藏
+                <ToggleGroupItem value="offcanvas" aria-label="抽屉typehide">
+                  抽屉hide
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <Button type="button" size="sm" variant="outline" className="w-full text-xs" onClick={handleRestore}>
-              恢复默认设置
+              restoredefaultsettings
             </Button>
           </div>
         </div>

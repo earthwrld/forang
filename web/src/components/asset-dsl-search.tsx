@@ -8,173 +8,173 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 // ── DSL autocomplete ──────────────────────────────────────────────────────────
-// Shared by the global asset view (/function/assets) and the per-task 测试资产
+// Shared by the global asset view (/function/assets) and the per-task testasset
 // search, so both search boxes behave and look identical.
 
 const DSL_FIELDS: { name: string; desc: string; ops: { op: string; desc: string }[] }[] = [
   {
     name: "domain",
-    desc: "域名（根域名/子域名/服务域名）",
+    desc: "domain（rootdomain/subdomain/servicedomain）",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "ip",
-    desc: "IPv4/IPv6 地址",
+    desc: "IPv4/IPv6 address",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "url",
-    desc: "完整 URL（服务/接口）",
+    desc: "complete URL（service/interface）",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "root_domain",
-    desc: "根域名",
+    desc: "rootdomain",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "page_title",
-    desc: "页面标题（HTTP 服务）",
+    desc: "pagetitle（HTTP service）",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "icp",
-    desc: "ICP 备案号",
+    desc: "ICP 备案number",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "service_name",
-    desc: "服务名称（非 HTTP 服务）",
+    desc: "servicename（non HTTP service）",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "app_name",
-    desc: "应用名称",
+    desc: "shouldusename",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "bundle_id",
-    desc: "应用 Bundle ID",
+    desc: "shoulduse Bundle ID",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "category",
-    desc: "应用分类",
+    desc: "shouldusecategory",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "app_icp",
-    desc: "应用 ICP 备案",
+    desc: "shoulduse ICP 备案",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "method",
-    desc: "HTTP 方法 GET/POST/PUT/…",
+    desc: "HTTP wayway GET/POST/PUT/…",
     ops: [
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "service_type",
-    desc: "服务类型：http | other",
+    desc: "servicetype：http | other",
     ops: [
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "record_type",
-    desc: "DNS 解析类型 A/CNAME/MX/…",
+    desc: "DNS parsetype A/CNAME/MX/…",
     ops: [
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "technology",
-    desc: "技术指纹（数组字段）",
+    desc: "技术fingerprint（countgroupfield）",
     ops: [
-      { op: "=", desc: "模糊匹配" },
-      { op: "==", desc: "精确匹配" },
-      { op: "!=", desc: "排除" },
+      { op: "=", desc: "fuzzymatch" },
+      { op: "==", desc: "precisematch" },
+      { op: "!=", desc: "exclude" },
     ],
   },
   {
     name: "port",
-    desc: "端口号（整数）",
+    desc: "portnumber（wholecount）",
     ops: [
-      { op: "==", desc: "等于" },
-      { op: "!=", desc: "不等于" },
-      { op: ">", desc: "大于" },
-      { op: ">=", desc: "大于等于" },
-      { op: "<", desc: "小于" },
-      { op: "<=", desc: "小于等于" },
+      { op: "==", desc: "etcat" },
+      { op: "!=", desc: "notetcat" },
+      { op: ">", desc: "bigat" },
+      { op: ">=", desc: "bigatetcat" },
+      { op: "<", desc: "smallat" },
+      { op: "<=", desc: "smallatetcat" },
     ],
   },
   {
     name: "status_code",
-    desc: "HTTP 状态码（整数）",
+    desc: "HTTP statuscode（wholecount）",
     ops: [
-      { op: "==", desc: "等于" },
-      { op: "!=", desc: "不等于" },
-      { op: ">", desc: "大于" },
-      { op: ">=", desc: "大于等于" },
-      { op: "<", desc: "小于" },
-      { op: "<=", desc: "小于等于" },
+      { op: "==", desc: "etcat" },
+      { op: "!=", desc: "notetcat" },
+      { op: ">", desc: "bigat" },
+      { op: ">=", desc: "bigatetcat" },
+      { op: "<", desc: "smallat" },
+      { op: "<=", desc: "smallatetcat" },
     ],
   },
-  { name: "company_id", desc: "归属企业 ID（整数）", ops: [{ op: "==", desc: "等于" }] },
-  { name: "task_id", desc: "来源任务 ID（整数）", ops: [{ op: "==", desc: "等于" }] },
+  { name: "company_id", desc: "returnbelongenterprise ID（wholecount）", ops: [{ op: "==", desc: "etcat" }] },
+  { name: "task_id", desc: "sourcetask ID（wholecount）", ops: [{ op: "==", desc: "etcat" }] },
 ];
 
 const LOGIC_OPS = [
-  { label: "AND", desc: "且（两个条件都满足）" },
-  { label: "OR", desc: "或（满足其中之一）" },
+  { label: "AND", desc: "and（twocountitemitemallfullsufficient）" },
+  { label: "OR", desc: "or（fullsufficientthatinofone）" },
 ];
 
 interface DslSuggestion {
@@ -261,7 +261,7 @@ const KIND_STYLE: Record<string, string> = {
 };
 
 // AssetDslSearch is the shared DSL search box: a monospace input with a
-// field/operator/logic autocomplete popover and a status line ("找到 N 条" /
+// field/operator/logic autocomplete popover and a status line ("findto N item" /
 // error / loading). Used by both the global asset view and the per-task view.
 export function AssetDslSearch({
   query,
@@ -341,7 +341,7 @@ export function AssetDslSearch({
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={inputRef}
-          placeholder="DSL 搜索：domain=example AND status_code>=400"
+          placeholder="DSL search：domain=example AND status_code>=400"
           value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
@@ -375,7 +375,7 @@ export function AssetDslSearch({
       </div>
       {query.trim() && !open && (
         <p className="pl-1 text-[11px] text-muted-foreground">
-          {loading ? "搜索中…" : error ? <span className="text-destructive">{error}</span> : `找到 ${count ?? 0} 条`}
+          {loading ? "searchin…" : error ? <span className="text-destructive">{error}</span> : `findto ${count ?? 0} item`}
         </p>
       )}
     </div>

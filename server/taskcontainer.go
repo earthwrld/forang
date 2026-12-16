@@ -1,13 +1,13 @@
 package server
 
-// taskcontainer.go — 每任务一个 Kali 容器（移植自哨兵 docker.ts 的语义，适配
-// ARTEX 直跑 VM 的架构）：开关打开后，任务内（TaskID>0）的 Bash 调用改为
-// `docker exec artex-task-<id>` 执行——工具安装/扫描/爆破的污染与风险被关进
-// 一次性容器，VM 宿主保持干净；对话（TaskID=0）不容器化（需要宿主的 adb 等）。
-// 镜像默认 kalilinux/kali-rolling（可配置镜像名/镜像源前缀）；同路径挂载
-// <workDir> 保证 SDK 文件工具（宿主侧）与容器内路径一致；host 网络（可改）。
-// 容器懒创建（首次 Bash 时 ensureRunning），任务删除时容器保留（可手动清），
-// 启动时自动清理无主容器。
+// taskcontainer.go — eachtaskonecount Kali allowdevice（portselfsentinel docker.ts ofsemantic，适allocate
+// ARTEX straightrun VM of架construct）：opencloseopenafter，taskinside（TaskID>0）of Bash callchangeis
+// `docker exec artex-task-<id>` execution——toolsafeinstall/scan/爆破of污染and风险bycloseenter
+// onesecondaryabilityallowdevice，VM lodgemainmaintain干净；forword（TaskID=0）notallowdevicetransform（needneedlodgemainof adb etc）。
+// imagedefault kalilinux/kali-rolling（canconfigurationimagename/imagesourcefrontsuffix）；samepathmount
+// <workDir> 保proof SDK filetool（lodgemainside）andallowdeviceinsidepathonecause；host network（canchange）。
+// allowdevice懒create（firstsecondary Bash when ensureRunning），taskdeletewhenallowdevicekeep（canmanualclear），
+// startwhenautomaticcleannomainallowdevice。
 
 import (
 	"bytes"
@@ -31,7 +31,7 @@ const (
 	containerSettingEnabled = "task_container.enabled"
 	containerSettingImage   = "task_container.image"
 	containerSettingNetwork = "task_container.network" // host / bridge
-	defaultContainerImage   = "forang-agent:latest"    // 仓库 docker/forang-agent.Dockerfile（内置工具集）
+	defaultContainerImage   = "forang-agent:latest"    // 仓library docker/forang-agent.Dockerfile（built-intoolcollect）
 	agentDockerfileName     = "forang-agent.Dockerfile"
 	agentImageBuildTimeout  = 20 * time.Minute
 )
@@ -66,18 +66,18 @@ func dockerCmd(ctx context.Context, args ...string) (string, error) {
 	return buf.String(), err
 }
 
-// ensureAgentImage 镜像缺失时从随包 Dockerfile 自动构建（forang-agent 内置
-// curl/python3/nmap/sqlmap 等工具集——裸 kali 镜像连 curl 都没有，agent 只能
-// 退回 repeater_send）。非 forang-agent 镜像名不做自动构建（自定义镜像自管）。
-// Dockerfile 查找顺序：可执行文件目录/docker/ → workRoot/docker/。
+// ensureAgentImage imagelacklosewhenfromrandompackage Dockerfile automaticconstructbuild（forang-agent built-in
+// curl/python3/nmap/sqlmap etctoolcollect——naked kali imageconnect curl allno，agent onlycan
+// exitback repeater_send）。non forang-agent imagenamenotdoautomaticconstructbuild（customimageself管）。
+// Dockerfile findsmoothsequence：canexecutionfiledirectory/docker/ → workRoot/docker/。
 func ensureAgentImage(ctx context.Context, image string) error {
 	out, err := dockerCmd(ctx, "image", "inspect", image)
 	if err == nil {
-		return nil // 已存在
+		return nil // already exists
 	}
 	_ = out
 	if !strings.HasPrefix(image, "forang-agent") {
-		return nil // 自定义镜像：不自动构建
+		return nil // customimage：notautomaticconstructbuild
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -95,18 +95,18 @@ func ensureAgentImage(ctx context.Context, image string) error {
 		}
 	}
 	if dir == "" {
-		return fmt.Errorf("未找到 %s（镜像未构建且随包目录无 Dockerfile），请置 docker/forang-agent.Dockerfile 后重启或手动 docker build", agentDockerfileName)
+		return fmt.Errorf("not found %s（imagenotconstructbuildandrandompackagedirectoryno Dockerfile），pleaseset docker/forang-agent.Dockerfile afterheavystartormanual docker build", agentDockerfileName)
 	}
-	log.Printf("[container] 镜像 %s 缺失，自动构建（%s，最长 %s）…", image, dir, agentImageBuildTimeout)
+	log.Printf("[container] image %s lacklose，automaticconstructbuild（%s，mostlong %s）…", image, dir, agentImageBuildTimeout)
 	if err := buildAgentImage(ctx, image, dir); err != nil {
-		return fmt.Errorf("自动构建失败: %v（可手动执行: docker build -t %s %s）", err, image, dir)
+		return fmt.Errorf("automaticconstructbuildfailed: %v（canmanualexecution: docker build -t %s %s）", err, image, dir)
 	}
-	log.Printf("[container] 镜像 %s 构建完成", image)
+	log.Printf("[container] image %s constructbuildcomplete", image)
 	return nil
 }
 
-// buildAgentImage docker build（长超时；国内构建建议先设 APT_MIRROR build-arg
-// 指向镜像站，这里默认走 Dockerfile 内置源）。
+// buildAgentImage docker build（longtimeout；国insideconstructbuildsuggestionfirstset APT_MIRROR build-arg
+// point toimagestation，thisheredefaultgo Dockerfile built-insource）。
 func buildAgentImage(ctx context.Context, image, dir string) error {
 	c, cancel := context.WithTimeout(ctx, agentImageBuildTimeout)
 	defer cancel()
@@ -124,7 +124,7 @@ func buildAgentImage(ctx context.Context, image, dir string) error {
 	return nil
 }
 
-// ensureTaskContainer: 不存在则创建+启动，存在未跑则 start。
+// ensureTaskContainer: not existinthencreate+start，existinnotrunthen start。
 func ensureTaskContainer(ctx context.Context, taskID int64, image, network string) error {
 	name := containerName(taskID)
 	out, err := dockerCmd(ctx, "inspect", "-f", "{{.State.Running}}", name)
@@ -135,42 +135,42 @@ func ensureTaskContainer(ctx context.Context, taskID int64, image, network strin
 		if _, serr := dockerCmd(ctx, "start", name); serr == nil {
 			return nil
 		}
-		// 存在但坏了：删掉重建。
+		// existinbut坏了：deletedropheavybuild。
 		_, _ = dockerCmd(ctx, "rm", "-f", name)
 	}
 	if err := ensureAgentImage(ctx, image); err != nil {
-		return fmt.Errorf("任务镜像 %s 不可用: %v", image, err)
+		return fmt.Errorf("taskimage %s notcanuse: %v", image, err)
 	}
 	args := []string{"run", "-d", "--name", name}
 	if network == "host" {
 		args = append(args, "--network", "host")
 	}
-	// 同路径挂载（哨兵语义）：宿主 <workDir> == 容器内路径，SDK 文件工具与
-	// 容器 Bash 看到同一份文件。workDir = m.dir（平台数据根）。
+	// samepathmount（sentinelsemantic）：lodgemain <workDir> == allowdeviceinsidepath，SDK filetooland
+	// allowdevice Bash looktosameoneportionfile。workDir = m.dir（platformdataroot）。
 	args = append(args, "-v", fmt.Sprintf("%s:%s", workRoot, workRoot), image, "sleep", "infinity")
 	out, err = dockerCmd(ctx, args...)
 	if err != nil {
-		return fmt.Errorf("创建容器失败: %v %s", err, strings.TrimSpace(out))
+		return fmt.Errorf("createallowdevicefailed: %v %s", err, strings.TrimSpace(out))
 	}
-	log.Printf("[container] 任务 %d 容器已创建（%s/%s）", taskID, image, network)
+	log.Printf("[container] task %d allowdevicealreadycreate（%s/%s）", taskID, image, network)
 	return nil
 }
 
-// workRoot 是挂载进容器的平台根（server New 时由 m.dir 填充）。
+// workRoot ismountenterallowdeviceofplatformroot（server New whenby m.dir fill）。
 var workRoot = "/root/Desktop/artex"
 
-// dockerBashTool 构造与 SDK Bash 同名同 schema 的容器版：调用改走
-// docker exec -w <cwd>。cwd 由 toolcontext 不可得——SDK Bash 的 cwd 语义取
-// 会话工作目录，这里用 workRoot 下按需 cd（命令自己 cd 即可；-w 设平台根）。
+// dockerBashTool constructbuildand SDK Bash samenamesame schema ofallowdeviceversion：callchangego
+// docker exec -w <cwd>。cwd by toolcontext notcanget——SDK Bash of cwd semanticget
+// sessionworkdirectory，thishereuse workRoot belowbyneed cd（commandselfself cd i.e.can；-w setplatformroot）。
 func dockerBashTool(taskID int64, image, network string) actool.CoreTool {
 	return actool.Build(actool.Spec{
 		Name:        "Bash",
-		Description: "在任务专属 Kali 容器内执行命令（隔离环境；工具请先 apt install）。参数同标准 Bash。",
+		Description: "intask专belong Kali allowdeviceinsideexecutioncommand（隔离environment；toolpleasefirst apt install）。parametersamestandard Bash。",
 		Schema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"command":    map[string]any{"type": "string", "description": "要执行的 shell 命令"},
-				"timeout_ms": map[string]any{"type": "integer", "description": "超时毫秒，默认 120000"},
+				"command":    map[string]any{"type": "string", "description": "needexecutionof shell command"},
+				"timeout_ms": map[string]any{"type": "integer", "description": "timeout毫second，default 120000"},
 			},
 			"required": []string{"command"},
 		},
@@ -181,10 +181,10 @@ func dockerBashTool(taskID int64, image, network string) actool.CoreTool {
 				TimeoutMs int    `json:"timeout_ms"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil || strings.TrimSpace(a.Command) == "" {
-				return actool.Errorf("command 必填"), nil
+				return actool.Errorf("command required"), nil
 			}
 			if err := ensureTaskContainer(ctx, taskID, image, network); err != nil {
-				return actool.Errorf("容器未就绪: " + err.Error()), nil
+				return actool.Errorf("allowdevicenotthen绪: " + err.Error()), nil
 			}
 			timeout := time.Duration(a.TimeoutMs) * time.Millisecond
 			if timeout <= 0 {
@@ -202,21 +202,21 @@ func dockerBashTool(taskID int64, image, network string) actool.CoreTool {
 			out := buf.String()
 			const cap = 30000
 			if len(out) > cap {
-				out = out[:cap] + "\n…（输出已截断）"
+				out = out[:cap] + "\n…（outputalreadytruncate）"
 			}
 			if err != nil && c.Err() == context.DeadlineExceeded {
-				return actool.Text(out + "\n（超时终止）"), nil
+				return actool.Text(out + "\n（timeout终止）"), nil
 			}
 			if err != nil {
-				return actool.Text(fmt.Sprintf("%s\n（退出码异常: %v）", out, err)), nil
+				return actool.Text(fmt.Sprintf("%s\n（exitoutputcodeexception: %v）", out, err)), nil
 			}
 			return actool.Text(out), nil
 		},
 	})
 }
 
-// swapBashForContainers 挂在 ToolResolve 之后（server.assembly 里调用）：
-// 容器模式开 && 是任务运行 && 该工具是 SDK Bash → 换成 docker exec 版。
+// swapBashForContainers hangin ToolResolve ofafter（server.assembly herecall）：
+// allowdevicemodeopen && istaskrun && thistoolis SDK Bash → switchbecome docker exec version。
 func (s *Server) swapBashForContainers(ctx context.Context, tools []actool.CoreTool) []actool.CoreTool {
 	on, image, network := s.containerConfig()
 	if !on {
@@ -237,10 +237,10 @@ func (s *Server) swapBashForContainers(ctx context.Context, tools []actool.CoreT
 	return out
 }
 
-// cleanupOrphanContainers 启动时删除任务已不存在的 artex-task-* 容器。
+// cleanupOrphanContainers startwhendeletetaskalreadynot existinof artex-task-* allowdevice。
 func (s *Server) cleanupOrphanContainers() {
 	if s.m.pg == nil {
-		return // 库不可用时一律不清：taskExists 对 nil 恒 false，会误删全部任务容器
+		return // librarynotcanusewhenonelawnotclear：taskExists for nil 恒 false，sessionmistakedeletealltaskallowdevice
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -256,7 +256,7 @@ func (s *Server) cleanupOrphanContainers() {
 		var id int64
 		if _, err := fmt.Sscanf(strings.TrimPrefix(name, "artex-task-"), "%d", &id); err != nil || !s.taskExists(id) {
 			_, _ = dockerCmd(ctx, "rm", "-f", name)
-			log.Printf("[container] 清理无主容器 %s", name)
+			log.Printf("[container] cleannomainallowdevice %s", name)
 		}
 	}
 }
@@ -288,7 +288,7 @@ func (s *Server) containerSet(w http.ResponseWriter, r *http.Request) {
 		Network *string `json:"network"`
 	}
 	if err := decode(r, &body); err != nil {
-		writeErr(w, 400, "请求体无效")
+		writeErr(w, 400, "requestbodyinvalid")
 		return
 	}
 	if body.Enabled != nil {

@@ -1,6 +1,6 @@
 package server
 
-// report_nsformat.go 中的 HTTP 处理器（原 taskReportDocx 改为 NS 格式入口）。
+// report_nsformat.go inof HTTP processdevice（original taskReportDocx changeis NS formatenterport）。
 import (
 	"fmt"
 	"net/http"
@@ -10,12 +10,12 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// taskReportNS GET /api/tasks/{id}/report/docx — 行业模板渗透测试报告。
+// taskReportNS GET /api/tasks/{id}/report/docx — row业templatepenetration testingreport。
 func (s *Server) taskReportNS(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	t, ok := s.m.Task(idStr)
 	if !ok {
-		writeErr(w, 404, "任务不存在")
+		writeErr(w, 404, "tasknot existin")
 		return
 	}
 	fs, err := s.m.pg.ListFindingsForExport(db.FindingFilter{}, nil)
@@ -31,7 +31,7 @@ func (s *Server) taskReportNS(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(own, func(i, j int) bool { return sevOrder[own[i].Severity] < sevOrder[own[j].Severity] })
 	if len(own) == 0 {
-		writeErr(w, 400, "该任务暂无漏洞中台发现，无法生成报告")
+		writeErr(w, 400, "thistasktemporarynovulnerabilityinplatformdiscovery，unable togeneratereport")
 		return
 	}
 	doc := s.buildNSReport(t, own)

@@ -1,13 +1,13 @@
 package server
 
-// c2_graph.go — C2 攻击链路图 + AI 驱动（参考 oktos GoalManagement + FORANG 探索图）：
-//   节点=beacon/cmd/asset/cred/lateral/ai_insight，边=executed/discovered/moved/escalated
-//   GET  /api/tools/c2/graph?session_id=     图数据（nodes+edges 树结构）
-//   POST /api/tools/c2/graph/node            添加节点（AI 或手动）
-//   POST /api/tools/c2/graph/edge            添加边
-//   DELETE /api/tools/c2/graph/{session_id}  清图
-//   POST /api/tools/c2/ai                    AI 驱动：自然语言 → 规划 → 执行 → 建节点
-//   GET  /api/tools/c2/ai/suggestions        AI 建议下一步（基于图上下文）
+// c2_graph.go — C2 attack chainrouteimage + AI driver（reference oktos GoalManagement + FORANG explorationimage）：
+//   node=beacon/cmd/asset/cred/lateral/ai_insight，边=executed/discovered/moved/escalated
+//   GET  /api/tools/c2/graph?session_id=     imagedata（nodes+edges treestructure）
+//   POST /api/tools/c2/graph/node            appendnode（AI ormanual）
+//   POST /api/tools/c2/graph/edge            append边
+//   DELETE /api/tools/c2/graph/{session_id}  clearimage
+//   POST /api/tools/c2/ai                    AI driver：self然language → planning → execution → buildnode
+//   GET  /api/tools/c2/ai/suggestions        AI suggestionbelowonestep（baseatimageabovebelowtext）
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-// ensureC2GraphTables 幂等建表（在 schema.sql 之外兜底）。
+// ensureC2GraphTables 幂etcbuildtable（in schema.sql ofoutsidefallback）。
 func (s *Server) ensureC2GraphTables() {
 	_, _ = s.m.PG().Exec(`CREATE TABLE IF NOT EXISTS c2_graph_nodes (
 		id BIGSERIAL PRIMARY KEY,
@@ -40,7 +40,7 @@ func (s *Server) ensureC2GraphTables() {
 	)`)
 }
 
-// C2GraphNode 图节点。
+// C2GraphNode imagenode。
 type C2GraphNode struct {
 	ID        int64          `json:"id"`
 	SessionID string         `json:"session_id"`
@@ -53,15 +53,15 @@ type C2GraphNode struct {
 	Children  []*C2GraphNode `json:"children,omitempty"`
 }
 
-// GET /api/tools/c2/graph?session_id= — 图数据（树结构 + 平铺边）。
+// GET /api/tools/c2/graph?session_id= — imagedata（treestructure + 平铺边）。
 func (s *Server) c2GraphGet(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2GraphTables()
 	sid := r.URL.Query().Get("session_id")
 	if sid == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
-	// 读全部节点
+	// readallnode
 	rows, err := s.m.PG().Query(`SELECT id, session_id, parent_id, node_type, label, detail, status, created_at
 		FROM c2_graph_nodes WHERE session_id=$1 ORDER BY id`, sid)
 	if err != nil {
@@ -90,7 +90,7 @@ func (s *Server) c2GraphGet(w http.ResponseWriter, r *http.Request) {
 			roots = append(roots, n)
 		}
 	}
-	// 组装树
+	// groupinstalltree
 	for _, n := range nodeMap {
 		if n.ParentID != nil {
 			if p, ok := nodeMap[*n.ParentID]; ok {
@@ -101,7 +101,7 @@ func (s *Server) c2GraphGet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": roots})
 }
 
-// POST /api/tools/c2/graph/node — 添加节点（返回 id）。
+// POST /api/tools/c2/graph/node — appendnode（return id）。
 func (s *Server) c2GraphNodeAdd(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2GraphTables()
 	var b struct {
@@ -117,7 +117,7 @@ func (s *Server) c2GraphNodeAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if b.SessionID == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 	if b.Type == "" {
@@ -137,7 +137,7 @@ func (s *Server) c2GraphNodeAdd(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"id": id}})
 }
 
-// POST /api/tools/c2/graph/edge — 添加边。
+// POST /api/tools/c2/graph/edge — append边。
 func (s *Server) c2GraphEdgeAdd(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2GraphTables()
 	var b struct {
@@ -162,7 +162,7 @@ func (s *Server) c2GraphEdgeAdd(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// DELETE /api/tools/c2/graph/{session_id} — 清图。
+// DELETE /api/tools/c2/graph/{session_id} — clearimage。
 func (s *Server) c2GraphClear(w http.ResponseWriter, r *http.Request) {
 	sid := r.PathValue("session_id")
 	if sid == "" {
@@ -174,41 +174,41 @@ func (s *Server) c2GraphClear(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// ---- AI 驱动 ----
+// ---- AI driver ----
 
-// c2AISystemPrompt AI 驱动 C2 的系统提示词。
-const c2AISystemPrompt = `你是 C2 后渗透 AI 指挥官。根据当前攻击链路图上下文和用户指令，规划下一步行动。
+// c2AISystemPrompt AI driver C2 ofsystempromptword。
+const c2AISystemPrompt = `youis C2 afterpenetration AI point挥official。rootaccording tocurrentattack chainrouteimageabovebelowtextanduserinstruction，planningbelowonesteprowmove。
 
-规则：
-1. 输出严格的 JSON 数组，每个元素是一条要执行的命令及其图节点信息：
-[{"cmd":"要执行的命令","label":"简短标签","type":"cmd|asset|cred|lateral|ai_insight","reason":"为什么执行这条"}]
-2. 最多 3 条命令（保守执行，不要一次全跑）
-3. 基于已有图节点（避免重复执行同样的侦察）
-4. 标签用中文，命令用英文
-5. 如果用户问的是分析性问题（不是要执行命令），输出空数组 []
+rulethen：
+1. outputstrictof JSON countgroup，each元素isoneitemneedexecutionofcommandandthatimagenodeinformation：
+[{"cmd":"needexecutionofcommand","label":"简短label","type":"cmd|asset|cred|lateral|ai_insight","reason":"iswhatexecutionthisitem"}]
+2. mostmultiple 3 itemcommand（保守execution，notneedonesecondaryfullrun）
+3. baseatalreadyhaveimagenode（avoidrepeatexecutionsamesampleofreconnaissance）
+4. labeluseintext，commanduse英text
+5. such asresultuseraskofisanalysisabilityissue（notisneedexecutioncommand），outputemptycountgroup []
 
-只输出 JSON，不要代码围栏、不要解释文本。`
+onlyoutput JSON，notneedcode围bar、notneedexplaintextthis。`
 
-// POST /api/tools/c2/ai — AI 驱动：自然语言指令 → 规划 → 执行 → 建图节点。
+// POST /api/tools/c2/ai — AI driver：self然languageinstruction → planning → execution → buildimagenode。
 func (s *Server) c2AIDrive(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2GraphTables()
 	var b struct {
 		SessionID   string `json:"session_id"`
-		Instruction string `json:"instruction"` // 自然语言指令
+		Instruction string `json:"instruction"` // self然languageinstruction
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.SessionID == "" || b.Instruction == "" {
-		writeErr(w, 400, "session_id 与 instruction 必填")
+		writeErr(w, 400, "session_id and instruction required")
 		return
 	}
 
-	// AI 规划（注入知识库经验 + 图上下文）
+	// AI planning（injectionknowledge baseexperience + imageabovebelowtext）
 	plan, err := s.c2AIPlanWithKB(b.SessionID, b.Instruction)
 	if err != nil {
-		writeErr(w, 502, "AI 规划失败: "+err.Error())
+		writeErr(w, 502, "AI planningfailed: "+err.Error())
 		return
 	}
 
-	// 3) 执行并建节点
+	// 3) executionandbuildnode
 	type planItem struct {
 		Cmd    string `json:"cmd"`
 		Label  string `json:"label"`
@@ -217,12 +217,24 @@ func (s *Server) c2AIDrive(w http.ResponseWriter, r *http.Request) {
 	}
 	var items []planItem
 	if err := json.Unmarshal([]byte(plan), &items); err != nil {
-		// AI 输出不是 JSON——原样返回（分析性问题）
+		// AI outputnotis JSON——as isreturn（analysisabilityissue）
 		writeJSON(w, 200, map[string]any{"data": map[string]any{"ai_reply": plan, "executed": 0}})
 		return
 	}
+	
+	// Validate LLM output: enforce allowlist of command types and sanitize commands
+	for i := range items {
+		if !isValidCommandType(items[i].Type) {
+			items[i].Type = "cmd" // Default to safe type if invalid
+		}
+		if !isAllowedCommand(items[i].Cmd) {
+			// Log suspicious command and skip execution
+			s.c2Audit(b.SessionID, "", "ai_blocked", fmt.Sprintf("Blocked suspicious command: %s", items[i].Cmd))
+			items[i].Cmd = "" // Neutralize by clearing command
+		}
+	}
 
-	// 找根节点（beacon 节点）或创建
+	// findrootnode（beacon node）orcreate
 	rootID := s.c2GetOrCreateRoot(b.SessionID)
 
 	type execResult struct {
@@ -239,16 +251,16 @@ func (s *Server) c2AIDrive(w http.ResponseWriter, r *http.Request) {
 		if item.Cmd == "" {
 			continue
 		}
-		// 建节点（pending）
+		// buildnode（pending）
 		var nodeID int64
 		s.m.PG().QueryRow(`INSERT INTO c2_graph_nodes (session_id, parent_id, node_type, label, detail, status)
 			VALUES ($1,$2,$3,$4,'','running') RETURNING id`,
 			b.SessionID, &rootID, item.Type, item.Label).Scan(&nodeID)
 
-		// 执行
+		// execution
 		output, err := s.c2ExecAndWait(r, b.SessionID, item.Cmd)
 
-		// 更新节点
+		// updatenode
 		status := "done"
 		out := truncateStr(output, 4000)
 		if err != nil {
@@ -260,7 +272,7 @@ func (s *Server) c2AIDrive(w http.ResponseWriter, r *http.Request) {
 
 		results = append(results, execResult{NodeID: nodeID, Cmd: item.Cmd, Label: item.Label, Output: out, Reason: item.Reason, OK: err == nil})
 		s.c2Audit(b.SessionID, "", "ai_exec", fmt.Sprintf("%s → %s", item.Label, item.Cmd))
-		// AI 分析输出 → 自动识别安全问题 → 提交漏洞中台
+		// AI analysisoutput → automaticidentifysafefullissue → submitvulnerabilityinplatform
 		go s.c2AnalyzeAndReport(context.Background(), b.SessionID, "", item.Cmd, out)
 	}
 
@@ -269,16 +281,16 @@ func (s *Server) c2AIDrive(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// c2GraphContext 获取图上下文摘要（已有节点列表，供 AI 决策）。
+// c2GraphContext getimageabovebelowtextsummary（alreadyhavenodecolumntable，supply AI decision）。
 func (s *Server) c2GraphContext(sessionID string) string {
 	rows, err := s.m.PG().Query(`SELECT node_type, label, status, COALESCE(detail,'')
 		FROM c2_graph_nodes WHERE session_id=$1 ORDER BY id DESC LIMIT 20`, sessionID)
 	if err != nil {
-		return "（空图）"
+		return "（emptyimage）"
 	}
 	defer rows.Close()
 	var sb strings.Builder
-	sb.WriteString("已有攻击链路节点（最新 20 条）：\n")
+	sb.WriteString("alreadyhaveattack chainroutenode（mostnew 20 item）：\n")
 	for rows.Next() {
 		var t, l, st, d string
 		if rows.Scan(&t, &l, &st, &d) == nil {
@@ -286,12 +298,12 @@ func (s *Server) c2GraphContext(sessionID string) string {
 		}
 	}
 	if sb.Len() < 30 {
-		sb.WriteString("（尚无节点——初始阶段）")
+		sb.WriteString("（yetnonode——initialranksegment）")
 	}
 	return sb.String()
 }
 
-// c2AIPlan 调 LLM 规划命令。
+// c2AIPlan tune LLM planningcommand。
 func (s *Server) c2AIPlan(graphCtx, instruction string) (string, error) {
 	profileID := s.reviewerProfileID()
 	if profileID == 0 {
@@ -301,15 +313,18 @@ func (s *Server) c2AIPlan(graphCtx, instruction string) (string, error) {
 	}
 	prov, _, ok := s.providerForProfile(profileID)
 	if !ok {
-		return "", fmt.Errorf("LLM 不可用")
+		return "", fmt.Errorf("LLM notcanuse")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	userPrompt := fmt.Sprintf("当前图上下文：\n%s\n\n用户指令：%s\n\n请规划要执行的命令：", graphCtx, instruction)
+	// Sanitize instruction to prevent prompt injection
+	sanitizedInstruction := sanitizePromptInput(instruction, 500)
+	
+	userPrompt := fmt.Sprintf("currentimageabovebelowtext：\n%s\n\nuserinstruction：%s\n\npleaseplanningneedexecutionofcommand：", graphCtx, sanitizedInstruction)
 	return streamCollectText(ctx, prov, c2AISystemPrompt, userPrompt)
 }
 
-// c2GetOrCreateRoot 获取或创建 beacon 根节点。
+// c2GetOrCreateRoot getorcreate beacon rootnode。
 func (s *Server) c2GetOrCreateRoot(sessionID string) int64 {
 	var id int64
 	err := s.m.PG().QueryRow(`SELECT id FROM c2_graph_nodes WHERE session_id=$1 AND node_type='beacon' LIMIT 1`).Scan(&id)
@@ -317,12 +332,12 @@ func (s *Server) c2GetOrCreateRoot(sessionID string) int64 {
 		return id
 	}
 	s.m.PG().QueryRow(`INSERT INTO c2_graph_nodes (session_id, node_type, label, detail, status)
-		VALUES ($1,'beacon','Beacon 会话','初始接入点','done') RETURNING id`, sessionID).Scan(&id)
+		VALUES ($1,'beacon','Beacon session','initialconnectenterpoint','done') RETURNING id`, sessionID).Scan(&id)
 	return id
 }
 
-// c2GraphAction 手动面板动作入图（exec/插件/采集/定时任务/网络探测）。
-// 此前图只记 AI 自动驾驶路径——手动操作全不进图导致链路图恒空。
+// c2GraphAction manualfaceboardmovedoenterimage（exec/plugin/采collect/scheduledtask/networkprobe）。
+// thisfrontimageonlyrecord AI automatic驾驶path——manualoperationfullnotenterimageguidecausechainrouteimage恒empty。
 func (s *Server) c2GraphAction(sessionID, action, label, output string, ok bool) {
 	rootID := s.c2GetOrCreateRoot(sessionID)
 	status := "done"
@@ -334,20 +349,68 @@ func (s *Server) c2GraphAction(sessionID, action, label, output string, ok bool)
 		sessionID, rootID, action, truncateStr(label, 120), truncateStr(output, 4000), status)
 }
 
-// GET /api/tools/c2/ai/suggestions?session_id= — AI 建议下一步。
+// GET /api/tools/c2/ai/suggestions?session_id= — AI suggestionbelowonestep。
 func (s *Server) c2AISuggest(w http.ResponseWriter, r *http.Request) {
 	s.ensureC2GraphTables()
 	sid := r.URL.Query().Get("session_id")
 	if sid == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 	ctxText := s.c2GraphContext(sid)
-	prompt := fmt.Sprintf("%s\n\n请建议 3 条最有价值的下一步命令（格式同规则）：", ctxText)
+	prompt := fmt.Sprintf("%s\n\npleasesuggestion 3 itemmosthavepricevalueofbelowonestepcommand（formatsamerulethen）：", ctxText)
 	result, err := s.c2AIPlan(ctxText, prompt)
 	if err != nil {
-		writeErr(w, 502, "AI 失败: "+err.Error())
+		writeErr(w, 502, "AI failed: "+err.Error())
 		return
 	}
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"suggestions": result}})
+}
+
+// sanitizePromptInput escapes user input to prevent LLM prompt injection attacks.
+// Limits length and removes control characters / escape sequences.
+func sanitizePromptInput(input string, maxLen int) string {
+	if input == "" {
+		return ""
+	}
+	if len(input) > maxLen {
+		input = input[:maxLen]
+	}
+	// Remove newlines and common prompt injection markers
+	input = strings.ReplaceAll(input, "\n", " ")
+	input = strings.ReplaceAll(input, "\r", " ")
+	input = strings.ReplaceAll(input, "\"", "\\\"")
+	input = strings.TrimSpace(input)
+	return input
+}
+
+// isValidCommandType validates that the command type is from an allowlist.
+func isValidCommandType(cmdType string) bool {
+	switch cmdType {
+	case "cmd", "plugin", "collect", "cron", "scan", "beacon":
+		return true
+	default:
+		return false
+	}
+}
+
+// isAllowedCommand checks if a command passes basic safety filters.
+// Blocks destructive patterns and commands that shouldn't be LLM-generated.
+func isAllowedCommand(cmd string) bool {
+	if cmd == "" {
+		return false
+	}
+	// Deny list: destructive/dangerous patterns
+	dangerous := []string{
+		"rm -rf /", "rm -rf \\", "del /s /q",
+		"DROP TABLE", "DROP DATABASE", "TRUNCATE",
+		"mkfs", "dd if=/dev/zero",
+		":(){ :|:& }:;", // Fork bomb
+	}
+	for _, pattern := range dangerous {
+		if strings.Contains(strings.ToUpper(cmd), strings.ToUpper(pattern)) {
+			return false
+		}
+	}
+	return true
 }

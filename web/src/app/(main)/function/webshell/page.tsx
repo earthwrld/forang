@@ -1,6 +1,6 @@
 "use client";
 
-// Webshell 独立模块（原工具箱子页拆出——连接管理/文件/命令/AI 生成）。
+// Webshell standalonemodule（originaltool箱subpagesplitoutput——connectionmanage/file/command/AI generate）。
 import { ShieldIcon } from "lucide-react";
 
 import WebshellConsole from "../toolbox/_components/webshell-console";

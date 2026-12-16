@@ -1,15 +1,15 @@
 package server
 
-// tunnel_notify.go — 公网入口变化时主动推飞书。
+// tunnel_notify.go — publicnetenterportchangewhenmainmovepushFeishu。
 //
-// 背景：临时隧道每次进程重启都会换域名，用户在手机上根本不知道自己该用哪个
-// 链接。这里起一个轻量守候协程：每 30 秒比对 data/entry-url.txt 与上次已通知
-// 的值，一旦变化就：
-//  1. 落库 settings.tunnel.last_notified_entry（重启不重复推）；
-//  2. 若 tunnel.auto_sync 开启，同步 settings.notify_public_base_url；
-//  3. 用飞书应用（与审批卡片同一套凭据）给 NotifyUserIDs 发一条文本消息。
+// 背景：temporarytunneleachsecondaryprocessheavystartallsessionswitchdomain，userinhandmachineaboverootthisunknownwayselfselfthisusewhichcount
+// chainconnect。thisherestartonecount轻volume守候协journey：each 30 secondcomparefor data/entry-url.txt andabovesecondaryalreadypassknow
+// ofvalue，one旦changethen：
+//  1. falllibrary settings.tunnel.last_notified_entry（heavystartnotrepeatpush）；
+//  2. if tunnel.auto_sync openstart，sync settings.notify_public_base_url；
+//  3. useFeishushoulduse（andapprovalcardsameonesetcredential）to NotifyUserIDs sendoneitemtextthismessage。
 //
-// 失败只记日志：通知故障不能影响隧道本身。
+// failedonlyrecordlog：passknowfailurecannotaffecttunnelthisbody。
 
 import (
 	"context"
@@ -26,11 +26,11 @@ const (
 	tunnelWatchInterval       = 30 * time.Second
 )
 
-// sendFeishuText 给飞书应用配置的接收人发一条纯文本消息。
+// sendFeishuText toFeishushoulduseconfigurationofreceivepersonsendoneitempuretextthismessage。
 func (s *Server) sendFeishuText(text string) error {
 	cfg := s.loadFeishuAppConfig()
 	if !cfg.Enabled || cfg.AppID == "" || len(cfg.NotifyUserIDs) == 0 {
-		return fmt.Errorf("飞书应用未启用或未配置接收人")
+		return fmt.Errorf("Feishushouldusenotenableornotconfigurationreceiveperson")
 	}
 	feishuApp.mu.Lock()
 	feishuApp.cfg = cfg
@@ -38,7 +38,7 @@ func (s *Server) sendFeishuText(text string) error {
 
 	tok, err := feishuApp.tenantToken()
 	if err != nil {
-		return fmt.Errorf("获取 tenant token 失败: %w", err)
+		return fmt.Errorf("get tenant token failed: %w", err)
 	}
 	content, _ := json.Marshal(map[string]string{"text": text})
 	var firstErr error
@@ -48,7 +48,7 @@ func (s *Server) sendFeishuText(text string) error {
 		resp, err := httpPostWithAuth("https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=open_id", tok, body)
 		if err != nil {
 			firstErr = err
-			log.Printf("[tunnel] 飞书推送失败 %s: %v resp=%s", uid, err, clipStr(string(resp), 200))
+			log.Printf("[tunnel] Feishupushfailed %s: %v resp=%s", uid, err, clipStr(string(resp), 200))
 			continue
 		}
 		var out struct {
@@ -58,25 +58,25 @@ func (s *Server) sendFeishuText(text string) error {
 		_ = json.Unmarshal(resp, &out)
 		if out.Code != 0 {
 			firstErr = fmt.Errorf("code=%d %s", out.Code, out.Msg)
-			log.Printf("[tunnel] 飞书推送 %s: code=%d %s", uid, out.Code, out.Msg)
+			log.Printf("[tunnel] Feishupush %s: code=%d %s", uid, out.Code, out.Msg)
 		}
 	}
 	return firstErr
 }
 
-// tunnelEntryMessage 拼推送文案（带隐身 token 的完整入口）。
+// tunnelEntryMessage spellpushtext案（carry隐body token ofcompleteenterport）。
 func (s *Server) tunnelEntryMessage(entry string) string {
-	parts := []string{"🔗 MIXC-X 公网入口已更新", entry}
+	parts := []string{"🔗 MIXC-X publicnetenterportalreadyupdate", entry}
 	if s.tunnelAutoSync() {
-		parts = append(parts, "✅ 推送回连地址已同步（飞书审批/详情链接可直接点）")
+		parts = append(parts, "✅ pushbackconnectaddressalreadysync（Feishuapproval/detailschainconnectcandirectpoint）")
 	} else {
-		parts = append(parts, "⚠️ 自动同步已关闭，请到「设置 → 公网入口」手动同步回连地址")
+		parts = append(parts, "⚠️ automaticsyncalreadyclose，pleaseto「settings → publicnetenterport」manualsyncbackconnectaddress")
 	}
-	parts = append(parts, "旧链接已失效，请更新收藏夹。")
+	parts = append(parts, "oldchainconnectalreadyinvalid，pleaseupdatereceive藏夹。")
 	return strings.Join(parts, "\n")
 }
 
-// checkTunnelChange 比对并处理一次变化；返回是否发生了通知。
+// checkTunnelChange compareforandprocessonesecondarychange；returniselsehappen了passknow。
 func (s *Server) checkTunnelChange() bool {
 	entry := s.readTunnelEntry()
 	if entry == "" {
@@ -89,28 +89,28 @@ func (s *Server) checkTunnelChange() bool {
 	if entry == last {
 		return false
 	}
-	// 先落库再推送：重复推送比漏推更烦人
+	// firstfalllibraryagainpush：repeatpushcompare漏pushmore烦person
 	_ = s.m.pg.SetSetting(settingTunnelLastNotified, entry)
 	if s.tunnelAutoSync() {
 		if share := s.tunnelShareBase(); share != "" {
 			if err := s.m.pg.SetSetting(settingNotifyPublicBaseURL, share); err != nil {
-				log.Printf("[tunnel] 同步回连地址失败: %v", err)
+				log.Printf("[tunnel] syncbackconnectaddressfailed: %v", err)
 			}
 		}
 	}
 	if err := s.sendFeishuText(s.tunnelEntryMessage(entry)); err != nil {
-		log.Printf("[tunnel] 入口变化未推送成功（%s）: %v", entry, err)
+		log.Printf("[tunnel] enterportchangenotpushsuccess（%s）: %v", entry, err)
 		return false
 	}
-	log.Printf("[tunnel] 入口已变化并推送飞书: %s", entry)
+	log.Printf("[tunnel] enterportalreadychangeandpushFeishu: %s", entry)
 	return true
 }
 
-// startTunnelWatcher 常驻守候（30s 一轮）。
+// startTunnelWatcher usually驻守候（30s oneround）。
 func (s *Server) startTunnelWatcher(ctx context.Context) {
-	// 启动时先跑一次，避免"平台重启后整段时间不知道新链接"
+	// startwhenfirstrunonesecondary，avoid"platformheavystartafterwholesegmentwhentimeunknownwaynewchainconnect"
 	if s.checkTunnelChange() {
-		log.Printf("[tunnel] 启动检测到入口变化，已推送")
+		log.Printf("[tunnel] startinspecttesttoenterportchange，alreadypush")
 	}
 	t := time.NewTicker(tunnelWatchInterval)
 	defer t.Stop()
@@ -124,15 +124,15 @@ func (s *Server) startTunnelWatcher(ctx context.Context) {
 	}
 }
 
-// tunnelTestNotify 手动触发一次推送（设置页「发到飞书」按钮用）。
+// tunnelTestNotify manualtriggeronesecondarypush（settingspage「sendtoFeishu」buttonuse）。
 func (s *Server) tunnelTestNotify(w http.ResponseWriter, r *http.Request) {
 	entry := s.readTunnelEntry()
 	if entry == "" {
-		writeErr(w, 409, "还没有隧道链接")
+		writeErr(w, 409, "stillnotunnelchainconnect")
 		return
 	}
 	if err := s.sendFeishuText(s.tunnelEntryMessage(entry)); err != nil {
-		writeErr(w, 502, "推送失败: "+err.Error())
+		writeErr(w, 502, "pushfailed: "+err.Error())
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "entry": entry})

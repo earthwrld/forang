@@ -120,10 +120,10 @@ func (s *Server) syncPocSource(id string) (pocSyncRecord, error) {
 			log.Printf("[pocsub] sync %s panic: %v\n%s", id, r, debug.Stack())
 		}
 	}()
-	// 手动与定时可能并发触发同一源：在飞则跳过本轮。
-	// Lock/Unlock 紧邻（中间只有 map 读写）：持锁窗口内 panic 会把互斥锁永久
-	// 带进坟墓（nil map panic + recover 的组合曾把同步端点整个死锁），锁窗口
-	// 内不允许出现任何可 panic 的调用形状。
+	// manualandscheduledcancanandsendtriggersameonesource：in飞thenskippassedthisround。
+	// Lock/Unlock 紧邻（intimeonlyhave map readwrite）：hold锁windowinside panic sessionto互斥锁permanent
+	// carryenter坟墓（nil map panic + recover ofgroupmergeoncetosyncendpointwholecount死锁），锁window
+	// insidenotallowappearanycan panic ofcallshape。
 	s.pocSyncMu.Lock()
 	if s.pocSyncInFlight == nil {
 		s.pocSyncInFlight = map[string]bool{}
@@ -134,7 +134,7 @@ func (s *Server) syncPocSource(id string) (pocSyncRecord, error) {
 	}
 	s.pocSyncMu.Unlock()
 	if inFlight {
-		return pocSyncRecord{At: time.Now(), Message: "同步已在进行中"}, nil
+		return pocSyncRecord{At: time.Now(), Message: "syncalreadyinenterrowin"}, nil
 	}
 	defer func() { s.pocSyncMu.Lock(); delete(s.pocSyncInFlight, id); s.pocSyncMu.Unlock() }()
 	rec := pocSyncRecord{At: time.Now()}
@@ -146,17 +146,17 @@ func (s *Server) syncPocSource(id string) (pocSyncRecord, error) {
 		}
 	}
 	if target == nil {
-		rec.Message = "源不存在"
-		return rec, fmt.Errorf("源不存在")
+		rec.Message = "sourcenot existin"
+		return rec, fmt.Errorf("sourcenot existin")
 	}
-	log.Printf("[pocsub] %s: 开始下载 %s", id, target.URL)
+	log.Printf("[pocsub] %s: startdownload %s", id, target.URL)
 	body, err := pocFetch(target)
 	if err != nil {
-		rec.Message = "下载失败: " + err.Error()
+		rec.Message = "downloadfailed: " + err.Error()
 		s.appendPocHistory(id, rec)
 		return rec, err
 	}
-	log.Printf("[pocsub] %s: 下载完成 %dKB，开始解析导入", id, len(body)/1024)
+	log.Printf("[pocsub] %s: downloadcomplete %dKB，startparseimport", id, len(body)/1024)
 	added, updated, cerr := s.pocImportZip(body)
 	if cerr != nil {
 		rec.Message = "å¯¼å¥å¤±è´¥: " + cerr.Error()
@@ -189,7 +189,7 @@ func pocFetch(src *pocSource) ([]byte, error) {
 			req.Header.Set(strings.TrimSpace(src.AuthHeader[:i]), strings.TrimSpace(src.AuthHeader[i+1:]))
 		}
 	}
-	client := &http.Client{Timeout: 8 * time.Minute} // 审计修复：无超时会把慢速流挂到 ctx 上限
+	client := &http.Client{Timeout: 8 * time.Minute} // auditfixed：notimeoutsessionto慢速flowhangto ctx limit
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		resp, err := client.Do(req)
@@ -216,9 +216,9 @@ func pocFetch(src *pocSource) ([]byte, error) {
 	return nil, lastErr
 }
 
-// pocImportZip 解析 zip 内全部 .yaml/.yml，按模板 id upsert 进 pocs 表。
-// component 用 tags 首个；只增不删（哨兵语义）。
-// 限额（审计修复：zip 炸弹面）：最多 60000 条、累计 1GB 模板字节。
+// pocImportZip parse zip insideall .yaml/.yml，bytemplate id upsert enter pocs table。
+// component use tags firstcount；onlyincreasenotdelete（sentinelsemantic）。
+// limitforehead（auditfixed：zip 炸弹face）：mostmultiple 60000 item、累count 1GB templatebyte。
 const pocImportMaxEntries = 60000
 const pocImportMaxBytes = 1 << 30
 
@@ -228,7 +228,7 @@ func (s *Server) pocImportZip(body []byte) (added, updated int, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	// 先收集、后 BulkUpsertTx 单事务落库：逐条 autocommit 曾是同步分钟级主因。
+	// firstcollect、after BulkUpsertTx singletransactionfalllibrary：one by oneitem autocommit onceissyncminutelevelmainbecause。
 	var rows []db.PocUpsertRow
 	for _, f := range zr.File {
 		if f.FileInfo().IsDir() || (!strings.HasSuffix(f.Name, ".yaml") && !strings.HasSuffix(f.Name, ".yml")) {
@@ -236,7 +236,7 @@ func (s *Server) pocImportZip(body []byte) (added, updated int, err error) {
 		}
 		entries++
 		if entries > pocImportMaxEntries {
-			return added, updated, fmt.Errorf("zip 条目超过 %d 上限（疑似压缩炸弹），已中止", pocImportMaxEntries)
+			return added, updated, fmt.Errorf("zip entryexceedpassed %d limit（疑似compress炸弹），alreadyin止", pocImportMaxEntries)
 		}
 		rc, oerr := f.Open()
 		if oerr != nil {
@@ -246,7 +246,7 @@ func (s *Server) pocImportZip(body []byte) (added, updated int, err error) {
 		rc.Close()
 		totalBytes += len(content)
 		if totalBytes > pocImportMaxBytes {
-			return added, updated, fmt.Errorf("解包总量超过 1GB 上限，已中止")
+			return added, updated, fmt.Errorf("solvepackagetotalvolumeexceedpassed 1GB limit，alreadyin止")
 		}
 		tpl := ensureNucleiAuthorLocal(string(content))
 		id := firstMatch(pocIDRe, tpl)

@@ -3,7 +3,7 @@
 // Every tool call passes through the PreToolUse hook before executing.
 // (The RoE authorization-scope mechanism was removed; a replacement may be added
 // later.) Destructive/exfil gating is no longer hard-coded here — it lives in the
-// DB intercept rules (seeded as ordinary [内置] rules, so users can disable or
+// DB intercept rules (seeded as ordinary [built-in] rules, so users can disable or
 // delete them), evaluated via applyIntercept.
 package guard
 
@@ -30,13 +30,13 @@ type AuditEntry struct {
 
 // Guard enforces the side-effect policy via agent-core hooks.
 
-// CleanupTaskResolver 由 server 注入：taskID → 是否「痕迹清理」任务
-//（tasks.cleanup_mode）。清理任务里删除类规则的 deny 改道 AI 裁判，
-// 裁判不放行再转人工——默认自动清理、AI 审批优先、人只是兜底。
+// CleanupTaskResolver by server injection：taskID → iselse「痕迹clean」task
+//（tasks.cleanup_mode）。cleantaskheredeleteclassrulethenof deny changeway AI judge，
+// judgenotputrowagainconvertmanual——defaultautomaticclean、AI approvalexcellentfirst、persononlyisfallback。
 var CleanupTaskResolver func(taskID int64) bool
 
-// CleanupFingerprintResolver 由 server 注入：清理任务 → 任务目标里声明的
-// 待清理测试数据指纹（用于裁判上下文：作用对象归属已明）。
+// CleanupFingerprintResolver by server injection：cleantask → tasktargetheredeclarationof
+// waitcleantestdatafingerprint（useatjudgeabovebelowtext：douseforimagereturnbelongalreadybright）。
 var CleanupFingerprintResolver func(taskID int64) []string
 
 type Guard struct {
@@ -86,11 +86,11 @@ func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
 		cmd = in.Text
 	}
 	g.record(ev.ToolName, "allow", "", cmd)
-	// 空参数短路：Bash/shell 没有命令文本时，交给裁判只会得到"行为不明"→ASK→
-	// 阻塞 10 分钟再超时拒绝（线上 #1908 就是 `{}` 空参数跑进了裁判）。
+	// emptyparameter短route：Bash/shell nocommandtextthiswhen，exchangetojudgeonlysessiongetto"rowisnotbright"→ASK→
+	// 阻塞 10 minuteagaintimeoutreject（threadabove #1908 thenis `{}` emptyparameterrunenter了judge）。
 	if (ev.ToolName == "Bash" || ev.ToolName == "shell_open" || ev.ToolName == "shell_send") &&
 		strings.TrimSpace(cmd) == "" {
-		return g.block(ev.ToolName, "工具参数无效：命令为空。请直接重试并给出完整命令，不要用空参数占位。", "")
+		return g.block(ev.ToolName, "toolparameterinvalid：commandisempty。pleasedirectretryandtooutputcompletecommand，notneeduseemptyparameteroccupybit。", "")
 	}
 	return g.applyIntercept(ctx, ev)
 }
@@ -107,9 +107,9 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 	ctx = intercept.WithCall(ctx, ev.ToolName, ev.Input)
 	dec, matched := g.interceptor.Match(ev.ToolName, ev.Input)
 	if !matched {
-		// 前缀白名单（哨兵语义）：简单命令首词放行，复合命令不适用。
+		// frontsuffixwhitenamesingle（sentinelsemantic）：简singlecommandfirstwordputrow，repeatmergecommandnot适use。
 		if g.interceptor.PrefixAllowed(ev.ToolName, ev.Input) {
-			g.interceptor.Log(ctx, intercept.ConvIDFromContext(ctx), intercept.Decision{Action: "allow", RuleName: "前缀白名单", Message: "[前缀白名单] 首词命中 intercept_allow_prefixes"}, ev.ToolName, ev.Input, "allowed")
+			g.interceptor.Log(ctx, intercept.ConvIDFromContext(ctx), intercept.Decision{Action: "allow", RuleName: "frontsuffixwhitenamesingle", Message: "[frontsuffixwhitenamesingle] firstwordhit intercept_allow_prefixes"}, ev.ToolName, ev.Input, "allowed")
 			return hook.Result{}
 		}
 		// No rule matched. Ask the LLM fallback judge (if enabled); when it is off
@@ -122,20 +122,20 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 	}
 	switch dec.Action {
 	case "deny":
-		// 测试数据清理模式（settings cleanup_mode，默认关）：删除类规则命中时从
-		// 「直接拒绝」降级为「人工审批」——清理被测站上测试痕迹需要调删除接口，
-		// 但绝不放开：每一条删除仍要操作员在审批队列逐条确认（ask 超时即 deny）。
-		// AI 裁判不参与降级路径——人工是最终关口，judge 的 D4「破坏业务数据」
-		// 判据在清理场景必然误伤（删的就是测试数据），故清理模式只认人工。
-		// 边界控制：只有「HTTP 删除类接口」规则（删除类接口路径/HTTP DELETE/清空删除
-		// 路径）在清理任务里改道 AI 裁判；破坏性命令与数据库破坏规则（rm -rf、DROP、
-		// TRUNCATE…）在任何任务里都保持硬拒绝——清测试痕迹永远用不到删库格式化。
-		isHTTPDeleteRule := strings.Contains(dec.RuleName, "删除") && !strings.Contains(dec.RuleName, "破坏性")
+		// testdatacleanmode（settings cleanup_mode，defaultclose）：deleteclassrulethenhitwhenfrom
+		// 「directreject」lowerlevelis「manualapproval」——cleanbyteststationabovetest痕迹needneedtunedeleteinterface，
+		// butabsolutelynotputopen：eachoneitemdeletestillneedoperation员inapprovalqueuecolumnone by oneitemconfirm（ask timeouti.e. deny）。
+		// AI judgenotjoinandlowerlevelpath——manualisfinalcloseport，judge of D4「breakbusinessdata」
+		// judgeaccording toincleanscenarioinevitablemistake伤（deleteofthenistestdata），故cleanmodeonlyrecognizemanual。
+		// boundarycontrol：onlyhave「HTTP deleteclassinterface」rulethen（deleteclassinterfacepath/HTTP DELETE/cleardelete
+		// path）incleantaskherechangeway AI judge；breakabilitycommandanddatabasebreakrulethen（rm -rf、DROP、
+		// TRUNCATE…）inanytaskhereallmaintainhardreject——cleartest痕迹永远usenottodeletelibraryformat。
+		isHTTPDeleteRule := strings.Contains(dec.RuleName, "delete") && !strings.Contains(dec.RuleName, "breakability")
 		taskID := intercept.TaskIDFromContext(ctx)
 		if isHTTPDeleteRule && CleanupTaskResolver != nil && CleanupTaskResolver(taskID) {
-			// 清理任务：删除类规则的 deny 不直接生效——先交 AI 裁判裁决。
-			// 裁判 allow → 放行执行；ask/deny/失败（AI 定不了）→ 转人工审批队列。
-			// 任务声明的清理指纹随 ctx 传给裁判：与本次删除匹配 → 归属已明可放行。
+			// cleantask：deleteclassrulethenof deny notdirecttake effect——firstexchange AI judge裁decide。
+			// judge allow → putrowexecution；ask/deny/failed（AI setcannot）→ convertmanualapprovalqueuecolumn。
+			// taskdeclarationofcleanfingerprintrandom ctx passtojudge：andthissecondarydeletematch → returnbelongalreadybrightcanputrow。
 			jctx := ctx
 			if CleanupFingerprintResolver != nil {
 				if fps := CleanupFingerprintResolver(taskID); len(fps) > 0 {
@@ -148,21 +148,21 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 			}
 			d2 := dec
 			d2.Action = "ask"
-			d2.RuleName = dec.RuleName + "（清理任务·AI 裁判未放行→人工）"
-			d2.Message = "【清理任务】" + dec.Message + " —— AI 裁判未能放行，转人工：请核对这是要清除的测试数据后批准"
+			d2.RuleName = dec.RuleName + "（cleantask·AI judgenotputrow→manual）"
+			d2.Message = "【cleantask】" + dec.Message + " —— AI judgenotcanputrow，convertmanual：pleasecoreforthisisneedclearoftestdataafterapprove"
 			d2.TimeoutEnabled = true
 			d2.TimeoutSeconds = 300
 			d2.TimeoutAction = "deny"
 			ok, edited := g.interceptor.HandleAsk(ctx, intercept.ConvIDFromContext(ctx), d2, ev.ToolName, ev.Input)
 			if !ok {
-				return g.block(ev.ToolName, systemBlockMessage("清理操作审批未通过（拒绝或超时）"), "")
+				return g.block(ev.ToolName, systemBlockMessage("cleanoperationapprovalnotpasspassed（rejectortimeout）"), "")
 			}
 			if len(edited) > 0 {
 				return hook.Result{UpdatedInput: edited}
 			}
 			return hook.Result{}
 		}
-		// 观测:deny 命中不阻塞审批,直接记一条 denied（历史/任务拦截页可见）。
+		// 观test:deny hitnot阻塞approval,directrecordoneitem denied（history/taskinterceptpagecansee）。
 		g.interceptor.Log(ctx, intercept.ConvIDFromContext(ctx), dec, ev.ToolName, ev.Input, "denied")
 		return g.block(ev.ToolName, systemBlockMessage(dec.Message), "")
 	case "allow":
@@ -174,15 +174,15 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 		// immediately without creating a pending record — avoids orphaned DB entries
 		// and makes execOne complete fast, reducing the race against drainSynthetic.
 		if ctx.Err() != nil {
-			return g.block(ev.ToolName, systemBlockMessage("工作已取消，平台安全管控阻止执行"), "")
+			return g.block(ev.ToolName, systemBlockMessage("workalreadycancel，platformsafefull管control阻止execution"), "")
 		}
 		convID := intercept.ConvIDFromContext(ctx)
 		ok, edited := g.interceptor.HandleAsk(ctx, convID, dec, ev.ToolName, ev.Input)
 		if !ok {
-			return g.block(ev.ToolName, systemBlockMessage("人工审批未通过（用户拒绝或审批超时）"), "")
+			return g.block(ev.ToolName, systemBlockMessage("manualapprovalnotpasspassed（userrejectorapprovaltimeout）"), "")
 		}
 		if len(edited) > 0 {
-			// 用户改了参数放行：以修改稿替换原参数执行。
+			// userchange了parameterputrow：bymodify稿replaceswitchoriginalparameterexecution。
 			return hook.Result{UpdatedInput: edited}
 		}
 		return hook.Result{}
@@ -193,7 +193,7 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 // systemBlockMessage frames an intercept block as an ARTEX platform-governance
 // decision so the agent does not mistake it for a target-side defense.
 //
-// The bare reasons ("禁止执行此工具" / "用户拒绝") read exactly like a WAF/403 on
+// The bare reasons ("prohibitexecutionthistool" / "userreject") read exactly like a WAF/403 on
 // the target, so a pentest agent's instinct is to bypass them — rewrite the
 // command, swap the payload, re-encode, retry. That is both futile (the platform
 // blocks the class of action, not one string) and wrong (it's a policy decision,
@@ -203,8 +203,8 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 // Audit/history rows keep the raw reason (see Interceptor.Log); only the
 // model-facing tool_result carries this framing.
 func systemBlockMessage(reason string) string {
-	return "【ARTEX 平台管控·非目标防御】此调用被平台拦截。" +
-		"原因：" + reason + "。此操作被禁止。"
+	return "【ARTEX platform管control·nontargetdefense】thiscallbyplatformintercept。" +
+		"reason：" + reason + "。thisoperationbyprohibit。"
 }
 
 var reBlocked = regexp.MustCompile(`(?i)\b(403|forbidden|waf|blocked|rate.?limit|429|captcha|denied)\b`)

@@ -1,42 +1,42 @@
-// Package notify 实现漏洞发现的 IM / 邮件推送渠道适配层。
+// Package notify implementvulnerabilitydiscoveryof IM / 邮itempushchannel适allocatelayer。
 //
-// 分层：本包是**叶子包**，只依赖标准库。它不认识数据库、不认识 server。渠道配置
-// 以 map[string]any 传入（对应 notification_channels.config 这一 JSONB 列），
-// 待推送内容以 Message 传入。这样拆开的好处是：签名计算、UTF-8 截断、过滤匹配这些
-// 真正容易出错的地方可以脱离 PostgreSQL 单测，宿主只需在 server 侧做编排。
+// dividelayer：thispackageis**叶subpackage**，onlydependencystandardlibrary。itnotknowdatabase、notknow server。channelconfiguration
+// by map[string]any passenter（forshould notification_channels.config thisone JSONB column），
+// waitpushcontentby Message passenter。thissamplesplitopenof好placeis：signaturecalculate、UTF-8 truncate、passedfiltermatchthissome
+// truecorrectallow易errorofgroundwaycanby脱离 PostgreSQL singletest，lodgemainonlyneedin server sidedoeditarrange。
 //
-// 并发约定：Channel 的实现必须**无状态**。同一个 Channel 实例会被多个渠道配置
-// （甚至同一渠道的多个机器人实例）并发复用，所有凭据一律从 cfg 参数传入，
-// 不允许把 webhook URL 之类的东西缓存进实现自身的字段。
+// andsendagreement：Channel ofimplementmust**nostatus**。sameonecount Channel realexamplesessionbymultiplechannelconfiguration
+// （甚至sameonechannelofmultiplemachinedevicepersonrealexample）andsendrepeatuse，allcredentialonelawfrom cfg parameterpassenter，
+// notallowto webhook URL ofclassof东西bufferexistenterimplementitselfoffield。
 package notify
 
-// 渠道类型标识。取值同时是 notification_channels.kind 的合法集合，由 server 侧
-// 白名单校验（与 findings.status 同理，不用 DB CHECK，方便后续加渠道）。
+// channeltypeidentify。getvaluesamewhenis notification_channels.kind ofmergewaycollectmerge，by server side
+// whitenamesinglecheck（and findings.status samemanage，no need DB CHECK，way便aftercontinueaddchannel）。
 const (
-	KindDingTalk = "dingtalk" // 钉钉自定义机器人
-	KindFeishu   = "feishu"   // 飞书(含 Lark)自定义机器人
-	KindWeCom    = "wecom"    // 企业微信群机器人
-	KindWebhook  = "webhook"  // 通用 Webhook：自定义方法/头/JSON 模板
+	KindDingTalk = "dingtalk" // DingTalkcustommachinedeviceperson
+	KindFeishu   = "feishu"   // Feishu(contain Lark)custommachinedeviceperson
+	KindWeCom    = "wecom"    // enterprise微信群machinedeviceperson
+	KindWebhook  = "webhook"  // passuse Webhook：customwayway/head/JSON template
 	KindTelegram = "telegram" // Telegram Bot API
-	KindEmail    = "email"    // SMTP 邮件
+	KindEmail    = "email"    // SMTP 邮item
 )
 
-// 事件类型，对应 notification_events.kind。
+// eventtype，forshould notification_events.kind。
 const (
 	EventFindingCreated       = "finding_created"
 	EventFindingStatusChanged = "finding_status_changed"
 
-	// EventApprovalPending 待人工审批事件（interceptor HandleAsk 产生）。
-	// 非 finding 事件：Severity 置空 → AtLeast 放行（min 为空才通过，
-	// 渠道若设了 min_severity 会被滤掉——这是文档化行为：严格渠道只收漏洞）。
+	// EventApprovalPending waitmanualapprovalevent（interceptor HandleAsk generate）。
+	// non finding event：Severity setempty → AtLeast putrow（min isemptyjustpasspassed，
+	// channelifset了 min_severity sessionbyfilterdrop——thisisdocumentationtransformrowis：strictchannelonlyreceivevulnerability）。
 	EventApprovalPending = "approval_pending"
 )
 
-// InitKind 是 config 里为空的 kind 的兜底值。
+// InitKind is config hereisemptyof kind offallbackvalue。
 const InitKind = KindDingTalk
 
-// severityRank 把漏洞级别映射成可比较的序数。未知级别返回 0，因此任何
-// min_severity 设置都会把未知级别挡在外面——存疑时不推，避免误报刷屏。
+// severityRank tovulnerabilityleveldo not映射becomecancompareofsequencecount。unknownleveldo notreturn 0，thereforeany
+// min_severity settingsallsessiontounknownleveldo not挡inoutsideface——exist疑whennotpush，avoidmistakereport刷屏。
 var severityRank = map[string]int{
 	"low":      1,
 	"medium":   2,
@@ -44,54 +44,54 @@ var severityRank = map[string]int{
 	"critical": 4,
 }
 
-// SeverityRank 返回级别的序数；未知级别返回 0。
+// SeverityRank returnleveldo notofsequencecount；unknownleveldo notreturn 0。
 func SeverityRank(severity string) int { return severityRank[severity] }
 
-// SeverityLabel 返回带 emoji 的中文级别名，用于消息标题与卡片配色。
-// 未知级别原样回显，不臆造。
+// SeverityLabel returncarry emoji ofintextleveldo notname，useatmessagetitleandcardallocate色。
+// unknownleveldo notas isbackshow，not臆build。
 func SeverityLabel(severity string) string {
 	switch severity {
 	case "critical":
-		return "🔴 严重"
+		return "🔴 strictheavy"
 	case "high":
-		return "🟠 高危"
+		return "🟠 highdanger"
 	case "medium":
-		return "🟡 中危"
+		return "🟡 indanger"
 	case "low":
-		return "🔵 低危"
+		return "🔵 lowdanger"
 	default:
 		return severity
 	}
 }
 
-// StatusLabel 把处置状态翻译成中文，用于状态变更消息。
+// StatusLabel toplacesetstatus翻译becomeintext，useatstatuschangemessage。
 func StatusLabel(status string) string {
 	switch status {
 	case "pending":
-		return "待处理"
+		return "pending"
 	case "in_progress":
-		return "处理中"
+		return "processing"
 	case "confirmed":
-		return "已确认"
+		return "alreadyconfirm"
 	case "resolved":
-		return "已处理"
+		return "processed"
 	case "fixed":
-		return "已修复"
+		return "alreadyfixed"
 	case "false_positive":
-		return "误报"
+		return "mistakereport"
 	case "ignored":
-		return "忽略"
+		return "ignore"
 	case "duplicate":
-		return "重复"
+		return "repeat"
 	case "risk_accepted":
-		return "风险接受"
+		return "风险connectreceive"
 	default:
 		return status
 	}
 }
 
-// AtLeast 判断 severity 是否达到 min 门槛。min 为空表示不设门槛，一律通过。
-// 注意未知 severity 的序数为 0，会被任何非空 min 拒掉（见 severityRank 注释）。
+// AtLeast judgment severity iselsereachto min threshold。min isemptytableshownotsetthreshold，onelawpasspassed。
+// 注meaningunknown severity ofsequencecountis 0，sessionbyanynonempty min 拒drop（see severityRank comment）。
 func AtLeast(severity, min string) bool {
 	if min == "" {
 		return true

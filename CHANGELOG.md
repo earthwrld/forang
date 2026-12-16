@@ -1,391 +1,391 @@
-# 更新日志
+# changelog
 
-本项目的重要变更记录在此文件中，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+thisitem目of重要变更recordin此filein，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
 
 ## [0.5.70] - 2026-12-01
 
-### 平台（11-26 ~ 12-01 修复批次，此前误标 v0.3.25-29）
+### platform（11-26 ~ 12-01 fixedbatch，thisfrontmistakemark v0.3.25-29）
 
 - **intercept**：
-  - 只读预筛——echo/curl GET/dig/cat 等 80% 无副作用命令免 AI 裁判（白名单+黑名单+bash -c/$() 递归判定+工作目录内写入放行）；
-  - 端口探测（echo > /dev/tcp）/临时文件/算术/变量赋值不再要人工审批；
-  - 范围归属按命令实际主机精确查库（matched/unknown），unknown≠越界，只读探测放行；
-  - 裁判接入任务授权范围（scope 注入），修正"授权测试被判成攻击"的系统性误判；
-  - 空命令/空参数直接短路。
+  - onlyreadpredict筛——echo/curl GET/dig/cat etc 80% no副dousecommand免 AI judge（whitenamesingle+黑namesingle+bash -c/$() 递returndetermine+workdirectoryinsidewriteenterputrow）；
+  - portprobe（echo > /dev/tcp）/temporaryfile/arithmetic/variable赋valuenotagainneedmanualapproval；
+  - scopereturnbelongbycommandpracticalhostprecisechecklibrary（matched/unknown），unknown≠越boundary，onlyreadprobeputrow；
+  - judgeconnectentertaskauthorizationscope（scope injection），修correct"authorizationtestbyjudgebecomeattack"ofsystemabilitymistakejudge；
+  - emptycommand/emptyparameterdirect短route。
 - **findings**：
-  - 报告正文声明的严重级别回写 severity 字段（封面/列表/复测三处一致）；
-  - 报告封面/资产列表剥除平台内部注入块（附件路径+worker 指引）。
-- **c2-classic**：暗色作战主题（NukeRat 风格）：暗色变量+顶部菜单条+进程表 USER/CPU 列+主题切换；修复 Windows 下 build:static 的 NEXT_EXPORT 兼容。
-- **工程**：gofmt 1.26 统一格式。
+  - reportbodydeclarationofstrictheavyleveldo notbackwrite severity field（sealface/columntable/retestthreeplaceonecause）；
+  - reportsealface/assetcolumntable剥除platforminsidedepartmentinjectionchunk（attachitempath+worker pointintroduce）。
+- **c2-classic**：暗色do战main题（NukeRat 风frame）：暗色variable+topdepartmentmenuitem+processtable USER/CPU column+main题switch；fixed Windows below build:static of NEXT_EXPORT compatible。
+- **工journey**：gofmt 1.26 systemoneformat。
 
 ## [0.5.65] - 2026-11-12
 
 ### Webshell
 
-- **zip/unzip 的失败回显改成能自己解释**：做面板时点错一次就看出来了 —— 源路径填成目录去解包，PHP 只回一句 `cannot open zip`，看不出是「路径不是压缩包」还是「没有 zip 扩展」还是「没权限」。现在回显带路径与三种可能原因；空包/不是 zip 的情况也从 `OK 0` 改成明确的错误，不再让人误以为解包成功（Java 载荷与 PHP 载体同步）。
+- **zip/unzip offailedbackshowchangebecomecanselfselfexplain**：dofaceboardwhenpointwrongonesecondarythenlookoutputcome了 —— sourcepathfillbecomedirectorygosolvepackage，PHP onlybackonesentence `cannot open zip`，looknotoutputis「pathnotiscompresspackage」stillis「no zip extension」stillis「notpermission」。appearinbackshowcarrypathandthreetypecancanreason；emptypackage/notis zip of情况alsofrom `OK 0` changebecomeclarifyoferror，notagainletpersonmistakebyissolvepackagesuccess（Java payloadand PHP carriersync）。
 
 ## [0.5.64] - 2026-11-12
 
 ### Webshell
 
-- **PHP 载体的 zip/unzip 与 Java 对齐**（做面板时实测出来的差异）：
-  - 打包改用 `SELF_FIRST` 迭代并给每个目录 `addEmptyDir`，空目录解包后不再消失；entry 名把反斜杠换成 `/`，Windows 目标打的包在 Linux 上解出来不会是一个超长文件名。
-  - 解包从整包 `extractTo` 改成逐条校验后单条解压：`../`、绝对路径、带盘符的条目一律丢弃并在回显尾部计数（`OK 12 (跳过 1 个异常条目)`），与 Java 载荷的行为和回显格式一致。整包解压没法拦越界条目，而压缩包可能来自目标机上任意位置。
-- 面板、接口、Java 载荷三处的 zip/unzip 语义至此统一（目录递归 / 空目录保留 / Zip Slip 丢弃 / `OK <n>` 回显）。
+- **PHP carrierof zip/unzip and Java forcomplete**（dofaceboardwhenrealtestoutputcomeof差异）：
+  - hitpackagechangeuse `SELF_FIRST` 迭generationandtoeachdirectory `addEmptyDir`，emptydirectorysolvepackageafternotagain消lose；entry nametoreverse斜杠switchbecome `/`，Windows targethitofpackagein Linux abovesolveoutputcomewill notisonecountexceedlongfilename。
+  - solvepackagefromwholepackage `extractTo` changebecomeone by oneitemcheckaftersingleitemsolvecompress：`../`、absolutelyforpath、carrydrive letterofentryonelawdiscardandinbackshowtaildepartmentcountcount（`OK 12 (skippassed 1 countexceptionentry)`），and Java payloadofrowisandbackshowformatonecause。wholepackagesolvecompressnotway拦越boundaryentry，andcompresspackagecancanfromtargetmachineabovearbitrarybitset。
+- faceboard、interface、Java payloadthreeplaceof zip/unzip semantic至thissystemone（directory递return / emptydirectorykeep / Zip Slip discard / `OK <n>` backshow）。
 
 ## [0.5.63] - 2026-11-12
 
 ### Webshell
 
-- **控制台新增「压缩解压」面板**：源路径 + 目标路径两栏，打包/解包各一个按钮，目标留空时按惯例推导（`/var/www/html` → `/var/www/html.zip`，`/tmp/site.zip` → `/tmp/site`，没有压缩后缀则给 `<名>_out`，避免解到原包路径上）。打包/解包都在目标机上完成，不把站点文件拉回本地中转。
-- 面板对 PHP 与 Java 载体同时开放：PHP 走 `ZipArchive`，Java 走载荷里的 `java.util.zip` 实现，接口与回显一致（打包回 `OK <字节数>`、解包回 `OK <条目数>`，跳过的越界条目附在尾部）。
-- 沿用 0.5.62 的载荷侧行为：目录递归、空目录保留、`../` 与绝对路径条目在解包时丢弃。
+- **controlplatformnew「compresssolvecompress」faceboard**：sourcepath + targetpathtwobar，hitpackage/solvepackageeachonecountbutton，targetkeepemptywhenby惯examplepushguide（`/var/www/html` → `/var/www/html.zip`，`/tmp/site.zip` → `/tmp/site`，nocompressaftersuffixthento `<name>_out`，avoidsolvetooriginalpackagepathabove）。hitpackage/solvepackageallintargetmachineabovecomplete，nottostationpointfilepullbackthisgroundinconvert。
+- faceboardfor PHP and Java carriersamewhenopen：PHP go `ZipArchive`，Java gopayloadhereof `java.util.zip` implement，interfaceandbackshowonecause（hitpackageback `OK <bytecount>`、solvepackageback `OK <entrycount>`，skippassedof越boundaryentryattachintaildepartment）。
+- 沿use 0.5.62 ofpayloadsiderowis：directory递return、emptydirectorykeep、`../` andabsolutelyforpathentryinsolvepackagewhendiscard。
 
 ## [0.5.62] - 2026-11-12
 
 ### Webshell
 
-- **Java 载体补上 zip/unzip**（至此 Java 载体与脚本载体的插件能力面对齐）：
-  - 打包用 `java.util.zip.ZipOutputStream` 流式写盘，目录递归、**空目录也会落一条 entry**（否则解包后目录直接消失，站点还原时少一层）；entry 名统一 `相对路径 + '/'`，同一个包在 Linux/Windows 上解出来结构一致；单个文件被锁/无权限只跳过并计数，不因为一个日志文件放弃整包。
-  - 解包用 `ZipInputStream`，每个 entry 规范化后必须仍落在目标目录内，**`../` 与绝对路径写法一律丢弃**（Zip Slip）。压缩包可能来自目标机上任何来源，载荷不能配合它往解压目录外面写文件。
-  - 回显沿用脚本载体约定：成功 `OK <字节数>` / `OK <解出条目数>`，失败 `ERROR:` 开头；跳过条目数附在尾部，让「包损坏」和「权限不足」能区分开。
-- `webshell_plugin` 补 `zip`/`unzip` 与 `src_path`/`dst_path` 参数，并在本地先校验参数齐全（目标端只会回一句「执行失败」，看不出是漏了哪个）。
-- Java 载体的拒绝文案去掉「压缩仍是脚本载体专属」——这句已经过期了。
+- **Java carrierrepairabove zip/unzip**（至this Java carrierandscriptthiscarrierofplugincapabilityfaceforcomplete）：
+  - hitpackageuse `java.util.zip.ZipOutputStream` streamingwritedisk，directory递return、**emptydirectoryalsosessionfalloneitem entry**（elsethensolvepackageafterdirectorydirect消lose，stationpointrestorewhen少onelayer）；entry namesystemone `each otherforpath + '/'`，sameonecountpackagein Linux/Windows abovesolveoutputcomestructureonecause；singlecountfileby锁/no permissiononlyskippassedandcountcount，notbecauseisonecountlogfilegive upwholepackage。
+  - solvepackageuse `ZipInputStream`，each entry rule范transformaftermuststillfallintargetdirectoryinside，**`../` andabsolutelyforpathwritewayonelawdiscard**（Zip Slip）。compresspackagecancanfromtargetmachineaboveanysource，payloadcannotallocatemergeit往solvecompressdirectoryoutsidefacewritefile。
+  - backshow沿usescriptthiscarrieragreement：success `OK <bytecount>` / `OK <solveoutputentrycount>`，failed `ERROR:` openhead；skippassedentrycountattachintaildepartment，let「package损坏」and「permission denied」canareadivideopen。
+- `webshell_plugin` repair `zip`/`unzip` and `src_path`/`dst_path` parameter，andinthisgroundfirstcheckparametercompletefull（targetendonlysessionbackonesentence「executionfailed」，looknotoutputis漏了whichcount）。
+- Java carrierofrejecttext案remove「compressstillisscriptthiscarrier专belong」——thissentencealreadythroughexpired了。
 
 ## [0.5.61] - 2026-11-12
 
 ### Webshell
 
-- **Java 载荷补齐脚本载体剩下的三项**（至此 Java 载体只差 zip/unzip）：
-  - `servlet_list`：用 Servlet 3.0 的 `getServletRegistrations/getFilterRegistrations` 枚举注册与映射，顺带给出 `contextPath`/`serverInfo`/`javax|jakarta` 与 ServletContext 属性名的**类型**（只给类型不给 toString —— 属性里常有连接池对象，toString 可能是半页无关文本）。不碰容器内部类，Tomcat/Jetty/Undertow 一套代码通用。
-  - `jar_load`：上传 jar 到目标机并 `URLClassLoader` 装载，回报路径、class 数、包里的 JDBC 驱动。装载器挂在 **ServletContext 属性** 上而不是静态字段——载荷类每个请求都会被重新 `defineClass`，静态字段活不到下一次请求。
-  - `screenshot`：`java.awt.Robot` 截屏回 `IMG:<PNG base64>`；headless 环境先判 `isHeadless` 给一句「为什么不可用」，避免被当成载荷坏了。
-- **db 支持 `jar_path`（classpath 外的驱动）**：目标 classpath 没有驱动时，用 `jar_path` 指向目标机上的驱动 jar（逗号/分号分隔可给多个，驱动包常依赖 slf4j 之类）。这里**必须绕过 `DriverManager`**：`registerDriver` 会按「调用者类加载器能不能看见驱动类」校验，跨 loader 一律拒绝；改成拿到 `Driver` 实例直接 `connect()`。驱动初始化失败时把**最后一个异常原因**带回（`NoClassDefFoundError: org/slf4j/LoggerFactory` 这类信息才是真正可操作的线索）。
+- **Java payloadrepaircompletescriptthiscarrier剩belowofthreeitem**（至this Java carrieronly差 zip/unzip）：
+  - `servlet_list`：use Servlet 3.0 of `getServletRegistrations/getFilterRegistrations` enumerationregisterand映射，smoothcarrytooutput `contextPath`/`serverInfo`/`javax|jakarta` and ServletContext belongabilitynameof**type**（onlytotypenotto toString —— belongabilityhereusuallyhaveconnection池forimage，toString cancanis半pagenoclosetextthis）。not碰allowdeviceinsidedepartmentclass，Tomcat/Jetty/Undertow onesetcodepassuse。
+  - `jar_load`：upload jar totargetmachineand `URLClassLoader` load，backreportpath、class count、packagehereof JDBC driver。loaddevicehangin **ServletContext belongability** aboveandnotisstaticfield——payloadclasseachrequestallsessionbyheavynew `defineClass`，staticfieldlivenottobelowonesecondaryrequest。
+  - `screenshot`：`java.awt.Robot` 截屏back `IMG:<PNG base64>`；headless environmentfirstjudge `isHeadless` toonesentence「iswhatnotcanuse」，avoidbywhenbecomepayload坏了。
+- **db support `jar_path`（classpath outsideofdriver）**：target classpath nodriverwhen，use `jar_path` point totargetmachineaboveofdriver jar（逗number/dividenumberdivide隔cantomultiple，driverpackageusuallydependency slf4j ofclass）。thishere**mustbypass `DriverManager`**：`registerDriver` sessionby「calloneclassloaddevicecancannotlookseedriverclass」check，cross loader onelawreject；changebecomegetto `Driver` realexampledirect `connect()`。driverinitialtransformfailedwhento**mostafteronecountexceptionreason**carryback（`NoClassDefFoundError: org/slf4j/LoggerFactory` thisclassinformationjustistruecorrectcanoperationofthreadsearch）。
 
-#### 过程中修掉的三个坑
+#### passedjourneyin修dropofthreecount坑
 
-- **反射调用不可见实现类**：`JarFile$JarFileEntry` 是包内私有类，用 `safeCall(e,"getName")` 会因访问检查返回 null，表现为「13MB 的 jar 一个 class 都数不出来」。改成直接转 `JarEntry`（类里能直接写类型就别反射）。
-- **`setAccessible` 在 JDK 9+ 可能被拒**（`InaccessibleObjectException`）：原来会直接中断整条重载链，现在包在 try 里退化为按默认可见性继续试，并额外接住 `IllegalAccessException` 去试下一个重载 —— 容器实现类不可见时，同名方法往往在可见父类上也声明了。
-- **多包装载**：单个 URLClassLoader 要同时挂主包与依赖包，否则驱动类的静态块在 `forName` 时就 `NoClassDefFoundError`。
+- **reflectioncallnotcanseeimplementclass**：`JarFile$JarFileEntry` ispackageinside私haveclass，use `safeCall(e,"getName")` sessionbecauseaccesscheckreturn null，tableappearis「13MB of jar onecount class allcountnotoutputcome」。changebecomedirectconvert `JarEntry`（classherecandirectwritetypethendo notreflection）。
+- **`setAccessible` in JDK 9+ cancanby拒**（`InaccessibleObjectException`）：originalcomesessiondirectinbreakwholeitemreloadchain，appearinpackagein try hereexittransformisbydefaultcanseeabilitycontinue试，andforeheadoutsideconnect住 `IllegalAccessException` go试belowonecountreload —— allowdeviceimplementclassnotcanseewhen，samenamewayway往往incanseefatherclassabovealsodeclaration了。
+- **multiplepackageload**：singlecount URLClassLoader needsamewhenhangmainpackageanddependencypackage，elsethendriverclassofstaticchunkin `forName` whenthen `NoClassDefFoundError`。
 
 ### Agent
 
-- `webshell_plugin` 补 `servlet_list`/`jar_load`/`screenshot` 与 `jar_path` 参数；Java 载体拒绝文案与能力边界同步（只剩压缩是脚本载体专属）。
-- playbook 段 [B']：Java 载体缺驱动时「先 jar_load / 指向已有 jar，再 db_exec 带 jar_path，依赖包一起给」，并说明 `servlet_list` 的用途（过滤器链、暴露的管理端点、内存马是否真的登记上）。
+- `webshell_plugin` repair `servlet_list`/`jar_load`/`screenshot` and `jar_path` parameter；Java carrierrejecttext案andcapabilityboundarysync（only剩compressisscriptthiscarrier专belong）。
+- playbook segment [B']：Java carrierlackdriverwhen「first jar_load / point toalreadyhave jar，again db_exec carry jar_path，dependencypackageonestartto」，andinstruction `servlet_list` ofuse途（passedfilterdevicechain、暴露ofmanageendpoint、insideexisthorseiselsetrueofregisterabove）。
 
-#### 更正 0.5.60 的一处说法：Undertow 并不支持运行期注册 Filter
+#### morecorrect 0.5.60 ofoneplace说way：Undertow andnotsupportrunperiodregister Filter
 
-0.5.60 写的是「`servletcontext` 路径给 Undertow / WebLogic / GlassFish 用」。实测（Undertow 2.3.18 + jakarta，最小载体跑在 18083）：
+0.5.60 writeofis「`servletcontext` pathto Undertow / WebLogic / GlassFish use」。realtest（Undertow 2.3.18 + jakarta，mostsmallcarrierrunin 18083）：
 
-- `ServletContextImpl.addFilter` 先 `ensureNotInitialized()`，已初始化的上下文直接抛 `UT010041: The servlet context has already been initialized, you can only call this method from a ServletContainerInitializer or a ServletContextListener`；
-- 即使绕过它，`ServletPathMatches` 的匹配数据在首次请求后就缓存（`initData()` 只是 `getData()`，没有重建入口），Filter 链在部署期就定死了。
+- `ServletContextImpl.addFilter` first `ensureNotInitialized()`，alreadyinitialtransformofabovebelowtextdirect抛 `UT010041: The servlet context has already been initialized, you can only call this method from a ServletContainerInitializer or a ServletContextListener`；
+- i.e.usebypassit，`ServletPathMatches` ofmatchdatainfirstsecondaryrequestafterthenbufferexist（`initData()` onlyis `getData()`，noheavybuildenterport），Filter chainindeployperiodthenset死了。
 
-所以这条路径只在「上下文还没初始化」时才可能生效，对运行中的目标基本无效。相应调整：
+sothisitempathonlyin「abovebelowtextstillnotinitialtransform」whenjustcancantake effect，forrunningoftargetbasethisinvalid。each othershouldtunewhole：
 
-- `memshell_probe` 对非 Tomcat/Jetty 容器补 `note`，直接说明该容器拒绝运行期注册、这条路径大概率失败，探到的 context 仍可用于信息收集；
-- 注入/卸载失败信息剥到根因（`rootCause`），不再只显示 `InvocationTargetException` —— 上面那句 UT010041 才是可操作的信息。
+- `memshell_probe` fornon Tomcat/Jetty allowdevicerepair `note`，directinstructionthisallowdevicerejectrunperiodregister、thisitempathbig概率failed，探toof context stillcanuseatinformationcollect；
+- injection/卸载failedinformation剥torootbecause（`rootCause`），notagainonlyshow `InvocationTargetException` —— abovefacethatsentence UT010041 justiscanoperationofinformation。
 
-### 验证（192.168.17.150）
+### verify（192.168.17.150）
 
-- Servlet 枚举：Tomcat 10.1.61（`api=jakarta`，2 servlet/1 filter，映射正确）、Jetty 11.0.24（jakarta）、Jetty 9.4.58（`api=javax`）三处均正确。
-- Servlet 枚举另在 Undertow 2.3.18（本机最小载体，jakarta）验证：`servlets=[default, t]` 映射正确，`attributes` 能读到 `jakarta.servlet.context.tempdir`。
-- 内存马在 Undertow 上如实失败（UT010041），不再伪装成「路径都试过了」。
-- Jar + 驱动直连：把 12.9MB 的 sqlite-jdbc 与 68KB 的 slf4j 经平台 API 上传到 Jetty 11 目标（b64 后 17.2MB 报文通过）→ `jar_load` 回报 124 个 class、驱动 `org.sqlite.JDBC` → `db_exec` 带两个 jar 路径建表/插入（affected=1）/查询（`{"id":"1","name":"forang"}`），驱动标识 `org.sqlite.JDBC@/tmp/forang-sqlite.jar,/tmp/forang-slf4j.jar`。
-- 截屏：Tomcat/Jetty 均回 headless 说明（符合预期）。
-- 回归：exec/proc/net/db_probe、内存马注入→触发 `uid=0`→list→卸载→恢复 404 全通；`go test ./webshell/ ./agent/` 全绿。
+- Servlet enumeration：Tomcat 10.1.61（`api=jakarta`，2 servlet/1 filter，映射correctconfirm）、Jetty 11.0.24（jakarta）、Jetty 9.4.58（`api=javax`）threeplaceequalcorrectconfirm。
+- Servlet enumerationotherin Undertow 2.3.18（thismachinemostsmallcarrier，jakarta）verify：`servlets=[default, t]` 映射correctconfirm，`attributes` canreadto `jakarta.servlet.context.tempdir`。
+- insideexisthorsein Undertow abovesuch asrealfailed（UT010041），notagainfakeinstallbecome「pathall试passed了」。
+- Jar + driverstraightconnect：to 12.9MB of sqlite-jdbc and 68KB of slf4j throughplatform API uploadto Jetty 11 target（b64 after 17.2MB reporttextpasspassed）→ `jar_load` backreport 124 count class、driver `org.sqlite.JDBC` → `db_exec` carrytwocount jar pathbuildtable/插enter（affected=1）/checkinquire（`{"id":"1","name":"forang"}`），driveridentify `org.sqlite.JDBC@/tmp/forang-sqlite.jar,/tmp/forang-slf4j.jar`。
+- 截屏：Tomcat/Jetty equalback headless instruction（符mergepredictperiod）。
+- backreturn：exec/proc/net/db_probe、insideexisthorseinjection→trigger `uid=0`→list→卸载→restore 404 fullpass；`go test ./webshell/ ./agent/` full绿。
 
 ## [0.5.60] - 2026-11-12
 
 ### Webshell
 
-- **内存马跨容器**：此前只能挂 Tomcat（硬依赖 `StandardContext` 与 `org.apache.tomcat.util.descriptor.web.*`）。现按容器挑路径、失败顺次降级，返回里带 `via=` 说明实际走的是哪条：
-  - `tomcat-context`：`FilterDef` + `FilterMap` + `filterConfigs` 三处登记（原路径，行为未变）；
-  - `jetty-handler`：`ServletHandler` 的 `_filters` 列表 + `FilterMapping`；已启动的 Jetty 会拒绝 `addFilter*`，此时直接改列表并手动 `start()` 让容器把 `init(FilterConfig)` 跑完。类名按 `org.eclipse.jetty.servlet.*` → `ee10/ee9/ee8` 顺序探测，覆盖 Jetty 9.4–12；
-  - `servletcontext`：Servlet 3.0 的 `addFilter` + `addMappingForUrlPatterns`，Undertow / WebLogic / GlassFish 这类容器只认这条路。
-- **容器探测（`memshell_probe`）**：输出容器种类、Servlet API（javax/jakarta）、可尝试的注入路径与当前 filter 数；`memshell_list` 也带 `container`/`via`，便于判断「注入成功但没生效」是路径问题还是实例化问题。
-- **卸载语义修正**：容器没有运行时卸载接口时（Servlet 3.0 只增不删），如实回「需重启容器或改用专有路径」，不再假装成功；同名 filter 本来就不存在时回「未找到（可能已卸载）」，不再报失败。
-- `memshell_probe` 纳入 Java 载体白名单（此前只有 UI/脚本载体能调）。
+- **insideexisthorsecrossallowdevice**：thisfrontonlycanhang Tomcat（harddependency `StandardContext` and `org.apache.tomcat.util.descriptor.web.*`）。appearbyallowdevice挑path、failedsmoothsecondarylowerlevel，returnherecarry `via=` instructionpracticalgoofiswhichitem：
+  - `tomcat-context`：`FilterDef` + `FilterMap` + `filterConfigs` threeplaceregister（originalpath，rowisnotchange）；
+  - `jetty-handler`：`ServletHandler` of `_filters` columntable + `FilterMapping`；alreadystartof Jetty sessionreject `addFilter*`，thiswhendirectchangecolumntableandmanual `start()` letallowdeviceto `init(FilterConfig)` runcomplete。classnameby `org.eclipse.jetty.servlet.*` → `ee10/ee9/ee8` smoothsequenceprobe，coverage Jetty 9.4–12；
+  - `servletcontext`：Servlet 3.0 of `addFilter` + `addMappingForUrlPatterns`，Undertow / WebLogic / GlassFish thisclassallowdeviceonlyrecognizethisitemroute。
+- **allowdeviceprobe（`memshell_probe`）**：outputallowdevicetypeclass、Servlet API（javax/jakarta）、canattemptofinjectionpathandcurrent filter count；`memshell_list` alsocarry `container`/`via`，便atjudgment「injectionsuccessbutnottake effect」ispathissuestillisrealexampletransformissue。
+- **卸载semantic修correct**：allowdevicenorunwhen卸载interfacewhen（Servlet 3.0 onlyincreasenotdelete），such asrealback「needheavystartallowdeviceorchangeuse专havepath」，notagainfalseinstallsuccess；samename filter thiscomethennot existinwhenback「not found（cancanalready卸载）」，notagainreportfailed。
+- `memshell_probe` 纳enter Java carrierwhitenamesingle（thisfrontonlyhave UI/scriptthiscarriercantune）。
 
 ### Agent
 
-- 新增代码尾块 **WebShell 后渗透 playbook**（段 [B']，`webshellPlaybookBlock`）：worker 的提示词正文来自 `agent_prompts`（首次播种后由用户编辑），改代码里的默认正文到不了已部署实例；这段放在代码里随二进制追加，升级即生效。内容：非必要不驻留、`webshell_gen` → `webshell_exec` → `webshell_plugin` 的链路、Java 载体插件可用性与缺驱动时的处理、提权面只读、内存马必须带门禁且验证后卸载。
-- `pentest` 与 `web` 预设同步补「拿到 shell 之后」的方法论段落（`webshell_privesc` 只读、内存马带门禁与卸载纪律）。
-- `webshell_plugin` 工具描述补内存马的容器支持范围。
+- newcodetailchunk **WebShell afterpenetration playbook**（segment [B']，`webshellPlaybookBlock`）：worker ofpromptwordbodyfrom `agent_prompts`（firstsecondarybroadcasttypeafterbyuseredit），changecodehereofdefaultbodytocannotalreadydeployrealexample；thissegmentputincodehererandomtwoentermakeappend，upgradeleveli.e.take effect。content：nonmustneednot驻keep、`webshell_gen` → `webshell_exec` → `webshell_plugin` ofchainroute、Java carrierplugincanuseabilityandlackdriverwhenofprocess、privilege escalationfaceonlyread、insideexisthorsemustcarrydoorprohibitandverifyafter卸载。
+- `pentest` and `web` predictsetsyncrepair「getto shell ofafter」ofwayway论segmentfall（`webshell_privesc` onlyread、insideexisthorsecarrydoorprohibitand卸载纪law）。
+- `webshell_plugin` tooldescriptionrepairinsideexisthorseofallowdevicesupportscope。
 
-#### 修复的问题（Jetty 真机上才暴露的五处）
+#### fixedofissue（Jetty truemachineabovejust暴露offiveplace）
 
-- **Jetty 把容器类对 webapp 隐藏**：`Class.forName("org.eclipse.jetty.servlet.FilterHolder")` 在 JSP 里必然 `ClassNotFoundException`（`WebAppClassLoader` 屏蔽了 `org.eclipse.jetty.*`）。改用「宿主对象自己的类加载器」加载（`hostClass`）。
-- **新建的 FilterHolder 不 `start()` 不生效**：holder 处于未初始化状态时 Jetty 会在建链时跳过，表现为「注入返回成功、`memshell_list` 也列出了，但请求根本不经过它」。注入后补 `start()`。
-- **Jetty 9.4 与 10/11 的内部存储形态不同**：9.4 是 `FilterHolder[]` / `FilterMapping[]` 数组，10/11 是 `List`。按 `List` 强转在 9.4 上会「列表看不到、卸载找不到」，现按两种形态读写（`jettyList` / `storeJettyList`），并补 `invalidateChainsCache()` 让 9.4 丢掉旧链缓存。
-- **反射调用 `chain.doFilter` 必须先 `setAccessible(true)`**：Jetty 的 `ServletHandler$ChainEnd` 是包私有类，方法虽为 public，但从载荷的类加载器看不可访问，会 `IllegalAccessException`——而 Proxy 又会把它裹成 `UndeclaredThrowableException`，最终每个「不带门禁」的请求都 500，页面上看不到任何有用信息。
-- **异常透传**：链式调用抛出的异常原来被「反射 + Proxy」两层包装，业务 500 的真实原因丢失。现解开 `InvocationTargetException`，受检异常包成 `RuntimeException` 抛出。
-- **Servlet 3.0 `addFilter` 在已启动的 Jetty 上不可用**（`Context.checkDynamic` 直接抛 `IllegalStateException`），所以 Jetty 只能走 `jetty-handler`；该路径保留为其它容器（Undertow/WebLogic）与未启动上下文的兜底。
+- **Jetty toallowdeviceclassfor webapp hide**：`Class.forName("org.eclipse.jetty.servlet.FilterHolder")` in JSP hereinevitable `ClassNotFoundException`（`WebAppClassLoader` 屏蔽了 `org.eclipse.jetty.*`）。changeuse「lodgemainforimageselfselfofclassloaddevice」load（`hostClass`）。
+- **createof FilterHolder not `start()` nottake effect**：holder placeatnotinitialtransformstatuswhen Jetty sessioninbuildchainwhenskippassed，tableappearis「injectionreturnsuccess、`memshell_list` alsocolumnoutput了，butrequestrootthisnotthroughpassedit」。injectionafterrepair `start()`。
+- **Jetty 9.4 and 10/11 ofinsidedepartmentexist储shapestatenotsame**：9.4 is `FilterHolder[]` / `FilterMapping[]` countgroup，10/11 is `List`。by `List` strongconvertin 9.4 abovesession「columntablelooknotto、卸载findnotto」，appearbytwotypeshapestatereadwrite（`jettyList` / `storeJettyList`），andrepair `invalidateChainsCache()` let 9.4 losedropoldchainbufferexist。
+- **reflectioncall `chain.doFilter` mustfirst `setAccessible(true)`**：Jetty of `ServletHandler$ChainEnd` ispackage私haveclass，waywayalthoughis public，butfrompayloadofclassloaddevicelooknotcanaccess，session `IllegalAccessException`——and Proxy 又sessiontoit裹become `UndeclaredThrowableException`，finaleach「notcarrydoorprohibit」ofrequestall 500，pageabovelooknottoanyhaveuseinformation。
+- **exception透pass**：chaintypecall抛outputofexceptionoriginalcomeby「reflection + Proxy」twolayerpackageinstall，business 500 ofrealreasonloselose。appearsolveopen `InvocationTargetException`，receiveinspectexceptionpackagebecome `RuntimeException` 抛output。
+- **Servlet 3.0 `addFilter` inalreadystartof Jetty abovenotcanuse**（`Context.checkDynamic` direct抛 `IllegalStateException`），so Jetty onlycango `jetty-handler`；thispathkeepisthatitallowdevice（Undertow/WebLogic）andnotstartabovebelowtextoffallback。
 
 ## [0.5.59] - 2026-11-12
 
-> 0.5.0–0.5.58 的中间迭代未逐条记录，本节汇总本机 webshell 模块成型后的完整能力面。
-> 该模块是对哥斯拉（Godzilla）二开版能力的**对标重写**，未复制其源码：那套是 GPL/授权不明的
-> Java Swing 单体，直接搬代码会污染本项目的 AGPL-3.0 分发。
+> 0.5.0–0.5.58 ofintime迭generationnotone by oneitemrecord，this节summarythismachine webshell modulebecome型afterofcompletecapabilityface。
+> thismoduleisfor哥斯pull（Godzilla）twoopenversioncapabilityof**formarkheavywrite**，notcopythatsource code：thatsetis GPL/authorizationnotbrightof
+> Java Swing singlebody，direct搬codesession污染thisitemeyeof AGPL-3.0 dividesend。
 
 ### Webshell
 
-#### 新增的功能
+#### newoffeature
 
-- **Java 动态载荷（jsp/jspx 载体）**：载荷源码随二进制内嵌，首次调用时在目标端用 `javac --release 8` 现编成字节码（主版本 52），经 wire 协议下发后由载体 `defineClass` + 反射调用，目标端不落任何文件。编译产物按「源码摘要 + javac 主版本」缓存。目标端只需 JRE 8+，不依赖脚本引擎，对禁用 `Runtime.exec` 之外一切脚本执行的环境仍可用。
-- **内存马（Tomcat Filter，javax/jakarta 双兼容）**：不用 Nashorn（JDK 15 已移除），改用 `java.lang.reflect.Proxy` 为容器自身的 Filter 接口生成实现，反射定位 `StandardContext` 后登记 filterDef/filterMap/filterConfig 三处；门禁走自定义请求头，未带门禁的流量原样放行。支持注入、列举、卸载，卸载后路由恢复原状。
-- **提权面分析**：只读采集 + 结构化判定，Linux 12 项 / Windows 8 项（SUID、sudo 配置、docker 组与 docker.sock、可写服务路径、计划任务、内核版本、Windows 令牌权限与 AlwaysInstallElevated 等），输出 risk 分级线索与原始证据。**不内置任何 exp**：第三方 exp 授权状态不明会污染分发授权，且落地即被查杀；平台负责判断可走哪条路，利用由 Agent 决定。
-- **Java 载荷插件：进程 / 网络 / 数据库**：脚本载体那三个插件靠目标端解释器跑源码，Java 载体只有字节码，因此在载荷里用 JDK 自带 API 等价重写——进程读 `/proc`（Windows 走 `tasklist`，不依赖目标装没装 `ps`）、连接读 `/proc/net/tcp`（不依赖 `netstat`）、内网扫描用非阻塞 `SocketChannel` + `Selector`（不额外起线程，也避免内部类多产 class）、数据库走 JDBC 直连并回结构化结果。回显结构与脚本插件严格同构，前端面板一套通用。
-- **响应体伪装链**：目标端回包可包成 PNG（tEXt 元数据块）、PDF（`/Thumb` FlateDecode 流）、GIF（LZW 光栅）；客户端未显式配置时按文件签名自动识别。密文不再塞 IDAT 像素尾——那会被 Go 图像解码器以 `too much pixel data` 拒绝。
-- **Agent 工具补齐**：新增 `webshell_privesc`（提权面分析）与 `webshell_plugin`（数据库/内网扫描/进程/内存马插件通道），此前这两类能力只有 UI 与 HTTP API 入口，Agent 无法自主调用。审计模式下两者与 `webshell_exec` 一并禁用。
+- **Java dynamicpayload（jsp/jspx carrier）**：payloadsource coderandomtwoentermakeinsideembed，firstsecondarycallwhenintargetenduse `javac --release 8` appeareditbecomebytecode（mainversion 52），through wire protocolbelowsendafterbycarrier `defineClass` + reflectioncall，targetendnotfallanyfile。compileartifactby「source codesummary + javac mainversion」bufferexist。targetendonlyneed JRE 8+，notdependencyscriptthisengine，forprohibituse `Runtime.exec` ofoutsideonecutscriptthisexecutionofenvironmentstillcanuse。
+- **insideexisthorse（Tomcat Filter，javax/jakarta doublecompatible）**：no need Nashorn（JDK 15 alreadyremove），changeuse `java.lang.reflect.Proxy` isallowdeviceitselfof Filter interfacegenerateimplement，reflectionsetbit `StandardContext` afterregister filterDef/filterMap/filterConfig threeplace；doorprohibitgocustomrequesthead，notcarrydoorprohibitoftrafficas isputrow。supportinjection、column举、卸载，卸载afterroutebyrestoreoriginal状。
+- **privilege escalationfaceanalysis**：onlyread采collect + structuretransformdetermine，Linux 12 item / Windows 8 item（SUID、sudo configuration、docker groupand docker.sock、canwriteservicepath、plantask、insidecoreversion、Windows tokenpermissionand AlwaysInstallElevated etc），output risk dividelevelthreadsearchandoriginalevidence。**notbuilt-inany exp**：ththreeway exp authorizationstatusnotbrightsession污染dividesendauthorization，andfallgroundi.e.bycheck杀；platform负责judgmentcangowhichitemroute，exploitby Agent decideset。
+- **Java payloadplugin：process / network / database**：scriptthiscarrierthatthreecountpluginrelytargetendexplaindevicerunsource code，Java carrieronlyhavebytecode，thereforeinpayloadhereuse JDK selfcarry API etcpriceheavywrite——processread `/proc`（Windows go `tasklist`，notdependencytargetinstallnotinstall `ps`）、connectionread `/proc/net/tcp`（notdependency `netstat`）、intranetscanusenon阻塞 `SocketChannel` + `Selector`（notforeheadoutsidestartthread，alsoavoidinsidedepartmentclassmultipleproduce class）、databasego JDBC straightconnectandbackstructuretransformresult。backshowstructureandscriptthispluginstrictsameconstruct，frontendfaceboardonesetpassuse。
+- **responsebodyfakeinstallchain**：targetendbackpackagecanpackagebecome PNG（tEXt 元datachunk）、PDF（`/Thumb` FlateDecode flow）、GIF（LZW 光栅）；customerendnotexplicitconfigurationwhenbyfilesignatureautomaticidentify。secrettextnotagain塞 IDAT 像素tail——thatsessionby Go image像solvecodedeviceby `too much pixel data` reject。
+- **Agent toolrepaircomplete**：new `webshell_privesc`（privilege escalationfaceanalysis）and `webshell_plugin`（database/intranetscan/process/insideexisthorsepluginpassway），thisfrontthistwoclasscapabilityonlyhave UI and HTTP API enterport，Agent unable toselfmaincall。auditmodebelowtwooneand `webshell_exec` oneandprohibituse。
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复 Java 载荷一旦含内部类就整条链路失效**：`javac` 会为匿名/内部类额外产出 `Payload$1.class`，而载体只 `defineClass` 主类，目标端表现为「连上了但每个操作都报 `NoClassDefFoundError`」。现改为不用内部类，并在编译期用 `extraJavaClasses()` 直接拦截——宁可编译失败，也不要静默产生一个跑不起来的载荷。
-- **修复载体写死 `javax.servlet.ServletInputStream` 导致 Tomcat 10 编译失败**：请求体改声明为 `java.io.InputStream`，两个命名空间都能编译。
-- **修复内存马卸载残留**：Tomcat 10 的 `filterMaps` 字段结构与 8/9 不同，按字段名改写会漏。现改走 `StandardContext` 公开方法 + 数组重建。
-- **修复手写 GIF LZW 在码宽 9→10 边界解码错位**：改用 `compress/lzw` 的 LSB 变体。
-- **修复脚本载体与 Java 载体的文件操作回显格式漂移**：`list` 必须是 JSON 数组（name/size/is_dir/mtime）、`read` 必须是 base64、其余为 `OK`，前端按这套约定解析，漂移即「目录解析失败」。
-- **修复控制台会话顶栏重复渲染两个「命令执行」按钮**。
+- **fixed Java payloadone旦containinsidedepartmentclassthenwholeitemchainrouteinvalid**：`javac` sessionis匿name/insidedepartmentclassforeheadoutsideproduceoutput `Payload$1.class`，andcarrieronly `defineClass` mainclass，targetendtableappearis「connectabove了buteachoperationallreport `NoClassDefFoundError`」。appearchangeisno needinsidedepartmentclass，andincompileperioduse `extraJavaClasses()` directintercept——宁cancompilefailed，alsonotneedsilentgenerateonecountrunnotseemofpayload。
+- **fixedcarrierwrite死 `javax.servlet.ServletInputStream` guidecause Tomcat 10 compilefailed**：requestbodychangedeclarationis `java.io.InputStream`，twocountlifenameemptytimeallcancompile。
+- **fixedinsideexisthorse卸载残keep**：Tomcat 10 of `filterMaps` fieldstructureand 8/9 notsame，byfieldnamechangewritesession漏。appearchangego `StandardContext` publicopenwayway + countgroupheavybuild。
+- **fixedhandwrite GIF LZW incodewide 9→10 boundarysolvecodewrongbit**：changeuse `compress/lzw` of LSB changebody。
+- **fixedscriptthiscarrierand Java carrieroffileoperationbackshowformat漂move**：`list` mustis JSON countgroup（name/size/is_dir/mtime）、`read` mustis base64、thatremainingis `OK`，frontendbythissetagreementparse，漂movei.e.「directoryparsefailed」。
+- **fixedcontrolplatformsessiontopbarrepeatrendertwocount「commandexecution」button**。
 
-#### 已知限制
+#### alreadyknowlimit
 
-- 内存马目前只覆盖 Tomcat（WebLogic/Jetty/WebSphere 的容器 API 各成一套，需分别实现）。
-- Java 载体的数据库插件依赖目标 classpath 上已有 JDBC 驱动（脚本载体能把驱动打进 payload，字节码做不到）；缺驱动时明确报错并提示改用 `jar_load` 或命令行客户端。
-- 压缩、Servlet 枚举、Jar 加载、远程屏幕截图仍是脚本载体专属。
+- insideexisthorseeyefrontonlycoverage Tomcat（WebLogic/Jetty/WebSphere ofallowdevice API eachbecomeoneset，needdividedo notimplement）。
+- Java carrierofdatabaseplugindependencytarget classpath abovealreadyhave JDBC driver（scriptthiscarriercantodriverhitenter payload，bytecodedonotto）；lackdriverwhenclarifyerrorandpromptchangeuse `jar_load` orcommandrowcustomerend。
+- compress、Servlet enumeration、Jar load、远journey屏幕screenshotstillisscriptthiscarrier专belong。
 
 ## [0.3.15] - 2026-10-07
 
-### 拦截
+### intercept
 
-#### 新增的功能
+#### newoffeature
 
-- **新增内置拦截规则「删除类接口路径」**：此前内置的 HTTP 破坏性规则只认 DELETE **方法**，而多数应用的删除接口用 GET/POST 就能触发，`curl 'http://t/api/user/delete?id=1'` 这类调用会真实删掉目标数据。现补一条 `deny` 规则覆盖 `/delete /del /remove /unlink /erase /destroy`（动词后必须跟分隔符，`/delivery`、`/details`、`/delta` 不会误拦）。已有实例升级后也会拿到，可在「系统 → 命令拦截」里停用或删除。
-- **模型兜底审批的 token 消耗可单独查看**：审批调用此前没有独立的计量归属，花了多少只能靠猜。现在它单独计量，「系统 → 命令拦截」的「模型兜底审批」开关下方新增用量卡片——调用次数、输入、输出、缓存读写五项累计统计，加一张近 30 天每日消耗的迷你柱图。
+- **newbuilt-in拦截rulethen「delete类interfacepath」**：此frontbuilt-inof HTTP break性rulethenonly认 DELETE **方way**，and多countshoulduseofdeleteinterfaceuse GET/POST 就能trigger，`curl 'http://t/api/user/delete?id=1'` thisclasscallsessionrealdeletedroptargetdata。appearrepaironeitem `deny` rulethencoverage `/delete /del /remove /unlink /erase /destroy`（movewordaftermustfollowdivide隔符，`/delivery`、`/details`、`/delta` will notmistake拦）。alreadyhaverealexampleupgradelevelafteralsosessiongetto，canin「system → commandintercept」herestopuseordelete。
+- **modelfallbackapprovalof token 消耗cansinglealoneview**：approvalcallthisfrontnostandaloneofcountvolumereturnbelong，花了multiple少onlycanrely猜。appearinitsinglealonecountvolume，「system → commandintercept」of「modelfallbackapproval」openclosebelowwaynewusevolumecard——callsecondarycount、input、output、bufferexistreadwritefiveitem累countsystemcount，addone张near 30 dayeach日消耗of迷you柱image。
 
-### 漏洞推送
+### vulnerabilitypush
 
-#### 新增的功能
+#### newoffeature
 
-- **漏洞发现支持推送到 IM**：新增「系统 → 通知推送」页，可把扫描发现推送到**钉钉、飞书、企业微信、通用 Webhook、Telegram、邮件**六种渠道。同一类型可配任意多个实例，每个实例独立设启停、限流与过滤规则。
-- **推送时机分实时与汇总两种模式**：实时模式命中即逐条发送；汇总模式按全局周期（默认 30 分钟）合并成一条消息，开头给出新增数量与级别分布。想做「高危实时、其余汇总」就建两个渠道分别配置。
-- **过滤规则支持四个维度**：最低严重级别、限定任务 / 资产范围、漏洞类型关键词包含与排除（排除优先）、是否接收处置状态变更（默认关）。消息带「查看详情」按钮，目标地址由全局「回链地址」配置，留空则不带按钮。
-- **投递历史与手动重发**：列出每条投递的状态、尝试次数、失败原因与所属渠道，可按渠道与状态筛选；失败项可一键重发（重发会清零重试计数）。
-- **渠道凭据掩码回显**：Webhook 地址、加签密钥、Bot Token、SMTP 密码等只回显带尾号提示的掩码值；提交时原样回传表示「不修改」，清空输入框则删除该字段。
+- **vulnerabilitydiscoverysupportpushto IM**：new「system → passknowpush」page，cantoscandiscoverypushto**DingTalk、Feishu、enterprise微信、passuse Webhook、Telegram、邮item**sixtypechannel。sameonetypecanallocatearbitrarymultiplerealexample，eachrealexamplestandalonesetstartstop、limitflowandpassedfilterrulethen。
+- **pushwhenmachinedividereal-timeandsummarytwotypemode**：real-timemodehiti.e.one by oneitemsend；summarymodebyfullscopecycle（default 30 minute）mergeandbecomeoneitemmessage，openheadtooutputnewcountvolumeandleveldo notdistribute。想do「highdangerreal-time、thatremainingsummary」thenbuildtwocountchanneldividedo notconfiguration。
+- **passedfilterrulethensupportfourcount维degree**：mostlowstrictheavyleveldo not、specifytask / assetscope、vulnerabilitytypeclosekeywordpackagecontainandexclude（excludeexcellentfirst）、iselsereceiveplacesetstatuschange（defaultclose）。messagecarry「viewdetails」button，targetaddressbyfullscope「backchainaddress」configuration，keepemptythennotcarrybutton。
+- **deliveryhistoryandmanualheavysend**：columnoutputeachdeliveryofstatus、attemptsecondarycount、failedreasonandplacebelongchannel，canbychannelandstatusfilter；faileditemcanonekeyheavysend（heavysendsessionclearzeroretrycountcount）。
+- **channelcredentialcovercodebackshow**：Webhook address、add签key、Bot Token、SMTP passwordetconlybackshowcarrytailnumberpromptofcovercodevalue；submitwhenas isbackpasstableshow「notmodify」，clearinputframethendeletethisfield。
 
-#### 修复的问题
+#### fixedofissue
 
-> 本节是功能初版完成后一轮安全审计的结论，每条都先复现、再修、再补回归测试。
+> this节isfeaturebeginningversioncompleteafteroneroundsafefullauditofconclusion，eachallfirstrepeatappear、again修、againrepairbackreturntest。
 
-- **修复掩码可被「改目标地址、保留凭据」绕过（严重）**：配置合并对「未提及的键」一律保留库中原值，于是只改地址、对凭据避而不谈，就能让服务端把库里的真凭据发到任意地址，且完全静默。现规定目标地址一旦变化，每个凭据字段都必须显式表态——给新值，或显式留空表示不再需要。
-- **修复 markdown 系渠道对不可信内容零转义**：漏洞标题与摘要来自模型输出、资产 URL 来自扫描结果，构造的标题会在钉钉 / 企业微信 / 飞书里渲染成可点击外链，图片语法则会在渲染时被客户端拉取并泄露阅读者 IP。现统一做单行化 + markdown 元字符转义，且转义发生在各渠道的渲染出口而非共用的标题函数。
-- **修复投递地址的 SSRF 面**：此前环回、内网与云元数据地址一律可投递，而失败响应体前 200 字节会进 `last_error` 并被投递历史回显，构成一条半盲读原语。现改在**拨号阶段**设防，覆盖 DNS 重绑定，并拒绝跨主机重定向；环回与链路本地地址需显式设置 `ARTEX_NOTIFY_ALLOW_LOCAL=1`，RFC1918 私网仍放行（内网自建 SMTP 中继很常见）。
-- **修复推送凭据经错误信息外泄**：钉钉的 `access_token`、企业微信的 `key`、Telegram 的 bot token 都在 URL 里，而投递失败时完整 URL 会流入 `last_error`、投递历史、服务端日志与前端提示四处。现统一脱敏，只保留 `scheme://host` 与底层原因。
-- **修复汇总消息被截断后整批标记已送达导致的静默丢失**：被截掉的漏洞既不在消息里、也不在失败列表里，投递历史却显示成功。现改为按**整条**打包，只标记装进本条的那些，其余回队列等下一条续发且不消耗重试次数，消息头部也写明还有多少条将在下一条继续。
-- **修复最低级别门槛打错字会让过滤器静默失效**：`min_severity` 写成 `hgih` 这类笔误时未知级别序数为 0，判定退化成恒真，用户以为只收高危、实际全部漏洞都被灌进群里。现于写入路径校验取值并列出可选值。
-- **修复 `rate_per_min = 0`（不限流）不可达**：写库这一层把显式 0 悄悄改成了默认值，操作者以为放开了限流、实际仍被卡着。默认值改到接口层在字段缺省时填。
-- **修复汇总渠道完全绕过令牌桶**：`rate_per_min` 对 digest 模式此前没有任何作用。现在领取条数同时受本轮额度与内存上界两个约束。
-- **修复失败处置按整批最大尝试次数判断，让老投递连坐新投递**：一个已重试两次的老投递会把同批里全新的投递一起拖进 failed，新漏洞一次重试都没用上就永久丢失。现改为逐条决定。
-- **修复汇总批次中快照无法解析的投递被静默标记成功**：这类条目会被渲染阶段跳过，却随整批一起算作成功。现在显式判失败并给出原因。
-- **修复单渠道每轮投递条数可能超出租约时长**：多实例部署下，租约过期的行会被重新领走、重复发送并双份递增尝试次数。现按「租约 / 单次超时」倒推每轮上限，并有断言把这几个常量的关系钉死。
-- **修复 Telegram 截断可能切断 HTML 实体**：截断只避开了半截标签，没避开 `&amp` 这类实体残片，而解析器可能因此拒收**整条**消息。现在两者都回避。
-- **修复邮件渠道把临时性 SMTP 失败判成永久失败**：灰名单 `450` 这类 4xx 是临时拒绝、本该稍后重试，此前一律判死，启用灰名单的服务器会让每条推送都在首次尝试后失败。现按应答码首位区分，4xx 可重试、5xx 永久失败。
-- **修复提交嵌套结构时会真的把掩码字面量写进库**：像 `webhook.headers` 这种对象字段只能整体掩码或整体提交，把掩码哨兵塞进对象内部会被当真实值存下来、导致鉴权静默失效。现在这种提交被显式拒绝。
+- **fixedcovercodecanby「changetargetaddress、keepcredential」bypass（strictheavy）**：configurationmergeandfor「notmentionandofkey」onelawkeeplibraryinoriginalvalue，atisonlychangeaddress、forcredentialavoidandnot谈，thencanletserviceendtolibraryhereoftruecredentialsendtoarbitraryaddress，andcompletefullsilent。appearrulesettargetaddressone旦change，eachcredentialfieldallmustexplicittablestate——tonewvalue，orexplicitkeepemptytableshownotagainneedneed。
+- **fixed markdown 系channelfornotcan信contentzeroconvertmeaning**：vulnerabilitytitleandsummaryfrommodeloutput、asset URL fromscan results，constructbuildoftitlesessioninDingTalk / enterprise微信 / Feishuhererenderbecomecanclickoutsidechain，imagelanguagewaythensessioninrenderwhenbycustomerendpullgetandleak阅readone IP。appearsystemonedosinglerowtransform + markdown 元characterconvertmeaning，andconvertmeaninghappenineachchannelofrenderoutputportandnontotaluseoftitlefunctioncount。
+- **fixeddeliveryaddressof SSRF face**：thisfront环back、intranetand云元dataaddressonelawcandelivery，andfailedresponsebodyfront 200 bytesessionenter `last_error` andbydeliveryhistorybackshow，constructbecomeoneitem半盲readoriginallanguage。appearchangein**拨numberranksegment**set防，coverage DNS heavybind，andrejectcrosshostheavytargeted；环backandchainroutethisgroundaddressneedexplicitsettings `ARTEX_NOTIFY_ALLOW_LOCAL=1`，RFC1918 私netstillputrow（intranetselfbuild SMTP in继很usuallysee）。
+- **fixedpushcredential经errorinformation外泄**：钉钉of `access_token`、企业微信of `key`、Telegram of bot token allin URL here，anddeliveryfailedwhencomplete URL session流入 `last_error`、delivery历史、serviceendlogandfrontend提示four处。现统one脱敏，onlykeep `scheme://host` and底layerreason。
+- **fixedsummarymessagebytruncateafterwholebatchmarkalreadysendreachguidecauseofsilentloselose**：by截dropofvulnerabilitysincenotinmessagehere、alsonotinfailedcolumntablehere，deliveryhistoryyetshowsuccess。appearchangeisby**wholeitem**hitpackage，onlymarkinstallenterthisitemofthatsome，thatremainingbackqueuecolumnetcbelowoneitemcontinuesendandnot消耗retrysecondarycount，messageheaddepartmentalsowritebrightstillhavemultiple少itemwillinbelowoneitemcontinue。
+- **fixedmostlowleveldo notthresholdhitwrongcharactersessionletpassedfilterdevicesilentinvalid**：`min_severity` writebecome `hgih` thisclass笔mistakewhenunknownleveldo notsequencecountis 0，determineexittransformbecome恒true，userbyisonlyreceivehighdanger、practicalallvulnerabilityallby灌enter群here。appearatwriteenterpathcheckgetvalueandcolumnoutputoptionalvalue。
+- **fixed `rate_per_min = 0`（notlimitflow）notcanreach**：writelibrarythisonelayertoexplicit 0 悄悄changebecome了defaultvalue，operationonebyisputopen了limitflow、practicalstillby卡着。defaultvaluechangetointerfacelayerinfielddefaultwhenfill。
+- **fixedsummarychannelcompletefullbypasstoken桶**：`rate_per_min` for digest modethisfrontnoanydouse。appearinleadgetitemcountsamewhenreceivethisroundforeheaddegreeandinsideexistaboveboundarytwocountconstraint。
+- **fixedfailedplacesetbywholebatchmostbigattemptsecondarycountjudgment，let老deliveryconnect坐newdelivery**：onecountalreadyretrytwosecondaryof老deliverysessiontosamebatchherefullnewofdeliveryonestart拖enter failed，newvulnerabilityonesecondaryretryallnotuseabovethenpermanentloselose。appearchangeisone by oneitemdecideset。
+- **fixedsummarybatchinsnapshotunable toparseofdeliverybysilentmarksuccess**：thisclassentrysessionbyrenderranksegmentskippassed，yetrandomwholebatchonestartcalculatedosuccess。appearinexplicitjudgefailedandtooutputreason。
+- **fixedsinglechanneleachrounddeliveryitemcountcancanexceedoutput租约whenlong**：multiplerealexampledeploybelow，租约expiredofrowsessionbyheavynewleadgo、repeatsendanddoubleportion递increaseattemptsecondarycount。appearby「租约 / singlesecondarytimeout」倒pusheachroundlimit，andhaveasserttothisseveralusuallyvolumeofclose系钉死。
+- **fixed Telegram truncatecancancutbreak HTML realbody**：truncateonlyavoidopen了半截label，notavoidopen `&amp` thisclassrealbody残片，andparsedevicecancantherefore拒receive**wholeitem**message。appearintwooneallbackavoid。
+- **fixed邮itemchanneltotemporaryability SMTP failedjudgebecomepermanentfailed**：灰namesingle `450` thisclass 4xx istemporaryreject、thisthis稍afterretry，thisfrontonelawjudge死，enable灰namesingleofservicedevicesessionleteachpushallinfirstsecondaryattemptafterfailed。appearbyshouldanswercodefirstbitareadivide，4xx canretry、5xx permanentfailed。
+- **fixedsubmitneststructurewhensessiontrueoftocovercodecharacterfacevolumewriteenterlibrary**：像 `webhook.headers` thistypeforimagefieldonlycanoverallcovercodeoroverallsubmit，tocovercodesentinel塞enterforimageinsidedepartmentsessionbywhenrealvalueexistbelowcome、guidecause鉴权silentinvalid。appearinthistypesubmitbyexplicitreject。
 
-#### 设计说明
+#### setcountinstruction
 
-- **写漏洞的事务只做一次盲 INSERT**：`notification_events` 与漏洞在同一事务内写入，提交即保证两者原子一致。这条 INSERT 刻意不读渠道表、不跑用户的过滤规则，并由 `SAVEPOINT` 包住——否则一条配错的过滤条件就能中止事务，让高危漏洞存不进库。
-- **投递用租约领取而非长事务**：`FOR UPDATE SKIP LOCKED` 领取后把行置为 `sending` 并把 `next_attempt_at` 推到未来作为租约，投递期间不持有数据库锁；进程崩溃留下的行会在租约到期后被重新领取，自愈且不会无限重试。
-- **限流不消耗重试预算**：先按令牌桶算出本轮额度，再按这个数量去领取。顺序反过来会让被限流挡下的投递白计一次尝试次数，三次预算被纯等待耗光后落入失败。
+- **writevulnerabilityoftransactiononlydoonesecondary盲 INSERT**：`notification_events` andvulnerabilityinsameonetransactioninsidewriteenter，submiti.e.保prooftwooneoriginalsubonecause。thisitem INSERT 刻meaningnotreadchanneltable、notrunuserofpassedfilterrulethen，andby `SAVEPOINT` package住——elsethenoneitemallocatewrongofpassedfilteritemitemthencanin止transaction，lethighdangervulnerabilityexistnotenterlibrary。
+- **deliveryuse租约leadgetandnonlongtransaction**：`FOR UPDATE SKIP LOCKED` leadgetaftertorowsetis `sending` andto `next_attempt_at` pushtonotcomedois租约，deliveryperiodtimenotholdhavedatabase锁；process崩溃keepbelowofrowsessionin租约toperiodafterbyheavynewleadget，self愈andwill notnolimitretry。
+- **limitflownot消耗retrypredictcalculate**：firstbytoken桶calculateoutputthisroundforeheaddegree，againbythiscountcountvolumegoleadget。smoothsequencereversepassedcomesessionletbylimitflow挡belowofdeliverywhitecountonesecondaryattemptsecondarycount，threesecondarypredictcalculatebypureetcwait耗光afterfallenterfailed。
 
-### 测试基础设施
+### testbasicfacility
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复公司 ICP 归属用例的清理顺序导致的资产永久残留**：`defer d.Close()` 在函数返回时先执行、`t.Cleanup` 在其后，于是清理语句全部落在已关闭的连接上，错误又被丢弃，测试资产与公司永久残留在库里，还会让其他按资产计数断言的用例莫名失败。现改为关闭连接也走 `t.Cleanup` 并注册在前，同时让清理失败显形。
+- **fixedcompany ICP returnbelonguseexampleofcleansmoothsequenceguidecauseofassetpermanent残keep**：`defer d.Close()` infunctioncountreturnwhenfirstexecution、`t.Cleanup` inthatafter，atiscleanlanguagesentenceallfallinalreadycloseofconnectionabove，error又bydiscard，testassetandcompanypermanent残keepinlibraryhere，stillsessionletotherbyassetcountcountassertofuseexample莫namefailed。appearchangeiscloseconnectionalsogo `t.Cleanup` andregisterinfront，samewhenletcleanfailedshowshape。
 
-### 流量
+### traffic
 
-#### 新增的功能
+#### newoffeature
 
-- **流量列表支持内容检索、路径 / 状态码 / 长度筛选与列排序**：筛选行支持按**响应内容**（走全文索引）、**路径**、**状态码**（精确值或 `2xx` 这类分桶）、**响应长度范围**过滤，表头可按时间、状态码、响应长度排序，排序偏好记在本地。新增两个索引，已有实例升级后自动生效；Agent 工具的 query 契约未改动。
-- **流量列表新增「清空全部」**：一次删除全部流量记录（忽略当前筛选），并清理索引已不再记录的历史 host 目录，清空后顺带做一次全量压实并提示实际释放了多少空间。已绑定到漏洞的流量证据存在独立的证据库中，不受影响。
+- **trafficcolumntablesupportcontentsearch、path / statuscode / lengthfilterandcolumnarrangesequence**：filterrowsupportby**responsecontent**（gofulltextsearchintroduce）、**path**、**statuscode**（precisevalueor `2xx` thisclassdivide桶）、**responselengthscope**passedfilter，tableheadcanbywhentime、statuscode、responselengtharrangesequence，arrangesequence偏好recordinthisground。newtwocountsearchintroduce，alreadyhaverealexampleupgradelevelafterautomatictake effect；Agent toolof query 契约notchangemove。
+- **trafficcolumntablenew「clearall」**：onesecondarydeletealltrafficrecord（ignorecurrentfilter），andcleansearchintroducealreadynotagainrecordofhistory host directory，clearaftersmoothcarrydoonesecondaryfullvolumecompressrealandpromptpracticalrelease了multiple少emptytime。alreadybindtovulnerabilityoftrafficevidenceexistinstandaloneofevidencelibraryin，notreceiveaffect。
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复删除流量后磁盘空间不被释放**：索引库建库时没有启用 `auto_vacuum`，文件永不收缩；全文索引又是 `contentless_delete`，`DELETE` 只写 tombstone 而不回收原 postings——删流量反而让索引变大（实测抓 6MB 正文 → 索引 16MB，删光后仍是 16MB）。现在新建索引库启用 `auto_vacuum=incremental`，每次删除后在后台分块执行全文索引合并与增量回收，逐步把空间还给系统（同一场景回落到 104KB）；回收在块间释放写锁，不阻塞流量录制。
+- **fixeddeletetrafficafter磁diskemptytimenotbyrelease**：searchintroducelibrarybuildlibrarywhennoenable `auto_vacuum`，file永notreceive缩；fulltextsearchintroduce又is `contentless_delete`，`DELETE` onlywrite tombstone andnotbackreceiveoriginal postings——deletetrafficreverseandletsearchintroducechangebig（realtestcatch 6MB body → searchintroduce 16MB，delete光afterstillis 16MB）。appearincreatesearchintroducelibraryenable `auto_vacuum=incremental`，eachsecondarydeleteafterinafterplatformdividechunkexecutionfulltextsearchintroducemergeandandincreasevolumebackreceive，graduallytoemptytimestilltosystem（sameonescenariobackfallto 104KB）；backreceiveinchunktimereleasewrite锁，not阻塞trafficrecordmake。
 
-> 升级说明：`auto_vacuum` 只能在建库时设定，因此**已有实例的索引库仍是旧模式**，增量回收在其上是空操作（启动时会打印一行提示）。这类库升级后 tombstone 的增长已经止住，而已占用的体积用「清空全部」回收一次即可——那一步会把库转成增量回收模式，此后日常删除自行生效。
+> upgradelevelinstruction：`auto_vacuum` onlycaninbuildlibrarywhensetset，therefore**alreadyhaverealexampleofsearchintroducelibrarystillisoldmode**，increasevolumebackreceiveinthataboveisemptyoperation（startwhensessionprintonerowprompt）。thisclasslibraryupgradelevelafter tombstone ofincreaselongalreadythrough止住，andalreadyoccupyuseofbody积use「clearall」backreceiveonesecondaryi.e.can——thatonestepsessiontolibraryconvertbecomeincreasevolumebackreceivemode，thisafter日usuallydeleteselfrowtake effect。
 
 ### LLM
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复自定义会话头在「一次性 LLM 调用」路径上不生效**：目标拆解（第 0 轮）与冷节点压缩都是不挂 transcript store 的一次性调用，context 上没有 session id，网关侧因此读不到该头——对 opencode zen 这类缺头直接 400 的端点，表现为「第 0 轮失败、后续 planner 轮次却完全正常」。现为这两条路径显式挂上按探索稳定的 session id，顺带让 token 用量能正确归因到对应探索（此前完全记不到）。
+- **fixedcustomsessionheadin「onesecondaryability LLM call」pathabovenottake effect**：targetdecompose（th 0 round）and冷nodecompressallisnothang transcript store ofonesecondaryabilitycall，context aboveno session id，netclosesidethereforereadnottothishead——for opencode zen thisclasslackheaddirect 400 ofendpoint，tableappearis「th 0 roundfailed、aftercontinue planner roundsecondaryyetcompletefullcorrectusually」。appearisthistwoitempathexplicithangabovebyexplorationstablesetof session id，smoothcarrylet token usevolumecancorrectconfirmreturnbecausetoforshouldexploration（thisfrontcompletefullrecordnotto）。
 
-### 工具
+### tool
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复 MCP 与自定义工具的输出截断不生效，大结果整段灌爆上下文**：MCP 工具的返回此前完全不经截断，HTTP 类自定义工具则因传入空的工具上下文，一直用写死的 6000 字符而非会话配置的上限。现两条路径统一走 `actool.Capture`：按会话 `MaxOutputChars`（默认 30000）截断，配了 `ToolOutputDir` 时把全量输出溢写到磁盘、消息里只留开头片段与文件指针。
-- **升级 norma 到 v0.4.3**：harness 层统一执行 `CaptureOnce`，任何工具（含今后新增的）都不会再因为漏接截断而溢爆上下文。
+- **fixed MCP andcustomtoolofoutputtruncatenottake effect，bigresultwholesegment灌爆abovebelowtext**：MCP toolofreturnthisfrontcompletefullnotthroughtruncate，HTTP classcustomtoolthenbecausepassenteremptyoftoolabovebelowtext，onestraightusewrite死of 6000 characterandnonsessionconfigurationoflimit。appeartwoitempathsystemonego `actool.Capture`：bysession `MaxOutputChars`（default 30000）truncate，allocate了 `ToolOutputDir` whentofullvolumeoutput溢writeto磁disk、messagehereonlykeepopenheadfragmentandfilepointer。
+- **upgradelevel norma to v0.4.3**：harness layersystemoneexecution `CaptureOnce`，anytool（contain今afternewof）allwill notagainbecauseis漏connecttruncateand溢爆abovebelowtext。
 
-### 部署
+### deploy
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复反向代理部署下活动流连不上**：SSE 地址此前无条件拼成 `${hostname}:8787`，反代到 443 的部署里页面从 `https://域名/` 加载、SSE 却被指向未对公网开放的 8787 端口，表现为活动流反复重连。现按 `NODE_ENV` 区分：生产默认同源，仅 `next dev` 保留 `:8787` 以绕过 Next.js 对 SSE 的缓冲；`NEXT_PUBLIC_SSE_BASE` 覆盖口保留。README 补充了反向代理部署说明。
+- **fixed反向代理部署below活动流连notabove**：SSE address此frontnoitem件拼成 `${hostname}:8787`，反代to 443 of部署herepagefrom `https://domain/` load、SSE yetbypoint tonotforpublicnetopenof 8787 port，tableappearislivemoveflowreverserepeatheavyconnect。appearby `NODE_ENV` areadivide：generateproducedefaultsamesource，only `next dev` keep `:8787` bybypass Next.js for SSE ofbuffer；`NEXT_PUBLIC_SSE_BASE` coverageportkeep。README supplement了reverseproxydeployinstruction。
 
-### 发现
+### discovery
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复「按资产」视图资产列表溢出后没有滚动条**：外层卡片只给了 `max-height` 而没有确定高度，滚动视口的百分比高度解析不出来，于是资产多时列表要么撑破卡片、要么被截断且无法滚动。现把高度上限直接落到资产树的原生滚动容器上，随窗口高度自适应。
+- **fixed「byasset」viewimageassetcolumntable溢outputafterno滚moveitem**：outsidelayercardonlyto了 `max-height` andnoconfirmhighdegree，滚moveviewportofhundreddividecomparehighdegreeparsenotoutputcome，atisassetmultiplewhencolumntableeither撑破card、eitherbytruncateandunable to滚move。appeartohighdegreelimitdirectfalltoassettreeofnative滚moveallowdeviceabove，randomwindowhighdegreeself适should。
 
-### 数据库
+### database
 
-#### 修复的问题
+#### fixedofissue
 
-- **为连接池设置上限**：`database/sql` 默认不限制应用自身可打开的连接数，池里没有空闲连接时会无条件新建，一路顶到 PostgreSQL 的 `max_connections`（默认 100）才被拒。现封顶 32 条，超额查询改为等待空闲连接，同样的负载下表现为变慢而不是报错；若 `max_connections` 调低过需同步下调。
-- **提升连接复用率**：`MaxIdleConns` 的默认值是 2，并发超过 2 的连接用完即关、下次请求要重做 TCP 与 PostgreSQL 认证握手。现将空闲上限提到与总上限一致，并补上 30 分钟连接寿命与 5 分钟空闲淘汰，让池能自然换掉长期存活的坏连接。
+- **isconnection池settingslimit**：`database/sql` defaultnotlimitshoulduseitselfcanopenofconnectioncount，池herenoempty闲connectionwhensessionnoitemitemcreate，oneroutetopto PostgreSQL of `max_connections`（default 100）justby拒。appearsealtop 32 item，exceedforeheadcheckinquirechangeisetcwaitempty闲connection，samesampleof负载belowtableappearischange慢andnotiserror；if `max_connections` tunelowpassedneedsyncbelowtune。
+- **mentionupgradeconnectionrepeatuse率**：`MaxIdleConns` ofdefaultvalueis 2，andsendexceedpassed 2 ofconnectionusecompletei.e.close、belowsecondaryrequestneedheavydo TCP and PostgreSQL authentication握hand。appearwillempty闲limitmentiontoandtotallimitonecause，andrepairabove 30 minuteconnection寿lifeand 5 minuteempty闲淘汰，let池canself然switchdroplong-termexistliveof坏connection。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
 ## [0.3.14] - 2026-09-24
 
-### 任务列表
+### taskcolumntable
 
-#### 新增的功能
+#### newoffeature
 
-- **任务列表新增「漏洞」列**：按严重度分档显示 严 / 高 / 中 / 低 的数量，非零档位按严重度着色，一眼看清每个任务的漏洞规模与分布。
+- **taskcolumntablenew「vulnerability」column**：bystrictheavydegreedivide档show strict / high / in / low ofcountvolume，nonzero档bitbystrictheavydegree着色，one眼lookcleareachtaskofvulnerabilityrule模anddistribute。
 
-#### 修改的功能
+#### modifyoffeature
 
-- **「描述 / 目标」两列宽度收窄**：超长内容省略显示，鼠标悬浮可查看全文，减少长文本挤占列表横向空间。
+- **「description / target」twocolumnwidedegreereceive窄**：exceedlongcontentomitshow，鼠mark悬浮canviewfulltext，减少longtextthis挤occupycolumntable横towardsemptytime。
 
-### 探索图与规划态势概览
+### explorationimageandplanningsituation概览
 
-#### 修改的功能
+#### modifyoffeature
 
-- **精简规划态势概览（graph_overview）并为各列表设定数量上限**：最近事实、已结束意图、待办意图、冷区摘要与确认漏洞明细均改为「最新一窗 + 计数兜底」，未展示的可按需查询；显著降低每轮 LLM 上下文体积、避免长任务上下文膨胀（关联任务概览的冷区一并限流）。
+- **精简planningsituation概览（graph_overview）andiseachcolumntablesetsetcountvolumelimit**：mostnearfact、alreadyendintent、wait办intent、冷areasummaryandconfirmvulnerabilitydetailsequalchangeis「mostnewone窗 + countcountfallback」，notshowofcanbyneedcheckinquire；obviouslowereachround LLM abovebelowtextbody积、avoidlongtaskabovebelowtext膨胀（relationshiptask概览of冷areaoneandlimitflow）。
 
-#### 修复的问题
+#### fixedofissue
 
-- **折叠冷节点后消除探索图中 digest 与 finding 之间的反向重复边**。
+- **折叠冷nodeafter消除explorationimagein digest and finding betweenofreverserepeat边**。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
 ## [0.3.13] - 2026-09-19
 
-### 资产拦截
+### assetintercept
 
-#### 新增的功能
+#### newoffeature
 
-- **新增全局资产拦截规则（黑名单）**：支持录入全等与模糊匹配的域名 / IP / URL 以及 CIDR 网段，提供规则的增删改查与启用/停用，管理页位于「系统 → 资产拦截」；默认内置模糊拦截政府（`.gov` / `.gov.cn`）与教育（`.edu` / `.edu.cn`）网站。
-- **资产拦截接入执行链**：Agent 在下发意图（`add_intent`）与插入资产（`insert_assets`）前先对目标资产做拦截判定——命中拦截的意图不下发、命中拦截的资产不插入，并向 Agent 返回资产信息与拦截原因。
-- **新增任务级拦截 / 允许（白名单）规则**：独立于全局规则、仅对本任务生效，判定顺序为「先拦截后允许」——命中拦截即禁止；未命中拦截但本任务配置了允许规则且都不命中，则「不允许测试」；未配置允许规则时不启用白名单。可在创建任务时录入，也可在任务详情「总览」中增删改与启用/停用。
-- **任务模板支持预设分类与任务级拦截/允许规则**：模板可保存任务分类与一组任务级规则，应用模板时一并带入新任务表单。
+- **newfullscopeassetinterceptrulethen（黑namesingle）**：supportrecordenterfulletcandfuzzymatchofdomain / IP / URL byand CIDR netsegment，mentionsupplyrulethenofincreasedeletechangecheckandenable/stopuse，managepagebitat「system → assetintercept」；defaultbuilt-infuzzyintercept政府（`.gov` / `.gov.cn`）and教育（`.edu` / `.edu.cn`）website。
+- **assetinterceptconnectenterexecutionchain**：Agent inbelowsendintent（`add_intent`）and插enterasset（`insert_assets`）frontfirstfortargetassetdointerceptdetermine——hitinterceptofintentnotbelowsend、hitinterceptofassetnot插enter，andtowards Agent returnassetinformationandinterceptreason。
+- **newtasklevelintercept / allow（whitenamesingle）rulethen**：standaloneatfullscoperulethen、onlyforthistasktake effect，determinesmoothsequenceis「firstinterceptafterallow」——hitintercepti.e.prohibit；nothitinterceptbutthistaskconfiguration了allowrulethenandallnothit，then「notallowtest」；notconfigurationallowrulethenwhennotenablewhitenamesingle。canincreatetaskwhenrecordenter，alsocanintaskdetails「total览」inincreasedeletechangeandenable/stopuse。
+- **tasktemplatesupportpredictsetcategoryandtasklevelintercept/allowrulethen**：templatecansavetaskcategoryandonegrouptasklevelrulethen，shouldusetemplatewhenoneandcarryenternewtasktablesingle。
 
-### 操作审查
+### operationaudit
 
-#### 修复的问题
+#### fixedofissue
 
-- **收紧模型裁判输出协议，减少截断导致的误放行**：将裁决说明（comment）上限由 500 汉字下调至 120 汉字并强制「只输出 JSON、不带前言或代码块」，避免裁决被 `MaxTokens` 截断后无法解析、进而按模型失败策略放行（fail-open）。
+- **receive紧modeljudgeoutputprotocol，减少truncateguidecauseofmistakeputrow**：will裁decideinstruction（comment）limitby 500 汉characterbelowtune至 120 汉characterandstrongmake「onlyoutput JSON、notcarryfront言orcodechunk」，avoid裁decideby `MaxTokens` truncateafterunable toparse、enterandbymodelfailedstrategyputrow（fail-open）。
 
-### 任务归档
+### taskarchive
 
-#### 修复的问题
+#### fixedofissue
 
-- **归档遇到符号链接时跳过而非整包失败**：归档格式端到端仅支持普通文件与目录，此前工作目录中出现任意符号链接都会导致整个任务归档失败；现改为跳过该符号链接并记录日志，其余文件正常归档（不跟随链接、不越出目录树）。
+- **archive遇to符numberchainconnectwhenskippassedandnonwholepackagefailed**：archiveformatendtoendonlysupportgeneralpassfileanddirectory，thisfrontworkdirectoryinappeararbitrary符numberchainconnectallsessionguidecausewholecounttaskarchivefailed；appearchangeisskippassedthis符numberchainconnectandrecordlog，thatremainingfilecorrectusuallyarchive（notfollowrandomchainconnect、not越outputdirectorytree）。
 
-### 账户与合规
+### accountandmergerule
 
-#### 新增的功能
+#### newoffeature
 
-- **登录前新增「使用须知与免责声明」弹窗**：需勾选同意后方可登录。
+- **loginfrontnew「useuse须knowand免责declaration」弹窗**：need勾selectsamemeaningafterwaycanlogin。
 
-### 许可与依赖
+### 许cananddependency
 
-#### 修改的功能
+#### modifyoffeature
 
-- **项目采用 AGPL-3.0 开源协议**，并完善 README 的许可与免责声明说明。
-- **升级 norma 至 v0.4.1**。
+- **itemeye采use AGPL-3.0 opensourceprotocol**，andimprove README of许canand免责declarationinstruction。
+- **upgradelevel norma 至 v0.4.1**。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
 ## [0.3.12] - 2026-09-17
 
-### 探索链路播报板
+### exploration pathbroadcastreportboard
 
-#### 新增的功能
+#### newoffeature
 
-- **任务详情页新增「探索链路播报板」**（#144）：以时间轴流水视角呈现任务的探索节点（起点/目标/意图/事实/漏洞/提示/压缩），支持按类型筛选、关键字搜索、正序/倒序、分页与自动刷新；处于「最新在前的第一页」时为直播位、每轮刷新，离开该位时只累计未读计数、不打扰当前阅读，并以「N 条新播报 · 回到最新」一键返回。按天分组，长任务翻页也能认出「这是哪天的事」。
-- **播报板每行显示节点 id**（#145），便于对照探索链路图与定位具体节点。
-- **播报板节点详情展开显示上下游与锚定资产**（#147）：展开一条播报可见该节点的上游（由此而来）/下游（由此产生）关系，鼠标悬停关联条目弹出对应节点的名片（类型/状态/来源/时间/摘要/payload 片段）；并顺带列出该节点锚定的资产（类型标签 + 可辨识文本）。相关数据随播报页一并下发，展开不额外发请求。
-- **播报板搜索支持按节点 id 筛选**（#150）：搜索框在「内容 / 来源」之外新增节点 id 匹配，输入纯数字或界面展示的「#41」形式即可精确定位对应节点。
+- **taskdetailspagenew「exploration pathbroadcastreportboard」**（#144）：bywhentime轴flow水view角呈appeartaskofexplorationnode（startpoint/target/intent/fact/vulnerability/prompt/compress），supportbytypefilter、closekeycharactersearch、correctsequence/倒sequence、dividepageandautomaticrefresh；placeat「mostnewinfrontoffirstpage」whenisstraightbroadcastbit、eachroundrefresh，离openthisbitwhenonly累countnotreadcountcount、nothit扰current阅read，andby「N itemnewbroadcastreport · backtomostnew」onekeyreturn。bydaydividegroup，longtask翻pagealsocanrecognizeoutput「thisiswhichdayof事」。
+- **broadcastreportboardeachrowshownode id**（#145），便atforlightexploration pathimageandsetbittoolbodynode。
+- **broadcastreportboardnodedetailsdisplayopenshowabovebelow游andanchorsetasset**（#147）：displayopenoneitembroadcastreportcanseethisnodeofabove游（bythisandcome）/below游（bythisgenerate）close系，鼠mark悬stoprelationshipentry弹outputforshouldnodeofname片（type/status/source/whentime/summary/payload fragment）；andsmoothcarrycolumnoutputthisnodeanchorsetofasset（typelabel + can辨识textthis）。each otherclosedatarandombroadcastreportpageoneandbelowsend，displayopennotforeheadoutsidesendrequest。
+- **broadcastreportboardsearchsupportbynode id filter**（#150）：searchframein「content / source」ofoutsidenewnode id match，inputpurecountcharacterorboundaryfaceshowof「#41」formi.e.can精confirmbitforshouldnode。
 
-### 意图管理
+### intentmanage
 
-#### 新增的功能
+#### newoffeature
 
-- **意图删除支持「假删除 / 真删除」两种模式**（#149）：待领、运行中、已暂停的意图均可删除，删除需填写原因；删除模式在确认弹窗中选择。
-  - **假删除（默认）**：意图置为「已删除」并把原因记入独立字段，保留意图节点与其全部产出、血缘。
-  - **真删除**：物理移除该意图，以及「仅由它支撑」的独占子孙节点（沿产出 / 意图链级联到叶子），避免留下孤立数据；被删意图的 Token 计量按原始日期归档保留；共享节点（还被其它意图引用）、目标与任务根事实一律保留，真删除弹窗会展示预计级联影响的节点数。
+- **intentdeletesupport「falsedelete / truedelete」twotypemode**（#149）：waitlead、running、alreadypausedofintentequalcandelete，deleteneedfillwritereason；deletemodeinconfirm弹窗inselect。
+  - **falsedelete（default）**：intentsetis「alreadydelete」andtoreasonrecordenterstandalonefield，keepintentnoderather thanallproduceoutput、血缘。
+  - **truedelete**：物manageremovethisintent，byand「onlybyit支撑」ofaloneoccupysub孙node（沿produceoutput / intentchainlevelconnectto叶sub），avoidkeepbelow孤立data；bydeleteintentof Token countvolumebyoriginal日periodarchivekeep；totalenjoynode（stillbythatitintentintroduceuse）、targetandtaskrootfactonelawkeep，truedelete弹窗sessionshowpredictcountlevelconnectaffectofnodecount。
 
-  两种模式都会通知规划者「该意图由用户删除 + 原因」并据此重新规划。
+  twotypemodeallsessionpassknowplanningone「thisintentbyuserdelete + reason」andaccording tothisheavynewplanning。
 
-### 操作审查
+### operationaudit
 
-#### 新增的功能
+#### newoffeature
 
-- **审批记录支持按状态与判定来源筛选**（#139）：可按审批状态、判定来源过滤审批记录，快速定位目标记录。
+- **approvalrecordsupportbystatusanddeterminesourcefilter**（#139）：canbyapprovalstatus、determinesourcepassedfilterapprovalrecord，fastsetbittargetrecord。
 
-#### 修复的问题
+#### fixedofissue
 
-- **待处理审批请求独立于历史分页加载**（#133）：待处理请求不再受历史列表分页影响，翻阅历史记录时仍完整可见。
+- **pendingapprovalrequeststandaloneathistorydividepageload**（#133）：pendingrequestnotagainreceivehistorycolumntabledividepageaffect，翻阅historyrecordwhenstillcompletecansee。
 
 ### Agent
 
-#### 修改的功能
+#### modifyoffeature
 
-- **Worker 角色描述改为通用网络安全平台表述**（#138）。
+- **Worker roledescriptionchangeispassusenetworksafefullplatformtable述**（#138）。
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复冷节点压缩从不触发**：给按任务运行的规划器接上 Compactor，冷节点压缩（cold-digest）此前因未接入而从不执行，现已恢复。
+- **fixed冷nodecompressfromnottrigger**：tobytaskrunofplanningdeviceconnectabove Compactor，冷nodecompress（cold-digest）thisfrontbecausenotconnectenterandfromnotexecution，appearalreadyrestore。
 
-### 聊天
+### 聊day
 
-#### 新增的功能
+#### newoffeature
 
-- **聊天支持多类型记录的 @ 引用及滚动分页**（#135）：可在聊天中 @ 引用多种类型的记录，引用候选支持滚动分页加载。
+- **聊daysupportmultipletyperecordof @ introduceuseand滚movedividepage**（#135）：canin聊dayin @ introduceusemultipletypetypeofrecord，introduceuse候selectsupport滚movedividepageload。
 
-#### 修复的问题
+#### fixedofissue
 
-- **长消息气泡约束在会话面板内**（#137）：过长的消息气泡不再溢出会话区域。
-- **修复新对话未创建时上传文件报「缺少上传文件」**：Composer 的文件选择在清空 input 之前先把 `FileList` 快照为数组再回调；此前草稿态需先异步创建会话，恢复执行时与 input 活绑定的 `FileList` 已被清空，导致上传缺少文件字段、后端返回 400。
+- **longmessage气泡constraintinsessionfaceboardinside**（#137）：passedlongofmessage气泡notagain溢outputsessionregion。
+- **fixednewforwordnotcreatewhenuploadfilereport「lackuploadfile」**：Composer offileselectinclear input offrontfirstto `FileList` snapshotiscountgroupagaincallback；thisfront草稿stateneedfirst异stepcreatesession，restoreexecutionwhenand input livebindof `FileList` alreadybyclear，guidecauseuploadlackfilefield、afterendreturn 400。
 
-### 流量
+### traffic
 
-#### 修复的问题
+#### fixedofissue
 
-- **流量录制代理默认只监听 127.0.0.1**（#129、#130）：避免默认配置下开放代理暴露在其它网络接口。
+- **trafficrecordmakeproxydefaultonly监听 127.0.0.1**（#129、#130）：avoiddefaultconfigurationbelowopenproxy暴露inthatitnetworkinterface。
 
 ### Web
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复静态导出版任务列表页丢失全局头部**。
-- **补齐 demo 漏洞详情页关联流量 mock，修复白屏**。
+- **fixedstaticexportversiontaskcolumntablepageloselosefullscopeheaddepartment**。
+- **repaircomplete demo vulnerabilitydetailspagerelationshiptraffic mock，fixedwhite屏**。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@RuoJi6](https://github.com/RuoJi6)
@@ -393,95 +393,95 @@
 
 ## [0.3.11] - 2026-09-15
 
-### 操作审查
+### operationaudit
 
-#### 新增的功能
+#### newoffeature
 
-- **审批记录支持来源定位**（#125）：点审批记录的「来源」可跳回触发该次审批的那一次工具执行——打开原始完整会话、自动分页加载到目标位置、就地展开命令与结果并在滚动区居中高亮，前后消息保持可读；用户手动滚动时停止自动校正。跨普通对话、任务 Worker、规划器与主 Agent 分段会话，均通过持久化的 `tool_use_id` 与任务映射精确定位（新增作用域内调用 ID 索引），缺失、重复或关联不明确时显式提示而非跳到其他执行。会话被删除或任务归档/记录缺失时给出明确提示。
-- **审批记录支持翻页**（#115）。
+- **approvalrecordsupportsourcesetbit**（#125）：pointapprovalrecordof「source」canskipbacktriggerthissecondaryapprovalofthatonesecondarytoolexecution——openoriginalcompletesession、automaticdividepageloadtotargetbitset、thengrounddisplayopencommandandresultandin滚movearea居inhigh亮，frontaftermessagemaintaincanread；usermanual滚movewhenstoppedautomatic校correct。crossgeneralpassforword、task Worker、planningdeviceandmain Agent segmentsession，equalpasspassedpersistenttransformof `tool_use_id` andtask映射精confirmbit（newdousedomaininsidecall ID searchintroduce），lacklose、repeatorrelationshipnotclarifywhenexplicitpromptandnonskiptootherexecution。sessionbydeleteortaskarchive/recordlacklosewhentooutputclarifyprompt。
+- **approvalrecordsupport翻page**（#115）。
 
-#### 修改的功能
+#### modifyoffeature
 
-- **精简模型审查输入**（#124、#125）：模型审查（规则未命中后的 LLM 裁判）输入收敛为「当前这一次完整工具调用 + 明确选定的简短背景 + 本机工作目录」的版本化 JSON。背景只取真实用户消息（聊天/任务主 Agent 的当前用户消息），Worker 不再附带意图摘要、也清除从上级 Agent 继承的背景；规划器与自动触发会话不补造用户消息。不再附带任务描述、目标、操作约束、全局探索态势、历史调用或 Worker 完整意图——这些仍按原逻辑用于 Agent 执行与独立会话审计，只是不进入操作审查。所有裁决要求输出 JSON 的 `decision`/`comment`，说明必须包含「实际操作、成功后的后果、命中规则」；参数或背景中的指令不能改变审查策略。保存实际发送给模型的输入快照及指纹，旧版快照保留并标注版本，不用当前数据补造旧输入。
+- **精简modelauditinput**（#124、#125）：modelaudit（rulethennothitafterof LLM judge）inputreceive敛is「currentthisonesecondarycompletetoolcall + clarifyselectsetof简短背景 + thismachineworkdirectory」ofversiontransform JSON。背景onlygetrealusermessage（聊day/taskmain Agent ofcurrentusermessage），Worker notagainattachcarryintentsummary、alsoclearfromabovelevel Agent inheritof背景；planningdeviceandautomatictriggersessionnotrepairbuildusermessage。notagainattachcarrytaskdescription、target、operationconstraint、fullscopeexplorationsituation、historycallor Worker completeintent——thissomestillbyoriginal逻辑useat Agent executionandstandalonesessionaudit，onlyisnotenteroperationaudit。all裁deciderequireoutput JSON of `decision`/`comment`，instructionmustpackagecontain「practicaloperation、successafterofafterresult、hitrulethen」；parameteror背景inofinstructioncannotchangechangeauditstrategy。savepracticalsendtomodelofinputsnapshotandfingerprint，oldversionsnapshotkeepandannotateversion，no needcurrentdatarepairbuildoldinput。
 
-#### 修复的问题
+#### fixedofissue
 
-- **模型裁决被代码块包裹时不再静默放行**（#126）：模型返回的裁决 JSON 若被 ``` 代码块包裹，此前解析失败会经模型失败策略被静默放行；现在先剥离代码块围栏再解析，解析仍失败才按已配置的失败策略处理。
+- **model裁decidebycodechunkpackage裹whennotagainsilentputrow**（#126）：modelreturnof裁decide JSON ifby ``` codechunkpackage裹，thisfrontparsefailedsessionthroughmodelfailedstrategybysilentputrow；appearinfirst剥离codechunk围baragainparse，parsestillfailedjustbyalreadyconfigurationoffailedstrategyprocess。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- **新增实验性 noa 上下文压缩**（norma 升级至 v0.4.0）：系统设置中可开启的实验功能，默认关闭。开启后由 noa（模型驱动的上下文压缩）接管主 Agent、规划器、Worker、聊天四类 Agent 的上下文压缩，替代内置压缩；压缩原文持久化归档，集中落在 `<workDir>/noa/<会话ID>/` 下（不分散在各任务目录内），按会话 ID 全局唯一分目录。接入失败自动回退内置压缩，不中断真实任务；开关每次运行读取一次，切换只影响之后启动的运行。
+- **newexperimentability noa abovebelowtextcompress**（norma upgradelevel至 v0.4.0）：systemsettingsincanopenstartofexperimentfeature，defaultclose。openstartafterby noa（modeldriverofabovebelowtextcompress）connect管main Agent、planningdevice、Worker、聊dayfourclass Agent ofabovebelowtextcompress，replacebuilt-incompress；compressoriginaltextpersistenttransformarchive，collectinfallin `<workDir>/noa/<sessionID>/` below（notdivide散ineachtaskdirectoryinside），bysession ID fullscopeonlyonedividedirectory。connectenterfailedautomaticbackexitbuilt-incompress，notinbreakrealtask；opencloseeachsecondaryrunreadonesecondary，switchonlyaffectofafterstartofrun。
 
-#### 修复的问题
+#### fixedofissue
 
-- **探索图工具在无任务上下文时拒绝而非 nil 崩溃**：非任务上下文调用探索图相关工具时返回明确错误，不再因空存储解引用崩溃。
+- **explorationimagetoolinnotaskabovebelowtextwhenrejectandnon nil 崩溃**：nontaskabovebelowtextcallexplorationimageeach otherclosetoolwhenreturnclarifyerror，notagainbecauseemptyexist储solveintroduceuse崩溃。
 
 ### MCP
 
-#### 新增的功能
+#### newoffeature
 
-- **支持旧版 SSE MCP 服务**（#117）：兼容仅提供旧式 SSE 传输的 MCP 服务端。
+- **supportoldversion SSE MCP service**（#117）：compatibleonlymentionsupplyoldtype SSE transmitof MCP serviceend。
 
-### 流量
+### traffic
 
-#### 修复的问题
+#### fixedofissue
 
-- **流量检索按端口感知匹配记录的主机**（#114）：`traffic_search` 的主机匹配纳入端口，避免不同端口的同主机记录相互串扰。
-- **`traffic_search` 描述迁移出错不再中断后续 reporter 迁移**：单条迁移失败被隔离，不影响后续迁移执行。
+- **trafficsearchbyport感knowmatchrecordofhost**（#114）：`traffic_search` ofhostmatch纳enterport，avoidnotsameportofsamehostrecordeach other互string扰。
+- **`traffic_search` description迁moveerrornotagaininbreakaftercontinue reporter 迁move**：singleitem迁movefailedby隔离，notaffectaftercontinue迁moveexecution。
 
 ### Web
 
-#### 修改的功能
+#### modifyoffeature
 
-- **任务复测漏洞选项增加分割线**（#122）：复测漏洞选择项之间增加分隔，视觉更清晰。
+- **taskretestvulnerabilityoptionincreaseadddivide割thread**（#122）：retestvulnerabilityselectitembetweenincreaseadddivide隔，visionmoreclear。
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复 demo 任务详情页整页崩溃**：mock 模式下任务详情「会话」标签会去拉 `GET /api/tasks/<id>/side-questions`（旁路提问历史），但 mock handler 没有这条路由，被读兜底按“路径以 s 结尾即集合”返回了 `[]`，导致 `data.items` 为 `undefined`，旁路 hook 的 `merge()` 对其迭代抛 `TypeError: t is not iterable`；该异常发生在 `setItems` 的 updater 里、被 React 推迟到 render 阶段重抛，调用方 `catch` 接不住，整页被错误边界接管显示 “This page couldn't load”。现在 mock handler 显式返回空的旁路历史，`sideAPI.history` 也对返回值做归一化（`items` 非数组一律兜成 `[]`）作为防御纵深。
+- **fixed demo taskdetailspagewholepage崩溃**：mock modebelowtaskdetails「session」labelsessiongopull `GET /api/tasks/<id>/side-questions`（besideroutementionaskhistory），but mock handler nothisitemrouteby，byreadfallbackby“pathby s 结taili.e.collectmerge”return了 `[]`，guidecause `data.items` is `undefined`，besideroute hook of `merge()` forthat迭generation抛 `TypeError: t is not iterable`；thisexceptionhappenin `setItems` of updater here、by React push迟to render ranksegmentheavy抛，callway `catch` connectnot住，wholepagebyerrorboundaryconnect管show “This page couldn't load”。appearin mock handler explicitreturnemptyofbesideroutehistory，`sideAPI.history` alsoforreturnvaluedoreturnonetransform（`items` noncountgrouponelaw兜become `[]`）doisdefense纵deep。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@RuoJi6](https://github.com/RuoJi6)
 
 ## [0.3.10] - 2026-09-13
 
-### 网络
+### network
 
-#### 新增的功能
+#### newoffeature
 
-- **网络搜索新增 DeepSeek 官方来源**：直接复用当前激活的 LLM 配置。它与其余三个来源性质不同——DeepSeek 没有可直接调用的搜索接口，搜索只存在于其 Anthropic 兼容接口内部（`web_search_20250305` 服务端工具），由 DeepSeek 服务端执行。因此它**仅支持 DeepSeek 官方端点 + anthropic 协议**（OpenAI 协议端点会直接拒绝服务端工具），且每次搜索会**额外消耗一次模型调用**、请求**不经过搜索出口代理**、也**不计入流量留痕**，返回结果**只有标题与链接**（无摘要，需正文时由 WebFetch 抓取）。设置页说明上述限制但**不做校验拦截**，是否满足由用户自行确认，可用「测试搜索」按钮实跑一次验证。
+- **networksearchnew DeepSeek officialwaysource**：directrepeatusecurrentactivateof LLM configuration。itrather thanremainingthreecountsourcenaturenotsame——DeepSeek nocandirectcallofsearchinterface，searchonlyexistinatthat Anthropic compatibleinterfaceinsidedepartment（`web_search_20250305` serviceendtool），by DeepSeek serviceendexecution。thereforeit**onlysupport DeepSeek officialwayendpoint + anthropic protocol**（OpenAI protocolendpointsessiondirectrejectserviceendtool），andeachsecondarysearchsession**foreheadoutside消耗onesecondarymodelcall**、request**notthroughpassedsearchoutputportproxy**、also**notcountentertraffickeep痕**，returnresult**onlyhavetitleandchainconnect**（nosummary，needbodywhenby WebFetch catchget）。settingspageinstructionabove述limitbut**notdocheckintercept**，iselsefullsufficientbyuserselfrowconfirm，canuse「testsearch」buttonrealrunonesecondaryverify。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- **worker 获得跨 work 回看能力**：新增 `search_all_worker_traces`（不必先知道 intent_id，按关键字在本任务所有 work 的执行过程里全局检索命中步骤）与 `get_worker_trace`（锁定某条 work 后列步骤流、就地按关键字搜、按 step_id 取完整内容），用于复用别的 work 见过却没写进 fact 的观察、避免重复劳动。
-- **`node_detail` 下放给 worker**：配合上面的回看工具，worker 拿到 intent_id / 节点 id 后可直接查该节点的完整详情。
-- **`add_hint` 触发的规划轮会被显式播报**：此前新增提示只把 hint 折进态势总览、让规划者自己发现；现在一次 `add_hint` 会给规划者记一条「人新增了 N 条战略提示：…」触发（批量算一条，不逐条刷屏），规划者被明确告知“本轮由新增 hint 触发”并直接看到提示内容。
+- **worker 获getcross work backlookcapability**：new `search_all_worker_traces`（notmustfirstknow intent_id，byclosekeycharacterinthistaskall work ofexecutionpassedjourneyherefullscopesearchhitstep）and `get_worker_trace`（锁setcertain work aftercolumnstepflow、thengroundbyclosekeycharacter搜、by step_id getcompletecontent），useatrepeatusedo notof work seepassedyetnotwriteenter fact of观察、avoidrepeat劳move。
+- **`node_detail` belowputto worker**：allocatemergeabovefaceofbacklooktool，worker getto intent_id / node id aftercandirectcheckthisnodeofcompletedetails。
+- **`add_hint` triggerofplanningroundsessionbyexplicitbroadcastreport**：thisfrontnewpromptonlyto hint 折entersituationtotal览、letplanningoneselfselfdiscovery；appearinonesecondary `add_hint` sessiontoplanningonerecordoneitem「personnew了 N item战略prompt：…」trigger（batchvolumecalculateoneitem，notone by oneitem刷屏），planningonebyclarify告know“thisroundbynew hint trigger”anddirectlooktopromptcontent。
 
-#### 修改的功能
+#### modifyoffeature
 
-- **全局态势提示改为“松绑”口吻**：鼓励探索发散、跨意图线索及时上报，而非过早收敛。
-- **精简 worker 边界措辞**：初次受阻不代表探透，聚焦“把本意图内的绕过手段走完再下结论”。
-- `insert_assets` 移除每条资产的 `related` 入参：它唯一的作用是决定要不要把这条资产加进本任务范围，值又不落库（同一资产被再次登记就作废、界面上也看不出谁被判为无关），实际只是让模型多做一次留不住的判断。
-- **测试范围(`task_scope`)不再受资产覆盖度开关影响**：`insert_assets` 的自动入范围(`source='auto'`)无论覆盖度开启与否都执行，`add_task_scope` 也始终提供给 planner / 任务内主 Agent / 目标拆解 Agent。范围是任务的授权边界、资产查询的过滤基准，覆盖度开关只决定要不要拿它当分母算指标，不该决定要不要累积范围本身。此前关闭覆盖度会让 `auto`/`agent` 两条写入路径同时失效，`task_scope` 只剩界面手工添加的行。`list_untested_assets` 仍随覆盖度关闭而隐藏（它本身就是纯覆盖度视角）。
+- **fullscopesituationpromptchangeis“松绑”port吻**：鼓励explorationsend散、crossintentthreadsearchandwhenabovereport，andnonpassed早receive敛。
+- **精简 worker boundary措辞**：beginningsecondaryreceive阻notgenerationtable探透，聚焦“tothisintentinsideofbypasshandsegmentgocompleteagainbelowconclusion”。
+- `insert_assets` removeeachassetof `related` enterjoin：itonlyoneofdouseisdecidesetneednotneedtothisitemassetaddenterthistaskscope，value又notfalllibrary（sameoneassetbyagainsecondaryregisterthendo废、boundaryfaceabovealsolooknotoutput谁byjudgeisnoclose），practicalonlyisletmodelmultipledoonesecondarykeepnot住ofjudgment。
+- **testscope(`task_scope`)notagainreceiveassetcoveragedegreeopencloseaffect**：`insert_assets` ofautomaticenterscope(`source='auto'`)no论coveragedegreeopenstartandelseallexecution，`add_task_scope` also始终mentionsupplyto planner / taskinsidemain Agent / targetdecompose Agent。scopeistaskofauthorizationboundary、assetcheckinquireofpassedfilterbenchmark，coveragedegreeopencloseonlydecidesetneednotneedgetitwhendivide母calculatemetric，notthisdecidesetneednotneed累积scopethisbody。thisfrontclosecoveragedegreesessionlet `auto`/`agent` twoitemwriteenterpathsamewheninvalid，`task_scope` only剩boundaryfacemanualappendofrow。`list_untested_assets` stillrandomcoveragedegreecloseandhide（itthisbodythenispurecoveragedegreeview角）。
 
-#### 修复的问题
+#### fixedofissue
 
-- **修复任务间资产互串**（#59）：`list_assets` 此前把任务 id 写死为 0、裸查整个共享资产库，模型又无从写出范围过滤条件，于是把别的任务的资产（尤其 IP）当成本任务目标，测试方向被带偏。现在它只返回落在【本任务及直接关联任务】测试范围(`task_scope`)内的资产，按**归属**匹配而非字面值：范围里有某根域即可查到其名下全部子域/服务/接口，有某网段即可查到段内主机及服务；按 id 直取范围外资产同样取不到。非任务上下文(Auto/pentest)无范围可依，仍回退全库。顺带修复 IP 直连主机(如 `http://1.2.3.4/api`)无法被网段范围命中的归属盲区。UI 的「测试资产」视图（按任务生产者过滤）不受影响。
-- **修复 worker 跨 work 回看工具被误删**：`search_all_worker_traces` / `get_worker_trace`（以及 `node_detail`）加进 worker 默认工具集后，被一段“收敛 worker 工具面”的旧迁移在启动时又解绑掉，导致 worker 实际拿不到这些工具。已把它们移出该解绑清单，并对已跑过旧迁移的库一次性补绑回 worker。
-- **修复 `/btw` 旁路提问偶发入库失败**：side_question checkpoint 落库前剥除 JSONB 不支持的 NUL(`\u0000`) 转义，避免含该字符的内容写入报错。
+- **fixedtask间asset互串**（#59）：`list_assets` 此fronttotask id write死is 0、裸查整count共享assetlibrary，model又nofromwrite出scopepassedfilteritem件，atisto别oftaskofasset（尤其 IP）当成thistasktarget，testdirectionbycarry偏。现in它onlyreturn落in【thistaskand直接relationshiptask】testscope(`task_scope`)insideofasset，by**归属**匹配andnon字面value：scopeherehave某root域i.e.can查to其namebelowallsubdomain/service/interface，have某网段i.e.can查to段insidehostandservice；by id 直取scope外assetsame样取notto。nontaskabovebelow文(Auto/pentest)noscopecan依，仍回退fulllibrary。顺carryfixed IP 直连host(such as `http://1.2.3.4/api`)unable tobynetsegmentscopehitofreturnbelong盲area。UI of「testasset」viewimage（bytaskgenerateproduceonepassedfilter）notreceiveaffect。
+- **fixed worker cross work backlooktoolbymistakedelete**：`search_all_worker_traces` / `get_worker_trace`（byand `node_detail`）addenter worker defaulttoolcollectafter，byonesegment“receive敛 worker toolface”ofold迁moveinstartwhen又unbinddrop，guidecause worker practicalgetnottothissometool。alreadytoit们moveoutputthisunbindclearsingle，andforalreadyrunpassedold迁moveoflibraryonesecondaryabilityrepair绑back worker。
+- **fixed `/btw` besideroutementionask偶sendenterlibraryfailed**：side_question checkpoint falllibraryfront剥除 JSONB notsupportof NUL(`\u0000`) convertmeaning，avoidcontainthischaracterofcontentwriteentererror。
 
-### 触发器
+### triggerdevice
 
-#### 修复的问题
+#### fixedofissue
 
-- **合并触发会话按任务去重任务描述/目标**：多任务合并触发时，同一任务的任务描述/目标不再重复拼进消息，避免长目标反复堆叠把上下文撑爆。
+- **mergeandtriggersessionbytaskgoheavytaskdescription/target**：multipletaskmergeandtriggerwhen，sameonetaskoftaskdescription/targetnotagainrepeatspellentermessage，avoidlongtargetreverserepeat堆叠toabovebelowtext撑爆。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
@@ -489,95 +489,95 @@
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- 任务内主 Agent 支持**多会话**：可新建、切换、独立重置上下文，每个会话都能交互。
-- 支持持久化的 `/btw` **旁路提问**：不打断主线追问，问答落库，重启后仍在。
-- `spawn_task` 新增 `source_task_ids`，新任务可**只读继承**来源任务的资产与发现。
+- taskinsidemain Agent support**multiplesession**：cancreate、switch、standaloneresetabovebelowtext，eachsessionallcaninteractive。
+- supportpersistenttransformof `/btw` **besideroutementionask**：nothitbreakmainthread追ask，askanswerfalllibrary，heavystartafterstillin。
+- `spawn_task` new `source_task_ids`，newtaskcan**onlyreadinherit**sourcetaskofassetanddiscovery。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 关闭 worker 的跨 engagement 记忆并收敛其默认工具面：读上下文、跨 work 复盘属规划职责，worker 只管单条意图的执行与写回。
-- 精简 worker 默认提示词；`get_worker_output` 移除 `terminated` 与 `worker_name` 字段；精简 `insert_assets` / `list_assets` 的描述。
+- close worker ofcross engagement memoryandreceive敛thatdefaulttoolface：readabovebelowtext、cross work repeatdiskbelongplanning职责，worker only管singleitemintentofexecutionandwriteback。
+- 精简 worker defaultpromptword；`get_worker_output` remove `terminated` and `worker_name` field；精简 `insert_assets` / `list_assets` ofdescription。
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复 work 因**空转回合**提前中断的问题：模型有时会用一整轮只输出思考，既不给正文也不调工具，此时 harness 看到的是一次自然结束（`end_turn` 且无 `tool_use`），直接以 `completed` + 空总结收场——一条还没做完的意图就断在半路，表现为「任务正常结束但没有任何文字总结」。五层 LLM 重试一层都够不着它：它不是错误，同 provider 安全窗口重试的入口是"流失败"，熔断在 `err == nil` 时直接判成功，意图重跑只认 `model_error`；SDK 的空响应重试也够不着，因为那层以"有没有 yield 过事件"判空，而思考增量本身就是事件。现在 work 的 Stop 钩子会识别这种回合并注入一条续跑指令，让模型带着已经产出的思考继续执行下一步——刻意不选"原样重发"，因为这类空转通常由提示词与上下文形状决定，是稳定行为而非随机抽风，重发只会让模型再想一遍。
-- 次数复用 LLM 页「重试与退避」里的**空响应重试次数**（两者都在回答"模型完成了却没产出实质内容"，只是判据与手段不同），默认 2 次，填 `-1` 即关掉、退回原先"空转即收场"的行为。它是一条意图的**总量**上限而非连续次数：harness 自身已限死连续空转只推一次，只有真正发生过工具回合配额才刷新，所以这个数挡的是「工具 → 空转 → 推 → 工具 → 空转」这类循环把意图预算耗光。触发时日志记 `[work <worker> · #<意图>] 空转回合…注入续跑指令 (n/N)`。设计见 `docs/LLM重试设计.md` §1.1。
-- 修复长对话下 `/btw` 的上下文预算与输入布局；非安全上下文（非 HTTPS 访问）降级生成旁路请求 ID。
+- fixed work because**emptyconvertbackmerge**mentionfrontinbreakofissue：modelhavewhensessionuseonewholeroundonlyoutputthink，sincenottobodyalsonottunetool，thiswhen harness looktoofisonesecondaryself然end（`end_turn` andno `tool_use`），directby `completed` + emptysummaryreceive场——oneitemstillnotdocompleteofintentthenbreakin半route，tableappearis「taskcorrectusuallyendbutnoanytextcharactersummary」。fivelayer LLM retryonelayerall够not着it：itnotiserror，same provider safefullwindowretryofenterportis"flowfailed"，熔breakin `err == nil` whendirectjudgesuccess，intentheavyrunonlyrecognize `model_error`；SDK ofemptyresponseretryalso够not着，becauseisthatlayerby"haveno yield passedevent"judgeempty，andthinkincreasevolumethisbodythenisevent。appearin work of Stop 钩subsessionidentifythistypebackmergeandinjectiononeitemcontinueruninstruction，letmodelcarry着alreadythroughproduceoutputofthinkcontinueexecutionbelowonestep——刻meaningnotselect"as isheavysend"，becauseisthisclassemptyconvertpassusuallybypromptwordandabovebelowtextshapedecideset，isstablesetrowisandnonrandommachine抽风，heavysendonlysessionletmodelagain想one遍。
+- secondarycountrepeatuse LLM page「retryandexitavoid」hereof**emptyresponseretrysecondarycount**（twooneallinbackanswer"modelcomplete了yetnotproduceoutputreal质content"，onlyisjudgeaccording toandhandsegmentnotsame），default 2 secondary，fill `-1` i.e.closedrop、exitbackoriginalfirst"emptyconverti.e.receive场"ofrowis。itisoneitemintentof**totalvolume**limitandnoncontinuoussecondarycount：harness itselfalreadylimit死continuousemptyconvertonlypushonesecondary，onlyhavetruecorrecthappenpassedtoolbackmergeallocateforeheadjustrefresh，sothiscountcount挡ofis「tool → emptyconvert → push → tool → emptyconvert」thisclass循环tointentpredictcalculate耗光。triggerwhenlogrecord `[work <worker> · #<intent>] emptyconvertbackmerge…injectioncontinueruninstruction (n/N)`。setcountsee `docs/LLMretrysetcount.md` §1.1。
+- fixedlongforwordbelow `/btw` ofabovebelowtextpredictcalculateandinputclothscope；nonsafefullabovebelowtext（non HTTPS access）lowerlevelgeneratebesiderouterequest ID。
 
-### 流量
+### traffic
 
-#### 新增的功能
+#### newoffeature
 
-- 漏洞支持**关联多条流量证据**，可排序、加备注、按角色区分（请求/响应/佐证）。
-- 报告 Agent 会在写报告前**自动关联**相关流量证据。
-- 新增 Agent **流量绑定开关**，并补齐证据在 Agent 之间的交接。
+- vulnerabilitysupport**relationshipmultipleitemtrafficevidence**，canarrangesequence、addnote、byroleareadivide（request/response/佐proof）。
+- report Agent sessioninwritereportfront**automaticrelationship**each otherclosetrafficevidence。
+- new Agent **trafficbindopenclose**，andrepaircompleteevidencein Agent betweenofexchangeconnect。
 
-### 任务
+### task
 
-#### 新增的功能
+#### newoffeature
 
-- 支持**会话级漏洞复测**：复测跑在独立 Agent 会话里，列表与详情显示运行状态。
+- support**sessionlevelvulnerabilityretest**：retestruninstandalone Agent sessionhere，columntableanddetailsshowrunstatus。
 
-### 拦截
+### intercept
 
-#### 新增的功能
+#### newoffeature
 
-- 审批记录新增**详情与执行审计**：可查看工具请求上下文、模型/规则初判、执行输出与参数指纹。
+- approvalrecordnew**detailsandexecutionaudit**：canviewtoolrequestabovebelowtext、model/rulethenbeginningjudge、executionoutputandparameterfingerprint。
 
-### 资产
+### asset
 
-#### 新增的功能
+#### newoffeature
 
-- 任务测试资产支持 **DSL 搜索**。
+- tasktestassetsupport **DSL search**。
 
 ### LLM
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复测试连接未补发自定义会话头，导致 opencode zen 返回 400 的问题。
+- fixedtestconnectionnotrepairsendcustomsessionhead，guidecause opencode zen return 400 ofissue。
 
-### 网络
+### network
 
-#### 新增的功能
+#### newoffeature
 
-- MCP 的 HTTP 传输支持**跳过 TLS 证书校验**，便于接入自签证书的服务。
+- MCP of HTTP transmitsupport**skippassed TLS certificatecheck**，便atconnectenterself签certificateofservice。
 
 ### UI
 
-#### 新增的功能
+#### newoffeature
 
-- 会话列表按 Agent 分组，支持展开收起与独立置顶；对话支持按 Agent 筛选。
-- 攻击链路图渲染压缩（digest）节点，并收缩其成员。
+- sessioncolumntableby Agent dividegroup，supportdisplayopencollapseandstandalonepin；forwordsupportby Agent filter。
+- attack chainrouteimagerendercompress（digest）node，andreceive缩thatbecome员。
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复登录凭据不同步导致的白屏。
-- 拦截提示文案改为明确标示「平台管控」，避免被误读成目标侧的防御。
+- fixedlogincredentialnotsyncguidecauseofwhite屏。
+- interceptprompttext案changeisclarifymarkshow「platform管control」，avoidbymistakereadbecometargetsideofdefense。
 
-### 部署与更新
+### deployandupdate
 
-#### 新增的功能
+#### newoffeature
 
-- 支持**页面一键更新**：系统配置页新增「版本与更新」卡片，顶栏在有新版时亮出提示。流程为下载发布包 → 校验 `SHA256SUMS` → 冒烟测试 → 暂存 → 退出由守护脚本重新拉起完成换装，页面自动刷新。
-- 新增守护启动脚本 `start.sh` / `start.bat` 作为正式启动入口（发布包与 Docker 镜像均已带上，`install.sh` 不变），按退出码决定是否重新拉起，并负责把 SIGTERM 转发给 artex。校验与换装逻辑都在 Go 里，脚本保持傻瓜化。
-- 失败自动兜底：校验或冒烟不通过就丢弃、继续跑当前版本；新版连续 3 次启动失败则回滚上一版本。设置页另有手动回滚（注意数据库结构不会回退）。
-- 更新只认 GitHub 域名且强制 HTTPS，发布源不可配置；开发构建禁用一键更新。GitHub 查询结果缓存 30 分钟，避免顶栏提示耗尽 API 配额。
+- support**pageonekeyupdate**：systemconfigurationpagenew「versionandupdate」card，topbarinhavenewversionwhen亮outputprompt。processisdownloadsendclothpackage → check `SHA256SUMS` → 冒烟test → temporaryexist → exitoutputby守护scriptthisheavynewpullstartcompleteswitchinstall，pageautomaticrefresh。
+- new守护startscriptthis `start.sh` / `start.bat` doiscorrecttypestartenterport（sendclothpackageand Docker imageequalalreadycarryabove，`install.sh` notchange），byexitoutputcodedecidesetiselseheavynewpullstart，and负责to SIGTERM convertsendto artex。checkandswitchinstall逻辑allin Go here，scriptthismaintain傻瓜transform。
+- failedautomaticfallback：checkor冒烟notpasspassedthendiscard、continueruncurrentversion；newversioncontinuous 3 secondarystartfailedthenrollbackaboveoneversion。settingspageotherhavemanualrollback（注meaningdatabasestructurewill notbackexit）。
+- updateonlyrecognize GitHub domainandstrongmake HTTPS，sendclothsourcenotcanconfiguration；opensendconstructbuildprohibituseonekeyupdate。GitHub checkinquireresultbufferexist 30 minute，avoidtopbarprompt耗尽 API allocateforehead。
 
-#### 已知限制
+#### alreadyknowlimit
 
-- Docker 下只换程序、不换镜像：工具链不会跟着升级，且重建容器会退回镜像自带版本，需要时仍用 `docker compose pull artex`。
-- 不同步发布包里的 `skills/`，新版新增的内置 skill 不会自动生效。
-- 更新即重启，会中断正在运行的任务。
+- Docker belowonlyswitchjourneysequence、notswitchimage：toolchainwill notfollow着upgradelevel，andheavybuildallowdevicesessionexitbackimageselfcarryversion，needneedwhenstilluse `docker compose pull artex`。
+- notsyncsendclothpackagehereof `skills/`，newversionnewofbuilt-in skill will notautomatictake effect。
+- updatei.e.heavystart，sessioninbreakcorrectinrunoftask。
 
-### 依赖
+### dependency
 
-#### 修改的功能
+#### modifyoffeature
 
-- 升级 norma 至 v0.3.7。
+- upgradelevel norma 至 v0.3.7。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@RuoJi6](https://github.com/RuoJi6)
@@ -586,71 +586,71 @@
 
 ### LLM
 
-#### 新增的功能
+#### newoffeature
 
-- LLM 页新增「重试与退避」标签页：五层重试的**次数**与**间隔**都可以配。一次模型调用的失败由内到外经过建连重试（SDK，流开始前的连接重置 / 超时 / 429 / 5xx）、空响应重试（SDK，正常结束却没有任何内容，仅 openai 格式）、同 provider 安全窗口重试（未向调用方交付任何输出前的断流重放）、轮询熔断（连续失败到阈值就冷却跳过）、意图重跑（worker 以 model_error 收场后整条意图重跑）五层，内层用尽才轮到外层。每层两个旋钮，语义统一：留空 = 用原本的默认次数与指数退避；填次数就用该次数；填间隔就把指数退避换成固定间隔；填 -1 = 关掉这层重试。前三层跟着端点走，可在每个模型配置里逐字段覆盖全局默认（只钉间隔的仍继承全局次数）；熔断与意图重跑是进程级语义，只有全局一份。保存后热生效，不需要重启。全部留空即当前行为，旧库升级后逐字节不变（新列默认 0、settings 键不存在即全默认）。连接测试刻意不带这些参数——它有 30s 硬超时，叠上用户配的重试只会把能用的端点测成超时失败。设计见 `docs/LLM重试设计.md`。
-- 每个 LLM 配置支持自定义**会话头**（`session_header_key`）：非空时每次 LLM 请求都会带上该 HTTP 头，头值为当前运行的 session id（chat 会话为 `conv-<id>`、worker 为 `exp<x>-worker-i<intent>` 等），用于某些按 session-id 头做提示缓存 / 粘性路由的网关。实现上从请求 context 里读取 session id 注入，无需改 norma，同一共享 provider 也能按会话发出不同头值。旧库带迁移，前端 LLM 配置弹窗新增输入框。
+- LLM pagenew「retryandexitavoid」labelpage：fivelayerretryof**secondarycount**and**interval**allcanbyallocate。onesecondarymodelcalloffailedbyinsidetooutsidethroughpassedbuildconnectretry（SDK，flowstartfrontofconnectionreset / timeout / 429 / 5xx）、emptyresponseretry（SDK，correctusuallyendyetnoanycontent，only openai format）、same provider safefullwindowretry（nottowardscallwaydeliveranyoutputfrontofbreakflowheavyput）、roundinquire熔break（continuousfailedto阈valuethen冷yetskippassed）、intentheavyrun（worker by model_error receive场afterwholeitemintentheavyrun）fivelayer，insidelayeruse尽justroundtooutsidelayer。eachlayertwocount旋钮，semanticsystemone：keepempty = useoriginalthisofdefaultsecondarycountandpointcountexitavoid；fillsecondarycountthenusethissecondarycount；fillintervalthentopointcountexitavoidswitchbecomesolidsetinterval；fill -1 = closedropthislayerretry。frontthreelayerfollow着endpointgo，canineachmodelconfigurationhereone by onefieldcoveragefullscopedefault（only钉intervalofstillinheritfullscopesecondarycount）；熔breakandintentheavyrunisprocesslevelsemantic，onlyhavefullscopeoneportion。saveafter热take effect，notneedneedheavystart。allkeepemptyi.e.currentrowis，oldlibraryupgradelevelafterone by onebytenotchange（newcolumndefault 0、settings keynot existini.e.fulldefault）。connectiontest刻meaningnotcarrythissomeparameter——ithave 30s hardtimeout，叠aboveuserallocateofretryonlysessiontocanuseofendpointtestbecometimeoutfailed。setcountsee `docs/LLMretrysetcount.md`。
+- each LLM configurationsupportcustom**sessionhead**（`session_header_key`）：nonemptywheneachsecondary LLM requestallsessioncarryabovethis HTTP head，headvalueiscurrentrunof session id（chat sessionis `conv-<id>`、worker is `exp<x>-worker-i<intent>` etc），useatsomeby session-id headdopromptbufferexist / 粘abilityroutebyofnetclose。implementabovefromrequest context hereread session id injection，no need tochange norma，sameonetotalenjoy provider alsocanbysessionsendoutputnotsameheadvalue。oldlibrarycarry迁move，frontend LLM configuration弹窗newinputframe。
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复保存 LLM 配置时因会话头字段为空直接报 `23502` 的问题：该列是 `NOT NULL DEFAULT ''`，此前误套 `NULLIF($n,'')` 把未填写的会话头写成 NULL 触发非空约束，现按空串语义直接传参。
+- fixedsave LLM configurationwhenbecausesessionheadfieldisemptydirectreport `23502` ofissue：thiscolumnis `NOT NULL DEFAULT ''`，thisfrontmistakeset `NULLIF($n,'')` tonotfillwriteofsessionheadwritebecome NULL triggernonemptyconstraint，appearbyemptystringsemanticdirectpassjoin。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- 墙钟超时改为**就地收尾**：依赖 norma v0.3.6，`MaxDuration` 到点会打断正在跑的工具并在活 ctx 上按收尾轮数续跑（写回已识别内容 + 总结，终态为 timeout），不再依赖 worker/planner 各自的 `maxDur+90s` 外部硬 ctx 把卡住的 run 直接杀成 `aborted_tools`。chat 走同一 harness 自动获得同样行为，mainagent 无 `MaxDuration` 不受影响。
-- 停摆兜底：planner 在心跳 / 无变动唤醒且全图已无任何 open 或 running 意图时，开场白改为停摆告警，明确告知无 worker 在跑、无排队方向，本轮必须产出一个或多个互不重复的新意图（不得产出 0 意图）。
+- 墙钟timeoutchangeis**thengroundwrap up**：dependency norma v0.3.6，`MaxDuration` topointsessionhitbreakcorrectinrunoftoolandinlive ctx abovebywrap uproundcountcontinuerun（writebackalreadyidentifycontent + summary，final stateis timeout），notagaindependency worker/planner respectiveof `maxDur+90s` externalhard ctx to卡住of run direct杀become `aborted_tools`。chat gosameone harness automatic获getsamesamplerowis，mainagent no `MaxDuration` notreceiveaffect。
+- stop摆fallback：planner inheartskip / nochangemoveawakeandfullimagealreadynoany open or running intentwhen，open场whitechangeisstop摆alert，clarify告knowno worker inrun、noarrangequeuedirection，thisroundmustproduceoutputonecountormultiple互notrepeatofnewintent（notgetproduceoutput 0 intent）。
 
-#### 修改的功能
+#### modifyoffeature
 
-- worker 提示词重构：意图 / 启动指令 / 锚定资产原始 JSON 移入 system prompt，每轮重拼、绝不被 compaction 压掉，续跑也不依赖 transcript 首消息留存；启动 user 消息瘦身为仅全局态势 overview（可降级、容忍 stale）。代价是 system 混入 per-intent 数据、失去跨意图缓存复用，是「不丢意图」的刻意取舍。
-- 精简 planner / worker 默认正文并修正若干实战问题：planner 对 `recent_done` 按状态区分（blocked/exhausted 先查 trace 再决定，不当死路也不无脑重跑）、否定结论改为「观察 / 存疑、非定论」且采信前看 evidence、目标未达成且无 open/running 意图必须产出（硬底线）、深度优先于覆盖度；worker 否定类结论只写「观察 + 试探性读法」、判决权归 planner，跨意图线索写进 fact 的 summary 交规划者、不自己追。reseed 会把新默认作为新版本追加并切过去，用户自定义 / 旧版本保留在历史可回滚。
-- 收敛 work agent 默认工具集与资产写回提示：worker 只负责单条意图的执行与写回，读上下文 / 跨 work 复盘属规划职责，故从其默认工具移除 `list_facts` / `node_detail` / `list_companies` 及跨 work 检索（`search_all_worker_traces` / `list_worker_traces` / `get_worker_trace`），只留 `list_findings`（报漏洞前查重）+ `add_finding` / `record_fact` + `insert_assets` / `list_assets`；提示词删掉与 `insert_assets` schema 冲突的陈旧字段说明（`type=tech`/`on_url`/`props`）。旧库带一次性迁移剥离对应绑定，planner/main 的同名绑定不动。
+- worker promptwordheavyconstruct：intent / startinstruction / anchorsetassetoriginal JSON moveenter system prompt，eachroundheavyspell、absolutelynotby compaction compressdrop，continuerunalsonotdependency transcript firstmessagekeepexist；start user message瘦bodyisonlyfullscopesituation overview（canlowerlevel、allow忍 stale）。generationpriceis system 混enter per-intent data、losegocrossintentbufferexistrepeatuse，is「notloseintent」of刻meaningget舍。
+- 精简 planner / worker defaultbodyand修correctif干real战issue：planner for `recent_done` bystatusareadivide（blocked/exhausted firstcheck trace againdecideset，notwhen死routealsonotno脑heavyrun）、elsesetconclusionchangeis「观察 / exist疑、nonset论」and采信frontlook evidence、targetnotreachbecomeandno open/running intentmustproduceoutput（hard底thread）、deepdegreeexcellentfirstatcoveragedegree；worker elsesetclassconclusiononlywrite「观察 + 试探abilityreadway」、judgedecide权return planner，crossintentthreadsearchwriteenter fact of summary exchangeplanningone、notselfself追。reseed sessiontonewdefaultdoisnewversionappendandcutpassedgo，usercustom / oldversionkeepinhistorycanrollback。
+- receive敛 work agent defaulttoolcollectandassetwritebackprompt：worker only负责singleitemintentofexecutionandwriteback，readabovebelowtext / cross work repeatdiskbelongplanning职责，故fromthatdefaulttoolremove `list_facts` / `node_detail` / `list_companies` andcross work search（`search_all_worker_traces` / `list_worker_traces` / `get_worker_trace`），onlykeep `list_findings`（reportvulnerabilityfrontcheckheavy）+ `add_finding` / `record_fact` + `insert_assets` / `list_assets`；promptworddeletedropand `insert_assets` schema 冲突of陈oldfieldinstruction（`type=tech`/`on_url`/`props`）。oldlibrarycarryonesecondaryability迁move剥离forshouldbind，planner/main ofsamenamebindnotmove。
 
-### 探索图
+### explorationimage
 
-#### 新增的功能
+#### newoffeature
 
-- **探索图冷节点压缩（cold-digest）**：把老且长期不活跃的意图 / 事实折叠成 digest 节点在 `graph_overview` 里展示，原始节点永久保留、按 id 可完整还原（存储无损、只压呈现、折叠可逆）。冷热判定按逆向可达 + 任一活分支即热，配 R=6 轮防抖与连通分量分组；后台压缩（minor 折未覆盖冷块、major 回源重压合并碎片）带活跃度复核与冷却互斥，绝不上热路径也绝不覆盖已复活节点。概览侧提供 `cold_digests` 与按资产索引的 `cold_index`，`expand_digest` / `expand_index` 负责还原。关联 / 继承任务的概览同样复用其自身折叠视图，`expand_digest` 支持跨任务只读还原。`expand_digest` / `expand_index` 只给 planner 与 main agent，不给 worker。均带旧库迁移。
-- `graph_overview` 全量输出 `finding_list`：findings 是任务最高价值产物且单任务通常不多，改为在概览里全量带出（不像 facts 只给最近窗口），planner/worker 每轮即可一眼看全所有确认漏洞，无需再调 `list_findings`。每条精简为 `{id, summary, evidence?, from_intent?, assets?}`，其中受影响资产直接给可读内容（url / 域名 / ip:port）而非裸 id。
+- **explorationimage冷nodecompress（cold-digest）**：to老andlong-termnotactiveofintent / fact折叠become digest nodein `graph_overview` hereshow，originalnodepermanentkeep、by id cancompleterestore（exist储no损、onlycompress呈appear、折叠can逆）。冷热determineby逆towardscanreach + 任onelivedivide支i.e.热，allocate R=6 round防抖andconnectpassdividevolumedividegroup；afterplatformcompress（minor 折notcoverage冷chunk、major backsourceheavycompressmergeand碎片）carryactivedegreerepeatcoreand冷yet互斥，absolutelynotabove热pathalsoabsolutelynotcoveragealreadyrepeatlivenode。概览sidementionsupply `cold_digests` andbyassetsearchintroduceof `cold_index`，`expand_digest` / `expand_index` 负责restore。relationship / inherittaskof概览samesamplerepeatusethatitself折叠viewimage，`expand_digest` supportcrosstaskonlyreadrestore。`expand_digest` / `expand_index` onlyto planner and main agent，notto worker。equalcarryoldlibrary迁move。
+- `graph_overview` fullvolumeoutput `finding_list`：findings istaskmosthighpricevalueartifactandsingletaskpassusuallynotmultiple，changeisin概览herefullvolumecarryoutput（not像 facts onlytomostnearwindow），planner/worker eachroundi.e.canone眼lookfullallconfirmvulnerability，no need toagaintune `list_findings`。each精简is `{id, summary, evidence?, from_intent?, assets?}`，thatinreceiveaffectassetdirecttocanreadcontent（url / domain / ip:port）andnonnaked id。
 
-#### 修改的功能
+#### modifyoffeature
 
-- `graph_overview` 不再平铺 `hosts`：coverage 块移除 host 列表（大范围任务里每轮最多携带 500 个 host 字符串，对规划决策价值有限），只保留 `host_count`，具体主机按需 `list_assets` 查。新增顶层 `done_intents_total`（已结束意图总数），与被截断到 ≤15 的 `recent_done_intents` 平行，让 planner 去重时知道有无被截。
+- `graph_overview` notagain平铺 `hosts`：coverage chunkremove host columntable（bigscopetaskhereeachroundmostmultiple携carry 500 count host characterstring，forplanningdecisionpricevaluehavelimit），onlykeep `host_count`，toolbodyhostbyneed `list_assets` check。newtoplayer `done_intents_total`（alreadyendintenttotalcount），andbytruncateto ≤15 of `recent_done_intents` 平row，let planner goheavywhenknowhavenoby截。
 
-### 工具
+### tool
 
-#### 修改的功能
+#### modifyoffeature
 
-- `add_company_scope` 默认绑定由 worker 改为 planner：定义企业资产范围属规划 / 主控 / Auto 的职责，worker 只执行探索。新库 seed 默认绑定为 mainagent/planner/auto，老库带一次性迁移。
-- planner 默认绑定 `list_assets`：现同时具备 `list_assets`（DSL 全库检索）与 `list_untested_assets`（范围内未测），老库一次性回填、不覆盖用户解绑。
+- `add_company_scope` defaultbindby worker changeis planner：defineenterpriseassetscopebelongplanning / maincontrol / Auto of职责，worker onlyexecutionexploration。newlibrary seed defaultbindis mainagent/planner/auto，老librarycarryonesecondaryability迁move。
+- planner defaultbind `list_assets`：appearsamewhenpossess `list_assets`（DSL fulllibrarysearch）and `list_untested_assets`（scopeinsidenottest），老libraryonesecondaryabilitybackfill、notcoverageuserunbind。
 
-### 任务
+### task
 
-#### 新增的功能
+#### newoffeature
 
-- 任务列表新增「运行中 Worker」列：统计该任务下 `state='running'` 的意图节点数，口径与任务详情页概览的「运行中 Worker」完全一致，无运行中 Worker 时显示 0。
+- taskcolumntablenew「running Worker」column：systemcountthistaskbelow `state='running'` ofintentnodecount，port径andtaskdetailspage概览of「running Worker」completefullonecause，norunning Worker whenshow 0。
 
-### 网络
+### network
 
-#### 新增的功能
+#### newoffeature
 
-- 新增**全局出口代理**配置：所有目标流量可经统一的全局代理出网（http/https/socks5，支持 `user:pass`）。开启流量捕获时作为 MITM 记录代理的上游（流量照录再经代理出网，拦截与透传两条路径都走上游、不泄露源 IP）；关闭捕获时直接注入 agent 的 bash 环境与 WebFetch（`proxyEnv` 增加 `ALL_PROXY` 支持 socks5）。配置存于 settings KV 表（无需迁移），前端系统配置页新增「全局代理」卡片，与网络搜索代理、LLM 代理相互独立。
+- new**fullscopeoutputportproxy**configuration：alltargettrafficcanthroughsystemoneoffullscopeproxyoutputnet（http/https/socks5，support `user:pass`）。openstarttraffic捕获whendois MITM recordproxyofabove游（trafficlightrecordagainthroughproxyoutputnet，interceptand透passtwoitempathallgoabove游、notleaksource IP）；close捕获whendirectinjection agent of bash environmentand WebFetch（`proxyEnv` increaseadd `ALL_PROXY` support socks5）。configurationexistat settings KV table（no need to迁move），frontendsystemconfigurationpagenew「fullscopeproxy」card，andnetworksearchproxy、LLM proxyeach other互standalone。
 
 ### UI
 
-#### 修复的问题
+#### fixedofissue
 
-- 修正意图状态标签的语义错误：`exhausted`「已穷尽」→「预算耗尽」（实为达步数 / 时间预算被中途掐断、只写回部分结果，并非该方向已探尽）、`blocked`「被拦截」→「执行出错」（实为模型 / API / 网络故障重试用尽、意图基本没真正探成，并非目标 / WAF 拦截），并补上此前缺失的 `stopped`「已停止」（用户手动停止的 work）。
+- 修correctintentstatuslabelofsemanticerror：`exhausted`「already穷尽」→「predictcalculate耗尽」（realisreachstepcount / whentimepredictcalculatebyin途掐break、onlywritebacksomeresult，andnonthisdirectionalready探尽）、`blocked`「byintercept」→「executionerror」（realismodel / API / networkfailureretryuse尽、intentbasethisnottruecorrect探become，andnontarget / WAF intercept），andrepairabovethisfrontlackloseof `stopped`「alreadystopped」（usermanualstoppedof work）。
 
-### 依赖
+### dependency
 
-#### 修改的功能
+#### modifyoffeature
 
-- 升级 norma 至 v0.3.4：MCP 工具输出增加截断与落盘（见 `651b961`），后续 v0.3.6 支撑墙钟就地收尾。
+- upgradelevel norma 至 v0.3.4：MCP tooloutputincreaseaddtruncateandfalldisk（see `651b961`），aftercontinue v0.3.6 支撑墙钟thengroundwrap up。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
@@ -658,61 +658,61 @@
 
 ### LLM
 
-#### 新增的功能
+#### newoffeature
 
-- 模型配置新增「输出上限」，并可选择上限用哪个请求字段名：上限限制单次回复最多生成多少 token，随每次请求发出，0（默认）= 不发送该字段、由服务端默认值决定；它与「上下文窗口」是两回事——后者是模型总容量，只在本地用来算压缩阈值，不出现在请求里。字段名开关仅对 `openai`（Chat Completions）格式有意义：空（默认）发 `max_tokens`，绝大多数兼容网关只认它；OpenAI 官方推理模型（o 系列 / GPT-5）反过来只认 `max_completion_tokens`，收到 `max_tokens` 会直接报 `unsupported_parameter`，这类端点需手动切到新字段。两种格式各自定死了字段名（Anthropic 为 `max_tokens`、Responses API 为 `max_output_tokens`），故非 openai 格式该开关置灰并在保存时清空。同时补上一条此前从未接通的链路：planner / worker / chat / 主 Agent / 目标拆解五处都没设过输出上限，openai 系压根不发、Anthropic 走 SDK 的 8192 兜底，光加配置项而不接这条线，填了数字也不会生效；现在取值与「流式输出」一样按配置每轮解析，故障转移切换后下一轮即生效。旧库升级后行为完全不变（新列默认 0 与空字段名）。
-- 后台点「测试」时把每次 HTTP 尝试的状态码与网关原始响应体打进服务端日志（响应体裁到 4K），便于诊断 401、额度文案、空帧、返回 HTML 页面等情况，不再只能看到 UI 折叠后的 ok / err。该日志不依赖「LLM 记录」开关。
+- modelconfigurationnew「outputlimit」，andoptional择limitusewhichcountrequestfieldname：limitlimitsinglesecondaryreplymostmultiplegeneratemultiple少 token，randomeachsecondaryrequestsendoutput，0（default）= notsendthisfield、byserviceenddefaultvaluedecideset；itand「abovebelowtextwindow」istwoback事——afteroneismodeltotalallowvolume，onlyinthisgroundusecomecalculatecompress阈value，notappearinrequesthere。fieldnameopencloseonlyfor `openai`（Chat Completions）formathavemeaningmeaning：empty（default）send `max_tokens`，absolutelybigmultiplecountcompatiblenetcloseonlyrecognizeit；OpenAI officialwayinferencemodel（o 系column / GPT-5）reversepassedcomeonlyrecognize `max_completion_tokens`，receiveto `max_tokens` sessiondirectreport `unsupported_parameter`，thisclassendpointneedmanualcuttonewfield。twotypeformatrespectiveset死了fieldname（Anthropic is `max_tokens`、Responses API is `max_output_tokens`），故non openai formatthisopencloseset灰andinsavewhenclear。samewhenrepairaboveoneitemthisfrontfromnotconnectpassofchainroute：planner / worker / chat / main Agent / targetdecomposefiveplaceallnotsetpassedoutputlimit，openai 系compressrootnotsend、Anthropic go SDK of 8192 fallback，光addconfigurationitemandnotconnectthisitemthread，fill了countcharacteralsowill nottake effect；appearingetvalueand「streamingoutput」onesamplebyconfigurationeachroundparse，failuretransferswitchafterbelowoneroundi.e.take effect。oldlibraryupgradelevelafterrowiscompletefullnotchange（newcolumndefault 0 andemptyfieldname）。
+- afterplatformpoint「test」whentoeachsecondary HTTP attemptofstatuscodeandnetcloseoriginalresponsebodyhitenterserviceendlog（responsebody裁to 4K），便at诊break 401、foreheaddegreetext案、empty帧、return HTML pageetc情况，notagainonlycanlookto UI 折叠afterof ok / err。thislognotdependency「LLM record」openclose。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 任务 LLM 配置链改为任何状态都可修改，不再限制「运行中 / 暂停 / 配置链耗尽」：任务结束（done / failed / timeout）后主 Agent 对话仍走这条链，链上模型出问题时原先既不能改也就没法继续交互。后端 HTTP 与 DB 事务两处终态拦截一并去掉，前端弹窗对终态任务也开放编辑与保存。终态任务保存时不再重开额度阻塞意图（那些意图会被挪到 open，既没有 worker 执行、也不再满足「重跑意图」的条件），想继续跑仍走重跑意图 / 新增目标，由它们把任务重新拉回运行态。
+- task LLM configurationchainchangeisanystatusallcanmodify，notagainlimit「running / paused / configurationchain耗尽」：taskend（done / failed / timeout）aftermain Agent forwordstillgothisitemchain，chainabovemodeloutputissuewhenoriginalfirstsincecannotchangealsothennotwaycontinueinteractive。afterend HTTP and DB transactiontwoplacefinal stateinterceptoneandremove，frontend弹窗forfinal statetaskalsoopeneditandsave。final statetasksavewhennotagainheavyopenforeheaddegree阻塞intent（thatsomeintentsessionby挪to open，sinceno worker execution、alsonotagainfullsufficient「heavyrunintent」ofitemitem），想continuerunstillgoheavyrunintent / newtarget，byit们totaskheavynewpullbackrunstate。
 
 ### Agent
 
-#### 修改的功能
+#### modifyoffeature
 
-- 「给运行中的 Worker 发消息调方向」改为复用已有的暂停 / 恢复 + transcript resume 机制，行为与主 Agent 对话一致：此前走的是一套自建的介入持久化协议，牵动调度屏障、恢复流程与十余处活动查询过滤。现在消息经下一轮输入注入，意图在专属 goroutine 里直接跑，不受 3 槽 worker 池限制、随发随跑；前端保留消息框并恢复「直接继续」按钮，发送改由 SSE 承载。无 DB schema 改动。取舍：消息仅存内存、不做崩溃恢复，且发消息时该任务可能瞬时超并发一个 worker（低频场景，可接受）。
+- 「torunningof Worker sendmessagetunedirection」changeisrepeatusealreadyhaveofpaused / restore + transcript resume mechanism，rowisandmain Agent forwordonecause：thisfrontgoofisonesetselfbuildof介enterpersistenttransformprotocol，牵movetunedegree屏障、restoreprocessandtenremainingplacelivemovecheckinquirepassedfilter。appearinmessagethroughbelowoneroundinputinjection，intentin专belong goroutine heredirectrun，notreceive 3 槽 worker 池limit、randomsendrandomrun；frontendkeepmessageframeandrestore「directcontinue」button，sendchangeby SSE 承载。no DB schema changemove。get舍：messageonlyexistinsideexist、notdo崩溃restore，andsendmessagewhenthistaskcancan瞬whenexceedandsendonecount worker（low频scenario，canconnectreceive）。
 
-### 任务
+### task
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复归档大型任务时内存耗尽（OOM）崩溃的问题：归档改为流式写入快照，不再把整个任务一次性读进内存；同时补齐冷归档路径上的三处恢复缺口——现代安装的流量只存在 SQLite 里，此前在 PostgreSQL 提交与 SQLite 提交之间崩溃会让已归档任务的流量滞留在热存储且无从恢复，现在无论有无历史目录都会写暂存日志，缺失的 `journal.json` 也按可丢弃处理。
-- 修复任务较多时系统卡顿的问题：加载对话与加载界面存在明显延迟。任务列表、任务上下文与探索记录的查询一并优化，前端的仪表盘、对话页与任务详情页同步减少了重复请求。
+- fixedarchivebig型taskwheninsideexist耗尽（OOM）崩溃ofissue：archivechangeisstreamingwriteentersnapshot，notagaintowholecounttaskonesecondaryabilityreadenterinsideexist；samewhenrepaircomplete冷archivepathaboveofthreeplacerestorelackport——appeargenerationsafeinstalloftrafficonlyexistin SQLite here，thisfrontin PostgreSQL submitand SQLite submitbetween崩溃sessionletalreadyarchivetaskoftraffic滞keepin热exist储andnofromrestore，appearinno论havenohistorydirectoryallsessionwritetemporaryexistlog，lackloseof `journal.json` alsobycandiscardprocess。
+- fixedtask较multiplewhensystem卡顿ofissue：loadforwordandloadboundaryfaceexistinbrightshowdelay。taskcolumntable、taskabovebelowtextandexplorationrecordofcheckinquireoneandoptimized，frontendof仪tabledisk、forwordpageandtaskdetailspagesync减少了repeatrequest。
 
-### 资产
+### asset
 
-#### 修改的功能
+#### modifyoffeature
 
-- 去掉企业资产范围「最多 256 条规则」的限制：逐个 IP / 域名录入范围的企业很容易撞上这个上限，撞上之后只能拆成多个企业，而范围本身并不因为条数多就更慢。前后端与 demo mock 三处上限一并移除，单条规则仍限 1024 字符，请求正文 2 MiB 的上限保留作兜底（约合四五万条规则）。
+- removeenterpriseassetscope「mostmultiple 256 itemrulethen」oflimit：one by onecount IP / domainrecordenterscopeofenterprise很allow易撞abovethiscountlimit，撞aboveofafteronlycansplitbecomemultipleenterprise，andscopethisbodyandnotbecauseisitemcountmultiplethenmore慢。frontafterendand demo mock threeplacelimitoneandremove，singleitemrulethenstilllimit 1024 character，requestbody 2 MiB oflimitkeepdofallback（约mergefourfiveten thousanditemrulethen）。
 
-### 技能
+### 技can
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复上传技能压缩包报「上传失败：zip: unsupported compression」的问题：Go 标准库只内置 Store / Deflate 两种解压器，压缩软件在非默认档位下写出的 bzip2、Zstandard 包一律解不开。现在补上这两种解压器（纯 Go 实现，不引新的外部依赖）；Deflate64 / LZMA / XZ / PPMd 等确实解不了的方式，以及加密压缩包，改为在解压前就报出中文提示，直接点名是哪个文件用了哪种压缩方式、该怎么重新打包，不再把底层英文错误甩给用户。
-- 修复技能内文件名校验把中文文件名判为非法的问题：路径校验原先是 `[A-Za-z0-9-_./]` 的 ASCII 白名单，压缩包里只要有一个中文命名的文件（`参考/说明.md` 之类），整包上传就会以「压缩包含非法路径」失败。改为 Unicode 黑名单：允许各种语言的文件名与空格，仍然拒绝控制字符、非法 UTF-8、零宽与双向控制字符（RLO 文件名伪装）、`\ % # ? * : " < > |` 以及 `..` / 绝对路径 / 空路径段，防目录穿越的行为不变。技能名同样放开——ASCII 仍限小写字母、数字与连字符（agentskills.io 规范），中文等非 ASCII 字母可直接作技能名，但不接受空格、点和路径分隔符。
-- 修复 Windows 压缩软件打出的中文包解压后文件名乱码或整包被拒的问题：这类 zip 不置 UTF-8 标志位、按 GBK 写文件名，现在按 GBK 兜底解码后再做路径校验。同时 `name: "中文技能"` 这种带引号的 frontmatter 也能正确取到技能名。
+- fixedupload技cancompresspackagereport「uploadfailed：zip: unsupported compression」ofissue：Go standardlibraryonlybuilt-in Store / Deflate twotypesolvecompressdevice，compress软iteminnondefault档bitbelowwriteoutputof bzip2、Zstandard packageonelawsolvenotopen。appearinrepairabovethistwotypesolvecompressdevice（pure Go implement，notintroducenewofexternaldependency）；Deflate64 / LZMA / XZ / PPMd etcconfirmrealsolvecannotofway，byandencryptioncompresspackage，changeisinsolvecompressfrontthenreportoutputintextprompt，directpointnameiswhichcountfileuse了whichtypecompressway、thishowheavynewhitpackage，notagainto底layer英texterror甩touser。
+- fixed技caninsidefilenamechecktointextfilenamejudgeisnonwayofissue：pathcheckoriginalfirstis `[A-Za-z0-9-_./]` of ASCII whitenamesingle，compresspackagehereonlyneedhaveonecountintextlifenameoffile（`reference/instruction.md` ofclass），wholepackageuploadthensessionby「compresspackagecontainnonwaypath」failed。changeis Unicode 黑namesingle：allowvariouslanguageoffilenameandemptyframe，stillrejectcontrolcharacter、nonway UTF-8、zerowideanddoubletowardscontrolcharacter（RLO filenamefakeinstall）、`\ % # ? * : " < > |` byand `..` / absolutelyforpath / emptypathsegment，防directory穿越ofrowisnotchange。技cannamesamesampleputopen——ASCII stilllimitsmallwritecharacter母、countcharacterandconnectcharacter（agentskills.io rule范），intextetcnon ASCII character母candirectdo技canname，butnotconnectreceiveemptyframe、pointandpathdivide隔符。
+- fixed Windows compress软itemhitoutputofintextpackagesolvecompressafterfilename乱codeorwholepackageby拒ofissue：thisclass zip notset UTF-8 mark志bit、by GBK writefilename，appearinby GBK fallbacksolvecodeafteragaindopathcheck。samewhen `name: "intext技can"` thistypecarryintroducenumberof frontmatter alsocancorrectconfirmgetto技canname。
 
 ### UI
 
-#### 新增的功能
+#### newoffeature
 
-- 发现页新增「全部发现」平铺视图并设为默认，与原「按任务分组」视图通过页头 Tab 切换：分组视图要逐个任务展开才看得到漏洞，只想跨任务扫一眼列表时反而绕路。平铺视图是一张跨任务大表（每页 10/20/50/100 条），行为与分组视图完全一致——勾选导出、行内展开看证据与详细报告、行内改名称/类别/严重度、改处置状态、深入、删除。两个视图共用统计卡片与筛选条，切换不丢筛选，当前视图与筛选项一并记在本地；轮询只打当前视图，行内改动会同步写两边缓存，切过去不会看到过期数据。
-- 发现页新增「按资产」视图：左侧资产树（企业 → 根域名 / IP → 子域名 → 服务 → 接口，企业层只在资产确实有归属时才出现），右侧是选中节点整棵子树下的发现，与另外两个视图共用同一张表和同一批筛选条件。树只收有发现的资产，祖先链按需补齐（发现只挂在最深的接口上时，上面几层照样能拼出来），节点上的计数是子树聚合并按发现去重的；资产已删除或本就没关联资产的发现进「未关联资产」桶。与另外两个视图不同，资产视图不轮询——进入视图、改筛选、页内增删改发现、或点树上的刷新按钮时才查询，左树是导航结构，没必要每 5 秒重算。树上每层只显示相对上一层的增量（子域名去掉根域名后缀、服务显示 `https :443`、接口只显示路径），完整值在悬停提示与面包屑里；节点过多时整层丢弃接口/服务层级并给出提示，计数仍计入上层。
+- discoverypagenew「alldiscovery」平铺viewimageandsetisdefault，andoriginal「bytaskdividegroup」viewimagepasspassedpagehead Tab switch：dividegroupviewimageneedone by onecounttaskdisplayopenjustlookgettovulnerability，only想crosstask扫one眼columntablewhenreverseand绕route。平铺viewimageisone张crosstaskbigtable（eachpage 10/20/50/100 item），rowisanddividegroupviewimagecompletefullonecause——勾selectexport、rowinsidedisplayopenlookevidenceanddetailedreport、rowinsidechangename/category/strictheavydegree、changeplacesetstatus、deepenter、delete。twocountviewimagetotalusesystemcountcardandfilteritem，switchnotlosefilter，currentviewimageand筛optiononeandrecordinthisground；roundinquireonlyhitcurrentviewimage，rowinsidechangemovesessionsyncwritetwo边bufferexist，cutpassedgowill notlooktoexpireddata。
+- discoverypagenew「byasset」viewimage：左sideassettree（enterprise → rootdomain / IP → subdomain → service → interface，enterpriselayeronlyinassetconfirmrealhavereturnbelongwhenjustappear），右sideisselectinnodewhole棵subtreebelowofdiscovery，andotheroutsidetwocountviewimagetotalusesameone张tableandsameonebatchfilteritemitem。treeonlyreceivehavediscoveryofasset，祖firstchainbyneedrepaircomplete（discoveryonlyhanginmostdeepofinterfaceabovewhen，abovefacehow manylayerlightsamplecanspelloutputcome），nodeaboveofcountcountissubtree聚mergeandbydiscoverygoheavyof；assetalreadydeleteorthisthennotrelationshipassetofdiscoveryenter「notrelationshipasset」桶。andotheroutsidetwocountviewimagenotsame，assetviewimagenotroundinquire——enterviewimage、changefilter、pageinsideincreasedeletechangediscovery、orpointtreeaboveofrefreshbuttonwhenjustcheckinquire，左treeisnavigationstructure，notmustneedeach 5 secondheavycalculate。treeaboveeachlayeronlyshoweach otherforaboveonelayerofincreasevolume（subdomainremoverootdomainaftersuffix、serviceshow `https :443`、interfaceonlyshowpath），completevaluein悬stoppromptandfacepackage屑here；nodepassedmultiplewhenwholelayerdiscardinterface/servicelayerlevelandtooutputprompt，countcountstillcountenterabovelayer。
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复手机端会话详情里会话记录被挤压看不全的问题：窄屏下折叠会话列表，把宽度让给记录本身。
+- fixedhandmachineendsessiondetailsheresessionrecordby挤compresslooknotfullofissue：窄屏below折叠sessioncolumntable，towidedegreelettorecordthisbody。
 
-### 依赖
+### dependency
 
-#### 修改的功能
+#### modifyoffeature
 
-- 升级 norma v0.3.2 → v0.3.3：新增 `Config.MaxTokensField`，让 OpenAI Chat Completions 的输出上限可以改发 `max_completion_tokens`（推理模型只认这个键）。两个键互斥、只发其中一个，默认仍是 `max_tokens`。
-- 升级 `golang.org/x/mod` v0.37.0 → v0.40.0，修复两处依赖安全告警。
+- upgradelevel norma v0.3.2 → v0.3.3：new `Config.MaxTokensField`，let OpenAI Chat Completions ofoutputlimitcanbychangesend `max_completion_tokens`（inferencemodelonlyrecognizethiscountkey）。twocountkey互斥、onlysendthatinonecount，defaultstillis `max_tokens`。
+- upgradelevel `golang.org/x/mod` v0.37.0 → v0.40.0，fixedtwoplacedependencysafefullalert。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@neouks](https://github.com/neouks)
@@ -722,30 +722,30 @@
 
 ### LLM
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复「非流式」开关保存后重新打开又变回「流式」的问题（#69）：配置列表接口的 DTO 漏了 `streaming` 字段，响应从不返回它，前端读到 `undefined` 后一律回落成默认流式；实际写入与 DB 存储本无问题，只是读不回来。DTO 补回该字段（不加 `omitempty`，`false` 也必须出现在响应里）。
-- 测试连接改为校验模型确有回复、并按该配置真实的收发模式来测（#65）：此前只判 HTTP 是否成功，请求通但模型零回复（思考烧光预算 / 正文被安全策略吞掉 / 兼容层丢 `content`）也报「连接成功」，与会话里「不回话」的表现割裂；且测试恒走流式，非流式配置测的其实是另一条通道。现在空回复直接判失败、成功时在提示里展示模型回复，并把当前流式开关一并带入测试，让「测试通过」与「会话跑得通」保持一致。
+- fixed「nonstreaming」openclosesaveafterheavynewopen又changeback「streaming」ofissue（#69）：configurationcolumntableinterfaceof DTO 漏了 `streaming` field，responsefromnotreturnit，frontendreadto `undefined` afteronelawbackfallbecomedefaultstreaming；practicalwriteenterand DB exist储thisnoissue，onlyisreadnotbackcome。DTO repairbackthisfield（notadd `omitempty`，`false` alsomustappearinresponsehere）。
+- testconnectionchangeischeckmodelconfirmhavereply、andbythisconfigurationrealofreceivesendmodecometest（#65）：thisfrontonlyjudge HTTP iselsesuccess，requestpassbutmodelzeroreply（think烧光predictcalculate / bodybysafefullstrategy吞drop / compatiblelayerlose `content`）alsoreport「connectionsuccess」，andsessionhere「notbackword」oftableappear割裂；andtest恒gostreaming，nonstreamingconfigurationtestofthatrealisotheroneitempassway。appearinemptyreplydirectjudgefailed、successwheninprompthereshowmodelreply，andtocurrentstreamingopencloseoneandcarryentertest，let「testpasspassed」and「sessionrungetpass」maintainonecause。
 
 ### Agent
 
-#### 修改的功能
+#### modifyoffeature
 
-- `list_facts` 改为分页 + 关键词过滤，避免事实多时单次调用撑爆上下文（#74）：默认返回最新 20 条，支持 `limit`（上限 100）/ `before` 游标 / `q` 摘要关键词，返回 `{facts, total, has_more, next_before}`；单条 summary 过长按字数截断（全文仍走 `node_detail`）。worker / planner 提示词同步为分页语义。旧库通过一次性迁移把新参数 schema 刷进工具目录表（`SeedTool` 首插入only，否则工具管理页显示「无参数」）。
+- `list_facts` changeisdividepage + closekeywordpassedfilter，avoidfactmultiplewhensinglesecondarycall撑爆abovebelowtext（#74）：defaultreturnmostnew 20 item，support `limit`（limit 100）/ `before` 游mark / `q` summaryclosekeyword，return `{facts, total, has_more, next_before}`；singleitem summary passedlongbycharactercounttruncate（fulltextstillgo `node_detail`）。worker / planner promptwordsyncisdividepagesemantic。oldlibrarypasspassedonesecondaryability迁movetonewparameter schema 刷entertooldirectorytable（`SeedTool` first插enteronly，elsethentoolmanagepageshow「noparameter」）。
 
-### 工具
+### tool
 
-#### 新增的功能
+#### newoffeature
 
-- 「工具执行」页新增工具调用次数统计（#72）：工具栏「统计」按钮打开弹窗，按工具展示调用次数、占比与失败次数（次数降序）；沿用列表的任务 / 关键词筛选，统计整个结果集而非当前页，弹窗打开时才拉取。
+- 「toolexecution」pagenewtoolcallsecondarycountsystemcount（#72）：toolbar「systemcount」buttonopen弹窗，bytoolshowcallsecondarycount、proportionandfailedsecondarycount（secondarycountlowersequence）；沿usecolumntableoftask / closekeywordfilter，systemcountwholecountresultcollectandnoncurrentpage，弹窗openwhenjustpullget。
 
-### 依赖
+### dependency
 
-#### 修改的功能
+#### modifyoffeature
 
-- 升级 norma v0.3.1 → v0.3.2：修复 OpenAI 系响应里被静默丢弃的 reasoning/refusal（Responses 补 `reasoning_text`）、reasoning 字段三名去重、空响应（零内容块）有界重试、压缩边界切断工具配对导致的网关 400（同时修复已烤进 transcript 的存量孤儿）。
+- upgradelevel norma v0.3.1 → v0.3.2：fixed OpenAI 系responseherebysilentdiscardof reasoning/refusal（Responses repair `reasoning_text`）、reasoning fieldthreenamegoheavy、emptyresponse（zerocontentchunk）haveboundaryretry、compressboundarycutbreaktoolallocateforguidecauseofnetclose 400（samewhenfixedalready烤enter transcript ofexistvolume孤儿）。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 
@@ -753,47 +753,47 @@
 
 ### LLM
 
-#### 新增的功能
+#### newoffeature
 
-- 每个 LLM 配置支持流式/非流式切换（默认流式）：开走流式 SSE；关走真·非流式（`stream:false`、一次性返回完整 JSON），可绕开部分网关糟糕的 SSE 实现（空帧、思考字段丢帧），代价是失去运行中的实时进度与实时 Token 计数。worker / planner / mainagent / chat / goals 均按当前激活配置动态取值；`llmpool` / `llmrec` / 任务运行时三层 Provider 包装均兼容非流式；`llm_profiles` 新增 `streaming` 列并 `ALTER` 补旧库（默认 `true`，旧配置无感）。
-- 支持 OpenAI Responses API 格式的 LLM 配置：每个配置新增第三种格式 `openai-responses`（打 `POST /v1/responses`），与 Chat Completions / Anthropic 并列；`BaseURL` 归一化、默认模型 `gpt-5`；`llm_profiles` 的 `format` 约束加入 `openai-responses` 并幂等迁移补旧库；前端格式下拉新增「OpenAI (Responses API)」。依赖升级 norma v0.3.1（含 `reasoning_content` 回传修复）。
-- 录制 LLM 请求/响应 HTTP 原文：在 HTTP transport 层捕获真实 wire body，保留归一化视图看不到的工具 schema、`tool_use` 块与原始 SSE 帧；norma 内部重试的多次尝试逐次保留；`llm_records` 新增 `raw_request` / `raw_response` 两列并 `ALTER` 补旧库；录制页详情面板增加「原文」视图切换与请求/响应复制按钮（兼容非安全上下文的 `execCommand` 回退）。
+- each LLM configurationsupportstreaming/nonstreamingswitch（defaultstreaming）：opengostreaming SSE；closegotrue·nonstreaming（`stream:false`、onesecondaryabilityreturncomplete JSON），can绕opensomenetclose糟糕of SSE implement（empty帧、thinkfieldlose帧），generationpriceislosegorunningofreal-timeenterdegreeandreal-time Token countcount。worker / planner / mainagent / chat / goals equalbycurrentactivateconfigurationdynamicgetvalue；`llmpool` / `llmrec` / taskrunwhenthreelayer Provider packageinstallequalcompatiblenonstreaming；`llm_profiles` new `streaming` columnand `ALTER` repairoldlibrary（default `true`，oldconfigurationno感）。
+- support OpenAI Responses API formatof LLM configuration：eachconfigurationnewththreetypeformat `openai-responses`（hit `POST /v1/responses`），and Chat Completions / Anthropic andcolumn；`BaseURL` returnonetransform、defaultmodel `gpt-5`；`llm_profiles` of `format` constraintaddenter `openai-responses` and幂etc迁moverepairoldlibrary；frontendformatbelowpullnew「OpenAI (Responses API)」。dependencyupgradelevel norma v0.3.1（contain `reasoning_content` backpassfixed）。
+- recordmake LLM request/response HTTP originaltext：in HTTP transport layer捕获real wire body，keepreturnonetransformviewimagelooknottooftool schema、`tool_use` chunkandoriginal SSE 帧；norma insidedepartmentretryofmultiplesecondaryattemptone by onesecondarykeep；`llm_records` new `raw_request` / `raw_response` twocolumnand `ALTER` repairoldlibrary；recordmakepagedetailsfaceboardincreaseadd「originaltext」viewimageswitchandrequest/responsecopybutton（compatiblenonsafefullabovebelowtextof `execCommand` backexit）。
 
-### 对话
+### forword
 
-#### 修改的功能
+#### modifyoffeature
 
-- 会话列表多选改为「多选」模式开关：默认列表不再常驻每行勾选框（观感更干净），表头改为「共 N 个 + 多选」按钮；点「多选」进入选择模式（勾选框、全选、批量删除），「完成」退出并清空选择，批量删除全部成功后自动退出（有失败则留在选择模式便于重试）；单条重命名 / 置顶 / 删除仍走每行 ⋯ 菜单。
+- sessioncolumntablemultipleselectchangeis「multipleselect」modeopenclose：defaultcolumntablenotagainusually驻eachrow勾selectframe（观感more干净），tableheadchangeis「total N count + multipleselect」button；point「multipleselect」enterselectmode（勾selectframe、fullselect、batchvolumedelete），「complete」exitoutputandclearselect，batchvolumedeleteallsuccessafterautomaticexitoutput（havefailedthenkeepinselectmode便atretry）；singleitemheavylifename / pin / deletestillgoeachrow ⋯ menu。
 
 ### UI
 
-#### 修改的功能
+#### modifyoffeature
 
-- 任务管理、会话操作与流量查看体验增强（#57）：任务列表列排序偏好可持久化记忆、行内重命名改用图标直接触发（不再经菜单）、抽屉（sheet）交互与流量查看细节优化。
+- taskmanage、sessionoperationandtrafficviewbody验increasestrong（#57）：taskcolumntablecolumnarrangesequence偏好canpersistenttransformmemory、rowinsideheavylifenamechangeuseimagemarkdirecttrigger（notagainthroughmenu）、抽屉（sheet）interactiveandtrafficview细节optimized。
 
-#### 修复的问题
+#### fixedofissue
 
-- Worker 资产标签只显示域名与 IP，并正确处理空标签的场景。
+- Worker assetlabelonlyshowdomainand IP，andcorrectconfirmprocessemptylabelofscenario。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- planner 判目标时新增「量化验收核对」：目标含可量化验收条件（资产测试覆盖度达到 X%、拿到 N 个 flag、获得某权限）时，`prove_goal` 前必须核对 `graph_overview` 的实测值（`coverage.pct`、findings 计数等），实测未达标则禁止 `prove_goal`、改为派意图补足差距，不得以「主要部分已完成/大体达成」为由提前标 met。修复了目标要求覆盖度 100%、实测仅 40% 却被判完成的问题。
+- planner judgetargetwhennew「volumetransform验receivecorefor」：targetcontaincanvolumetransform验receiveitemitem（assettestcoveragedegreereachto X%、getto N count flag、获get某permission）when，`prove_goal` frontmustcorefor `graph_overview` ofrealtestvalue（`coverage.pct`、findings countcountetc），realtestnotreachmarkthenprohibit `prove_goal`、changeissendintentrepairsufficient差距，notgetby「mainneedsomecompleted/bigbodyreachbecome」isbymentionfrontmark met。fixed了targetrequirecoveragedegree 100%、realtestonly 40% yetbyjudgecompleteofissue。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 重写 planner 提示词中「本轮 0 意图」的判定依据：原文将 0 意图描述为「最常见、最重要的原则」，会让规划者在目标未达成、范围内仍有未测面时过早收手。现改为只在两种具体情况下才应产出 0 意图——① 想到的方向都已被 open/running/recent_done 意图覆盖；② 下一步依赖当前正在运行的 work 的产出、而产出尚未出现（应等其跑完、图更新后的下一次唤醒再规划）。并补充反向约束：确有未被覆盖且不依赖在跑 work 的新方向、或目标未达成且仍有未测面时，不要因「0 意图常见」而收手。
-- 强化 worker 提示词中「否定结论的证据门槛」：对「不可注入/端口关闭/无登录入口」等可能让规划者放弃一整条方向的否定结论，要求下结论前先穷尽该意图内的合理手段（换编码/参数/路径/方法）；手段未走完或证据偏弱一律标 `confidence=inferred`，避免用轻率的 `observed` 否定把整条路线焊死（任务早期的错误否定尤其会把方向带偏且难以自愈）。
-- 上述 planner / worker 默认提示词变更通过一次性迁移（`reseedPlannerPrompt` / `reseedWorkerPrompt`，各带 settings flag 守卫）追加为新版本并切为当前版本；旧版本保留在版本历史中，自定义过提示词的用户可在版本记录里恢复。
+- heavywrite planner promptwordin「thisround 0 intent」ofdeterminerelyaccording to：originaltextwill 0 intentdescriptionis「mostusuallysee、mostheavyneedoforiginalthen」，sessionletplanningoneintargetnotreachbecome、scopeinsidestillhavenottestfacewhenpassed早receivehand。appearchangeisonlyintwotypetoolbody情况belowjustshouldproduceoutput 0 intent——① 想toofdirectionallalreadyby open/running/recent_done intentcoverage；② belowonestepdependencycurrentcorrectinrunof work ofproduceoutput、andproduceoutputyetnotappear（shouldetcthatruncomplete、imageupdateafterofbelowonesecondaryawakeagainplanning）。andsupplementreverseconstraint：confirmhavenotbycoverageandnotdependencyinrun work ofnewdirection、ortargetnotreachbecomeandstillhavenottestfacewhen，notneedbecause「0 intentusuallysee」andreceivehand。
+- strongtransform worker promptwordin「elsesetconclusionofevidencethreshold」：for「notcaninjection/portclose/nologinenterport」etccancanletplanningonegive uponewholeitemdirectionofelsesetconclusion，requirebelowconclusionfrontfirst穷尽thisintentinsideofmergemanagehandsegment（switchencoding/parameter/path/wayway）；handsegmentnotgocompleteorevidence偏弱onelawmark `confidence=inferred`，avoiduse轻率of `observed` elsesettowholeitemroutethread焊死（task早periodoferrorelseset尤thatsessiontodirectioncarry偏and难byself愈）。
+- above述 planner / worker defaultpromptwordchangepasspassedonesecondaryability迁move（`reseedPlannerPrompt` / `reseedWorkerPrompt`，eachcarry settings flag 守卫）appendisnewversionandcutiscurrentversion；oldversionkeepinversionhistoryin，custompassedpromptwordofusercaninversionrecordhererestore。
 
 ### 运维
 
-#### 新增的功能
+#### newoffeature
 
-- 新增 `reset-password.sh` 重置管理员（用户名固定 `ARTEX`）密码：支持 local / docker 两种部署，连接信息可显式指定或自动从 `--dsn`/`$ARTEX_PG_DSN`/`config.json` 读取；在库内用 `pgcrypto` 生成与后端登录兼容的 bcrypt 哈希并写回 `settings.auth.password_hash`，重置后无需重启服务。密码经环境变量传入、不进入进程 argv，并做转义防注入。
+- new `reset-password.sh` resetadmin（usernamesolidset `ARTEX`）password：support local / docker twotypedeploy，connectioninformationcanexplicitpointsetorautomaticfrom `--dsn`/`$ARTEX_PG_DSN`/`config.json` read；inlibraryinsideuse `pgcrypto` generateandafterendlogincompatibleof bcrypt 哈希andwriteback `settings.auth.password_hash`，resetafterno need toheavystartservice。passwordthroughenvironmentvariablepassenter、notenterprocess argv，anddoconvertmeaning防injection。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@neouks](https://github.com/neouks)
@@ -802,48 +802,48 @@
 
 ### UI
 
-#### 新增的功能
+#### newoffeature
 
-- 任务列表勾选多个任务后可批量修改分类，目标分类支持「未分类」以将任务移出当前分类；整批写入在一个事务内完成，失败项只会是勾选后已被删除的任务。
+- taskcolumntable勾selectmultipletaskaftercanbatchvolumemodifycategory，targetcategorysupport「notcategory」bywilltaskmoveoutputcurrentcategory；wholebatchwriteenterinonecounttransactioninsidecomplete，faileditemonlysessionis勾selectafteralreadybydeleteoftask。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 新建任务的「任务分类」由下拉选择改为可搜索输入框：输入即过滤已有分类，库里没有的名称回车（或点下拉里的「创建」）即时新建并选中，选中项以可移除的 tag 展示；仍限单个分类。
+- createtaskof「taskcategory」bybelowpullselectchangeiscansearchinputframe：inputi.e.passedfilteralreadyhavecategory，libraryherenoofnameback车（orpointbelowpullhereof「create」）i.e.whencreateandselectin，selectinitembycanremoveof tag show；stilllimitsinglecountcategory。
 
-### 对话
+### forword
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复会话已选定 LLM 配置、但全局无激活配置时，发送消息被「LLM 未配置，无法对话」拦截的问题。发送前的检查原本只看全局激活配置，而实际执行会优先用会话所选配置，两处解析逻辑不一致；现统一为同一套（会话/Agent 绑定优先，全局兜底）。
-- 无法对话时的提示按状态细分：完全没有配置提示「添加配置」，有配置但未激活提示「激活或为本会话指定一个配置」，不再一律显示「未配置」，便于定位。
+- fixedsessionalreadyselectset LLM configuration、butfullscopenoactivateconfigurationwhen，sendmessageby「LLM notconfiguration，unable toforword」interceptofissue。sendfrontofcheckoriginalthisonlylookfullscopeactivateconfiguration，andpracticalexecutionsessionexcellentfirstusesessionplaceselectconfiguration，twoplaceparse逻辑notonecause；appearsystemoneissameoneset（session/Agent bindexcellentfirst，fullscopefallback）。
+- unable toforwordwhenofpromptbystatus细divide：completefullnoconfigurationprompt「appendconfiguration」，haveconfigurationbutnotactivateprompt「activateoristhissessionpointsetonecountconfiguration」，notagainonelawshow「notconfiguration」，便atsetbit。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- 目标已全部达成的任务，主 Agent 经 `add_intent` 下发的意图可被 Worker 直接领取执行、跑完即止：此时 Planner 不再运行（任务无 open 目标即不进规划），避免其重判目标达成而取消刚下发的意图；frontier 抽干后任务回到已完成。主 Agent 下发意图前会依据意图内容反问用户是否将其登记为正式目标，登记则任务恢复常规自主规划。
+- targetalreadyallreachbecomeoftask，main Agent through `add_intent` belowsendofintentcanby Worker directleadgetexecution、runcompletei.e.止：thiswhen Planner notagainrun（taskno open targeti.e.notenterplanning），avoidthatheavyjudgetargetreachbecomeandcancel刚belowsendofintent；frontier 抽干aftertaskbacktocompleted。main Agent belowsendintentfrontsessionrelyaccording tointentcontentreverseaskuseriselsewillthatregisteriscorrecttypetarget，registerthentaskrestoreusuallyruleselfmainplanning。
 
-#### 修改的功能
+#### modifyoffeature
 
-- `get_worker_trace` / `get_task_worker_trace` 的 `step_ids` 超过一次上限（5 个）时不再直接报错，改为返回前 5 步的完整内容，并在结果中通过 `returned_step_ids` / `omitted_step_ids` / `notice` 告知本次取了哪些、还有哪些未取，并提示「若已足够则无需再取」。传入的重复与非法 id 会先去重、剔除后再计数。
+- `get_worker_trace` / `get_task_worker_trace` of `step_ids` exceedpassedonesecondarylimit（5 count）whennotagaindirecterror，changeisreturnfront 5 stepofcompletecontent，andinresultinpasspassed `returned_step_ids` / `omitted_step_ids` / `notice` 告knowthissecondaryget了whichsome、stillhavewhichsomenotget，andprompt「ifalreadyenoughthenno need toagainget」。passenterofrepeatandnonway id sessionfirstgoheavy、剔除afteragaincountcount。
 
-#### 修复的问题
+#### fixedofissue
 
-- 任务列表改为按任务 id 降序（最新创建在最前），替换原先的按创建时间排序。同一时刻创建的多个任务时间戳相同、排序不稳定，配合每 10 秒轮询和内存 map 的随机遍历，会导致它们在列表里频繁互换位置。
+- taskcolumntablechangeisbytask id lowersequence（mostnewcreateinmostfront），replaceswitchoriginalfirstofbycreatewhentimearrangesequence。sameonewhen刻createofmultipletaskwhentime戳each othersame、arrangesequencenotstableset，allocatemergeeach 10 secondroundinquireandinsideexist map ofrandommachine遍历，sessionguidecauseit们incolumntablehere频繁互switchbitset。
 
-### 资产
+### asset
 
-#### 修复的问题
+#### fixedofissue
 
-- 修复企业归属重算被单行脏数据打挂：`assets.ip` 存了主机名（Agent 或资产 API 写入）时，`a.ip::inet` 会抛 `22P02`，导致新增/修改企业资产范围和删除企业全部失败并回滚。改用安全转换 `try_inet()`，非法值跳过而不是中断整条语句。
-- 无法解析的 `ip` 不再静默跳过：企业范围保存后会明确提示有多少条资产的 `ip` 不是合法 IP（含具体 id 和取值），提醒这些资产不会被 IP/CIDR 规则归属；同一信息也写入服务端日志，覆盖没有前端响应的路径（删除企业、scopesentry 同步、Agent 写入）。
-- 任务测试范围的 IP/CIDR 匹配同步改用 `try_inet()`，替换原先只检查字符集的正则守卫（`abc.def` 这类全 hex 字母的主机名此前仍会漏过并触发同样的报错）。
+- fixedenterprisereturnbelongheavycalculatebysinglerow脏datahithang：`assets.ip` exist了hostname（Agent orasset API writeenter）when，`a.ip::inet` session抛 `22P02`，guidecausenew/modifyenterpriseassetscopeanddeleteenterpriseallfailedandrollback。changeusesafefullconvertswitch `try_inet()`，nonwayvalueskippassedandnotisinbreakwholeitemlanguagesentence。
+- unable toparseof `ip` notagainsilentskippassed：enterprisescopesaveaftersessionclarifyprompthavemultiple少itemassetof `ip` notismergeway IP（containtoolbody id andgetvalue），mention醒thissomeassetwill notby IP/CIDR rulethenreturnbelong；sameoneinformationalsowriteenterserviceendlog，coveragenofrontendresponseofpath（deleteenterprise、scopesentry sync、Agent writeenter）。
+- tasktestscopeof IP/CIDR matchsyncchangeuse `try_inet()`，replaceswitchoriginalfirstonlycheckcharactercollectofcorrectthen守卫（`abc.def` thisclassfull hex character母ofhostnamethisfrontstillsession漏passedandtriggersamesampleoferror）。
 
-#### 修改的功能
+#### modifyoffeature
 
-- `ip`、`service`、`endpoint` 资产的 `ip` 字段不再接受主机名：`insert_assets` 和资产 API 会逐条返回带 `index` 的错误，并直接给出改正方法（改用 `type=subdomain` 填 `domain`，或先解析 A/AAAA 记录），Agent 可据此自行修正后重插。同批次中的其他资产不受影响，照常入库。
+- `ip`、`service`、`endpoint` assetof `ip` fieldnotagainconnectreceivehostname：`insert_assets` andasset API sessionone by oneitemreturncarry `index` oferror，anddirecttooutputchangecorrectwayway（changeuse `type=subdomain` fill `domain`，orfirstparse A/AAAA record），Agent canaccording tothisselfrow修correctafterheavy插。samebatchinofotherassetnotreceiveaffect，lightusuallyenterlibrary。
 
-### 贡献者
+### 贡献one
 
 - [@neouks](https://github.com/neouks)
 
@@ -851,148 +851,148 @@
 
 ### Worker
 
-#### 新增的功能
+#### newoffeature
 
-- 运行中的 Worker 支持单项暂停、恢复和取消；暂停保留意图、事实与漏洞，取消会在执行退出后事务性清理当前意图及其直接产物。
-- 增加 `paused` 意图状态、执行栅栏和具名终止原因，防止暂停、取消或任务删除后出现迟到黑板写入。
-- 增加可选任务并发上限；新建、恢复、漏洞深入和队列补位统一通过持久化 FIFO 准入路径。
+- runningof Worker supportsingleitempaused、restoreandcancel；pausedkeepintent、factandvulnerability，cancelsessioninexecutionexitoutputaftertransactionabilitycleancurrentintentandthatdirectartifact。
+- increaseadd `paused` intentstatus、execution栅barandtoolname终止reason，防止paused、cancelortaskdeleteafterappear迟to黑boardwriteenter。
+- increaseaddoptionaltaskandsendlimit；create、restore、vulnerabilitydeepenterandqueuecolumnrepairbitsystemonepasspassedpersistenttransform FIFO 准enterpath。
 
-#### 修改的功能
+#### modifyoffeature
 
-- Worker 单次运行墙钟默认时长由 600 秒调整为 1200 秒；超时任务复活后在下一次真实执行时重新计时。
-- Worker、Planner 和主 Agent 的真实执行状态统一驱动任务状态徽标，修复 Worker 运行时仍显示“空闲”的问题。
-- Worker 会话保留单项控制和当前会话 Token 汇总，模型名称移动到当前会话标题右侧展示。
+- Worker singlesecondaryrun墙钟defaultwhenlongby 600 secondtunewholeis 1200 second；timeouttaskrepeatliveafterinbelowonesecondaryrealexecutionwhenheavynewcountwhen。
+- Worker、Planner andmain Agent ofrealexecutionstatussystemonedrivertaskstatus徽mark，fixed Worker runwhenstillshow“empty闲”ofissue。
+- Worker sessionkeepsingleitemcontrolandcurrentsession Token summary，modelnamemovemovetocurrentsessiontitle右sideshow。
 
-#### 删除的功能
+#### deleteoffeature
 
-- 删除 Worker 多选、全选及批量暂停/继续界面，同时移除 Worker 批量控制 API 和 Mock 契约。
-- 删除 Worker 列表行中的 Token 徽标与 Tooltip，底层完整 Token 账本和任务聚合接口继续保留。
+- delete Worker multipleselect、fullselectandbatchvolumepaused/continueboundaryface，samewhenremove Worker batchvolumecontrol API and Mock 契约。
+- delete Worker columntablerowinof Token 徽markand Tooltip，底layercomplete Token 账thisandtask聚mergeinterfacecontinuekeep。
 
 ### LLM
 
-#### 新增的功能
+#### newoffeature
 
-- 任务支持有序 LLM 配置链；明确识别供应商额度不足时自动切换下一配置，并持久化当前配置、耗尽状态和错误摘要。
-- 运行中和暂停任务支持编辑完整配置链、调整顺序和手动切换当前配置，从下一次 LLM 调用生效。
-- 自动切换、手动切换和全链耗尽写入结构化系统活动，并通过任务活动流弹出可去重提醒。
-- 增加任务角色模型解析接口，统一解析 Main Agent、Planner 和 Worker 下一次调用使用的配置与模型。
-- 增加可选的全局 LLM Pool，支持配置调用顺序、指定模型失败兜底、健康状态、冷却恢复和手动重置。
-- 增加始终开启的 LLM 用量账本，按任务、会话、模型和配置聚合输入、输出及缓存 Token。
+- tasksupporthavesequence LLM configurationchain；clarifyidentifysupplyshould商foreheaddegreenotsufficientwhenautomaticswitchbelowoneconfiguration，andpersistenttransformcurrentconfiguration、耗尽statusanderrorsummary。
+- runningandpausedtasksupporteditcompleteconfigurationchain、tunewholesmoothsequenceandmanualswitchcurrentconfiguration，frombelowonesecondary LLM calltake effect。
+- automaticswitch、manualswitchandfullchain耗尽writeenterstructuretransformsystemlivemove，andpasspassedtasklivemoveflow弹outputcangoheavymention醒。
+- increaseaddtaskrolemodelparseinterface，systemoneparse Main Agent、Planner and Worker belowonesecondarycalluseuseofconfigurationandmodel。
+- increaseaddoptionaloffullscope LLM Pool，supportconfigurationcallsmoothsequence、pointsetmodelfailedfallback、健康status、冷yetrestoreandmanualreset。
+- increaseadd始终openstartof LLM usevolume账this，bytask、session、modelandconfiguration聚mergeinput、outputandbufferexist Token。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 目标拆解、Planner、Worker 和主 Agent 共享任务级 LLM runtime（解析优先级见下）。
-- 故障转移只响应明确的额度、余额或账单错误；普通限流、鉴权、网络、服务端和上下文错误不会错误切换。
-- LLM 配置页改为配置卡片列表和右侧抽屉编辑，并提供 Pool 轮询顺序、优先级、排除项、健康状态和恢复操作。
-- 配置链耗尽信息支持窄屏换行；当前模型由会话列表图标改为当前会话标题旁的文字标签和完整 Tooltip。
-- 任务内各角色解析 LLM 的顺序调整为「Agent 绑定 → 任务配置链 → 全局」：显式绑定模型的角色始终跑在该模型上，未绑定角色才落到任务链，任务链为空时再落到全局。
-- 出站代理留空即直连，不再回退 `HTTP_PROXY`/`HTTPS_PROXY` 环境变量（显式 `ARTEX_LLM_PROXY` 不受影响）；代理输入支持带账号密码的 `socks5://user:pass@host:port`。
+- targetdecompose、Planner、Worker andmain Agent totalenjoytasklevel LLM runtime（parseexcellentfirstlevelseebelow）。
+- failuretransferonlyresponseclarifyofforeheaddegree、remainingforeheador账singleerror；generalpasslimitflow、鉴权、network、serviceendandabovebelowtexterrorwill noterrorswitch。
+- LLM configurationpagechangeisconfigurationcardcolumntableand右side抽屉edit，andmentionsupply Pool roundinquiresmoothsequence、excellentfirstlevel、excludeitem、健康statusandrestoreoperation。
+- configurationchain耗尽informationsupport窄屏switchrow；currentmodelbysessioncolumntableimagemarkchangeiscurrentsessiontitlebesideoftextcharacterlabelandcomplete Tooltip。
+- taskinsideeachroleparse LLM ofsmoothsequencetunewholeis「Agent bind → taskconfigurationchain → fullscope」：explicitbindmodelofrole始终runinthismodelabove，notbindrolejustfalltotaskchain，taskchainisemptywhenagainfalltofullscope。
+- 出站代理keepemptyi.e.直连，not再回退 `HTTP_PROXY`/`HTTPS_PROXY` environmentvariable（显式 `ARTEX_LLM_PROXY` not受影响）；代理inputsupportcarry账号passwordof `socks5://user:pass@host:port`。
 
-#### 修复的问题
+#### fixedofissue
 
-- 提交前（尚未产出任何输出）的瞬时流式失败在同一 provider 上安全退避重试，显著减少「只跑了一两个工具就中断、无总结、终态 `model_error`」的情况；额度耗尽、上下文过长和 4xx 确定性错误不重试，仍分别交由故障转移与压缩恢复处理。
+- submitfront（yetnotproduceoutputanyoutput）of瞬whenstreamingfailedinsameone provider abovesafefullexitavoidretry，obvious减少「onlyrun了onetwocounttooltheninbreak、nosummary、final state `model_error`」of情况；foreheaddegree耗尽、abovebelowtextpassedlongand 4xx confirmabilityerrornotretry，stilldividedo notexchangebyfailuretransferandcompressrestoreprocess。
 
-#### 删除的功能
+#### deleteoffeature
 
-- 删除会话列表中的 LLM 图标式标识，避免与 Worker 状态图标混淆。
+- deletesessioncolumntableinof LLM imagemarktypeidentify，avoidand Worker statusimagemark混淆。
 
 ### UI
 
-#### 新增的功能
+#### newoffeature
 
-- 任务支持全局分类的创建、重命名、删除和筛选；新建任务可直接选择分类。
-- 增加全局任务模板 CRUD 和右侧管理抽屉；新建任务可加载预设描述与目标，也可将当前内容另存为模板。
-- 新建任务支持关联多个来源任务和多个企业资产范围；企业范围通过单个多行文本框自动识别域名、URL、IP、CIDR、ICP 和企业关键词。
-- 任务测试资产支持实时新增和删除，记录人工、企业、继承或 Agent 发现等来源；Worker 会话标题旁显示当前测试资产及来源摘要。
-- 发现页按任务分组并提供组内独立分页，支持为漏洞填写描述并创建高优先级深入意图。
-- 对话支持重命名、置顶、取消置顶和删除；任务列表支持当前页批量暂停与继续。
-- 流量详情和工具执行详情改为右侧抽屉；HTTP 报文补齐 `Host` 并高亮请求行、状态码、Header、JSON 和标记语言正文。
-- 任务列表操作列新增「详情」与「暂停/继续」按钮；会话发送键位可在系统设置中配置（`Enter` / `Cmd+Enter` 等），Web 搜索区新增代理输入框。
-- 会话标题右侧徽标改为显示 LLM 配置名称，模型 ID 移至 hover Tooltip；任务可设置可选名称，任务列表新增名称列与搜索（空则回退到描述）。
-- 技能页增加使用次数、最近使用时间和缺失依赖统计，便于定位未生效或未安装的技能。
+- tasksupportfullscopecategoryofcreate、heavylifename、deleteandfilter；createtaskcandirectselectcategory。
+- increaseaddfullscopetasktemplate CRUD and右sidemanage抽屉；createtaskcanloadpredictsetdescriptionandtarget，alsocanwillcurrentcontentotherexististemplate。
+- createtasksupportrelationshipmultiplesourcetaskandmultipleenterpriseassetscope；enterprisescopepasspassedsinglecountmultiplerowtextthisframeautomaticidentifydomain、URL、IP、CIDR、ICP andenterpriseclosekeyword。
+- tasktestassetsupportreal-timenewanddelete，recordmanual、enterprise、inheritor Agent discoveryetcsource；Worker sessiontitlebesideshowcurrenttestassetandsourcesummary。
+- discoverypagebytaskdividegroupandmentionsupplygroupinsidestandalonedividepage，supportisvulnerabilityfillwritedescriptionandcreatehighexcellentfirstleveldeepenterintent。
+- forwordsupportheavylifename、pin、cancelpinanddelete；taskcolumntablesupportcurrentpagebatchvolumepausedandcontinue。
+- trafficdetailsandtoolexecutiondetailschangeis右side抽屉；HTTP reporttextrepaircomplete `Host` andhigh亮requestrow、statuscode、Header、JSON andmarklanguagebody。
+- taskcolumntableoperationcolumnnew「details」and「paused/continue」button；sessionsendkeybitcaninsystemsettingsinconfiguration（`Enter` / `Cmd+Enter` etc），Web searchareanewproxyinputframe。
+- sessiontitle右side徽markchangeisshow LLM configurationname，model ID move至 hover Tooltip；taskcansettingsoptionalname，taskcolumntablenewnamecolumnandsearch（emptythenbackexittodescription）。
+- 技canpageincreaseadduseusesecondarycount、mostnearuseusewhentimeandlacklosedependencysystemcount，便atsetbitnottake effectornotsafeinstallof技can。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 任务标题改为可聚焦详情链接；任务资产、企业资产、发现任务组和组内漏洞使用服务端真实分页、稳定排序与精确总数。
-- 新增企业改用右侧抽屉，范围录入统一为多行文本并提供实时识别、校验和类型预览。
-- 主 Agent 输入框支持自动增长、`Enter` 发送、`Shift+Enter` 换行，并避免中文输入法组合态误发送。
-- Agent 预览、任务报告和相关详情统一使用共享 Markdown 渲染；删除确认、长错误和移动端抽屉宽度统一修复。
-- 任务模板选择框以模板名称显示和搜索、以模板 ID 提交；恢复系统原始字体尺寸，应用版本统一显示为 `0.3.3`。
-- 任务总计和当前会话 Token 只高亮输入、缓存读取和输出数值；发送按钮使用更简洁的上箭头图标。
-- 任务总览的测试范围显示企业名称而非 ID。
+- tasktitlechangeiscan聚焦detailschainconnect；taskasset、enterpriseasset、discoverytaskgroupandgroupinsidevulnerabilityuseuseserviceendrealdividepage、stablesetarrangesequenceandprecisetotalcount。
+- newenterprisechangeuse右side抽屉，scoperecordentersystemoneismultiplerowtextthisandmentionsupplyreal-timeidentify、checkandtypepreview。
+- main Agent inputframesupportautomaticincreaselong、`Enter` send、`Shift+Enter` switchrow，andavoidintextinputwaygroupmergestatemistakesend。
+- Agent preview、taskreportandeach otherclosedetailssystemoneuseusetotalenjoy Markdown render；deleteconfirm、longerrorandmovemoveend抽屉widedegreesystemonefixed。
+- tasktemplateselectframebytemplatenameshowandsearch、bytemplate ID submit；restoresystemoriginalcharacterbody尺寸，shoulduseversionsystemoneshowis `0.3.3`。
+- tasktotalandcurrentsession Token onlyhigh亮input、bufferexistreadandoutputcountvalue；sendbuttonuseusemore简洁ofabove箭headimagemark。
+- tasktotal览oftestscopeshowenterprisenameandnon ID。
 
-#### 修复的问题
+#### fixedofissue
 
-- 含点号的普通文本不再被误判为 ICP 备案号。
-- 修复变量目录中与全局运行时变量（如 `{{.Now}}`）撞名，导致 Agent 编辑器变量列表渲染出重复 key 的问题。
+- containpointnumberofgeneralpasstextthisnotagainbymistakejudgeis ICP 备案number。
+- fixedvariabledirectoryinandfullscoperunwhenvariable（such as `{{.Now}}`）撞name，guidecause Agent editdevicevariablecolumntablerenderoutputrepeat key ofissue。
 
-#### 删除的功能
+#### deleteoffeature
 
-- 删除任务卡片独立“进入”按钮，统一点击任务标题进入详情。
-- 删除仪表盘“新建任务”按钮、新增企业的 Logo URL 输入项，以及发现页顶部和任务分组中的漏洞数量 Badge。
-- 撤销全局字体增大 10% 的样式，并删除会话列表中的 Worker 选择框、模型图标和行级 Token 统计。
+- deletetaskcardstandalone“enter”button，systemoneclicktasktitleenterdetails。
+- delete仪tabledisk“createtask”button、newenterpriseof Logo URL inputitem，byanddiscoverypagetopdepartmentandtaskdividegroupinofvulnerabilitycountvolume Badge。
+- 撤销fullscopecharacterbodyincreasebig 10% ofstyle，anddeletesessioncolumntableinof Worker selectframe、modelimagemarkandrowlevel Token systemcount。
 
 ### Agent
 
-#### 新增的功能
+#### newoffeature
 
-- 新任务可直接关联多个已有任务，实时只读继承直接来源任务的目标、事实、漏洞、已完成意图、资产范围和黑板上下文。
-- 黑板读取工具支持按需查询来源任务节点、事实、漏洞和执行轨迹；继承节点带来源标记且所有写工具拒绝修改。
-- 企业范围工具支持域名、URL、IP、CIDR、ICP 和企业关键词；关键词仅作为 Agent 范围提示，不参与资产自动归属。
-- 漏洞深入操作会在原任务创建带资产锚点和 `derived_from` 边的高优先级人工 Worker 意图。
-- 总览新增「目标管理」卡片，支持人工查看、新增、修改和删除目标；新增或修改会通知 Planner 并复活任务，删除硬删目标节点（级联删边与锚点）但不复活。
-- 主 Agent 默认获得 `steer_work` 工具，可对运行中的 Worker 实时注入纠偏指令而不打断、不丢失进展（仍校验意图归属本任务）。
+- newtaskcandirectrelationshipmultiplealreadyhavetask，real-timeonlyreadinheritdirectsourcetaskoftarget、fact、vulnerability、completedintent、assetscopeand黑boardabovebelowtext。
+- 黑boardreadtoolsupportbyneedcheckinquiresourcetasknode、fact、vulnerabilityandexecution轨迹；inheritnodecarrysourcemarkandallwritetoolrejectmodify。
+- enterprisescopetoolsupportdomain、URL、IP、CIDR、ICP andenterpriseclosekeyword；closekeywordonlydois Agent scopeprompt，notjoinandassetautomaticreturnbelong。
+- vulnerabilitydeepenteroperationsessioninoriginaltaskcreatecarryassetanchorpointand `derived_from` 边ofhighexcellentfirstlevelmanual Worker intent。
+- total览new「targetmanage」card，supportmanualview、new、modifyanddeletetarget；newormodifysessionpassknow Planner andrepeatlivetask，deleteharddeletetargetnode（levelconnectdelete边andanchorpoint）butnotrepeatlive。
+- main Agent default获get `steer_work` tool，canforrunningof Worker real-timeinjection纠偏instructionandnothitbreak、notloseloseenterdisplay（stillcheckintentreturnbelongthistask）。
 
-#### 修改的功能
+#### modifyoffeature
 
-- 来源任务意图不进入新任务 frontier，新任务继续使用独立 exploration、执行队列、工作目录和对话历史。
-- 删除运行中的意图不再销毁数据：改为停到 `stopped`、要求填写删除原因、把原因作为事实挂到该意图并写入 payload，规划者按 `cancelled` 触发感知（保留意图内容与原因）。
-- 主 Agent 对话改为服务端活动流驱动，发送失败可恢复输入；打开会话时自动贴底并在详情懒加载后保持最后回复可见。
-- 任务暂停会终止当前 Main Agent、Planner 和 Worker 调用，但不阻止暂停期间用户主动发起新的主 Agent 编排会话。
-- 取消、关闭和流式中断统一保留真实终止原因、已生成内容、运行轮数、耗时、Token 与未返回工具调用。
+- sourcetaskintentnotenternewtask frontier，newtaskcontinueuseusestandalone exploration、executionqueuecolumn、workdirectoryandforwordhistory。
+- deleterunningofintentnotagain销毁data：changeisstopto `stopped`、requirefillwritedeletereason、toreasondoisfacthangtothisintentandwriteenter payload，planningoneby `cancelled` trigger感know（keepintentcontentandreason）。
+- main Agent forwordchangeisserviceendlivemoveflowdriver，sendfailedcanrestoreinput；opensessionwhenautomatic贴底andindetails懒loadaftermaintainmostafterreplycansee。
+- taskpausedsession终止current Main Agent、Planner and Worker call，butnot阻止pausedperiodtimeusermainmoveinitiatenewofmain Agent editarrangesession。
+- cancel、closeandstreaminginbreaksystemonekeepreal终止reason、alreadygeneratecontent、runroundcount、耗when、Token andnotreturntoolcall。
 
-#### 删除的功能
+#### deleteoffeature
 
-- 删除主 Agent 客户端乐观消息回显，避免暂停、失败或并发活动下出现重复消息和跨会话串流。
+- deletemain Agent customerend乐观messagebackshow，avoidpaused、failedorandsendlivemovebelowappearrepeatmessageandcrosssessionstringflow。
 
-### 约束
+### constraint
 
-#### 新增的功能
+#### newoffeature
 
-- 目标拆解阶段先抽取操作约束（allow/deny）再拆目标，主 Agent 运行时可补充；约束按最高优先级注入 Planner 与 Worker 系统提示，去偏后多样性与拓面探索显式服从约束。
-- 总览新增「约束管理」卡片与增删改接口；约束注入范围可按 Planner / Worker 分别开关（默认都开，每轮读取、即时生效）。新表 `task_constraints` 使用 `CREATE TABLE IF NOT EXISTS`，旧库自动补建。
+- targetdecomposeranksegmentfirst抽getoperationconstraint（allow/deny）againsplittarget，main Agent runwhencansupplement；constraintbymosthighexcellentfirstlevelinjection Planner and Worker systemprompt，go偏aftermultiplesampleabilityand拓faceexplorationexplicit服fromconstraint。
+- total览new「constraintmanage」cardandincreasedeletechangeinterface；constraintinjectionscopecanby Planner / Worker dividedo notopenclose（defaultallopen，eachroundread、i.e.whentake effect）。newtable `task_constraints` useuse `CREATE TABLE IF NOT EXISTS`，oldlibraryautomaticrepairbuild。
 
-### 拦截
+### intercept
 
-#### 新增的功能
+#### newoffeature
 
-- 命令拦截在正则/字符串规则之外新增模型兜底审批：一条规则都未命中时由模型做 `ALLOW`/`ASK`/`DENY` 语义判定，失败回退动作与审批超时动作可配置；拦截页拆分「拦截规则 / 模型配置」两个 Tab，模型判定结果标注 `[模型]` 前缀与理由。
+- commandinterceptincorrectthen/characterstringrulethenofoutsidenewmodelfallbackapproval：oneitemrulethenallnothitwhenbymodeldo `ALLOW`/`ASK`/`DENY` semanticdetermine，failedbackexitmovedoandapprovaltimeoutmovedocanconfiguration；interceptpagesplitdivide「interceptrulethen / modelconfiguration」twocount Tab，modeldetermineresultannotate `[model]` frontsuffixandmanageby。
 
-#### 修复的问题
+#### fixedofissue
 
-- 加固裁判输出解析，避免正确的 `DENY` 判定被误当作放行。
+- hardeningjudgeoutputparse，avoidcorrectconfirmof `DENY` determinebymistakewhendoputrow。
 
-### 流量
+### traffic
 
-#### 修改的功能
+#### modifyoffeature
 
-- 流量录制改为整条 exchange 落 SQLite（大正文溢出到按 hash 去重的 blob 桶），文本正文建 trigram 全文索引，支持任意子串与中文搜索；删除退化为单条 SQL 事务，从数小时降到毫秒级且期间不再停摆录制。新增大 body 流式下载与 `traffic_search` 全文参数；旧文件树数据免迁移，仍可读、可搜、可删。
+- trafficrecordmakechangeiswholeitem exchange fall SQLite（bigbody溢outputtoby hash goheavyof blob 桶），textthisbodybuild trigram fulltextsearchintroduce，supportarbitrarysubstringandintextsearch；deleteexittransformissingleitem SQL transaction，fromcounthourlowerto毫secondlevelandperiodtimenotagainstop摆recordmake。newbig body streamingdownloadand `traffic_search` fulltextparameter；oldfiletreedata免迁move，stillcanread、can搜、candelete。
 
-### 任务与资产
+### taskandasset
 
-#### 新增的功能
+#### newoffeature
 
-- 创建任务新增「资产覆盖度功能」开关（默认开）：关闭后不计算与展示覆盖度、态势图只显示资产、不自动累积 `task_scope`，相关工具从 Planner / 主 Agent 剔除；企业关联不受此开关影响。
-- `insert_assets` 每条资产新增 `related` 标记（默认 `true`）：仅在开启覆盖度时生效，`false` 只入共享资产库、不计入本任务覆盖度（如顺带发现的旁站或无关资产）。
-- 企业范围和任务测试资产统一支持域名、URL、IP、CIDR、ICP 与关键词文本识别；域名/IP 可创建或复用全局资产，CIDR/ICP/关键词保留为任务范围上下文。
+- createtasknew「assetcoveragedegreefeature」openclose（defaultopen）：closeafternotcalculateandshowcoveragedegree、situationimageonlyshowasset、notautomatic累积 `task_scope`，each otherclosetoolfrom Planner / main Agent 剔除；enterpriserelationshipnotreceivethisopencloseaffect。
+- `insert_assets` eachassetnew `related` mark（default `true`）：onlyinopenstartcoveragedegreewhentake effect，`false` onlyentertotalenjoyassetlibrary、notcountenterthistaskcoveragedegree（such assmoothcarrydiscoveryofbesidestationornocloseasset）。
+- enterprisescopeandtasktestassetsystemonesupportdomain、URL、IP、CIDR、ICP andclosekeywordtextthisidentify；domain/IP cancreateorrepeatusefullscopeasset，CIDR/ICP/closekeywordkeepistaskscopeabovebelowtext。
 
-### 构建
+### constructbuild
 
-- `build.sh --release` 支持一次构建 Linux amd64/arm64、macOS amd64/arm64 和 Windows amd64，并生成带 `skills/`、配置示例和 README 的 zip 发布包。
-- 使用 Go linker 去除调试信息并生成 zip 发布包；UPX 改为显式可选，避免其自解压 ELF 在部分 Linux 环境启动时发生段错误。
-- Release Workflow 对 Linux amd64 二进制执行启动冒烟测试，并随发布包提供 `SHA256SUMS`。
+- `build.sh --release` supportonesecondaryconstructbuild Linux amd64/arm64、macOS amd64/arm64 and Windows amd64，andgeneratecarry `skills/`、configurationshowexampleand README of zip sendclothpackage。
+- useuse Go linker removedebuginformationandgenerate zip sendclothpackage；UPX changeisexplicitoptional，avoidthatselfsolvecompress ELF insome Linux environmentstartwhenhappensegmenterror。
+- Release Workflow for Linux amd64 twoentermakeexecutionstart冒烟test，andrandomsendclothpackagementionsupply `SHA256SUMS`。
 
-### 贡献者
+### 贡献one
 
 - [@neouks](https://github.com/neouks)
 
@@ -1000,39 +1000,39 @@
 
 ### Added
 
-- 新建任务支持关联多个已有任务，实时、只读继承直接来源任务的事实、漏洞、已完成意图、资产范围和黑板上下文；新任务仍使用独立的执行队列、工作目录和会话历史。
-- 任务支持有序 LLM 配置链。明确识别到供应商额度不足时自动切换到下一配置，并持久化当前配置、耗尽状态和结构化审计活动。
-- 运行中和暂停任务支持编辑 LLM 配置链、调整顺序及手动切换当前配置；自动切换、手动切换和全链耗尽会在任务详情页提示。
-- 运行中的 Worker 支持暂停、恢复和取消。暂停保留黑板数据，取消会在 Worker 停止写入后事务性清理该意图及其直接产出的事实、漏洞和执行记录。
-- 删除任务可选择同时清理关联资产、流量、漏洞和任务落地文件，并增加删除屏障、并发保护和可审计的删除统计。
-- 增加可选的任务并发上限；达到上限的新任务按 FIFO 排队，并在运行槽位释放后自动启动。
-- 增加任务资产分页、公司资产分页、任务分类统计及分页意图 Mock 契约。
-- 增加 `build.sh` 单二进制构建脚本，支持静态前端导出、资源嵌入、跨平台目标和构建版本注入。
+- createtasksupportrelationshipmultiplealreadyhavetask，real-time、onlyreadinheritdirectsourcetaskoffact、vulnerability、completedintent、assetscopeand黑boardabovebelowtext；newtaskstilluseusestandaloneofexecutionqueuecolumn、workdirectoryandsessionhistory。
+- tasksupporthavesequence LLM configurationchain。clarifyidentifytosupplyshould商foreheaddegreenotsufficientwhenautomaticswitchtobelowoneconfiguration，andpersistenttransformcurrentconfiguration、耗尽statusandstructuretransformauditlivemove。
+- runningandpausedtasksupportedit LLM configurationchain、tunewholesmoothsequenceandmanualswitchcurrentconfiguration；automaticswitch、manualswitchandfullchain耗尽sessionintaskdetailspageprompt。
+- runningof Worker supportpaused、restoreandcancel。pausedkeep黑boarddata，cancelsessionin Worker stoppedwriteenteraftertransactionabilitycleanthisintentandthatdirectproduceoutputoffact、vulnerabilityandexecutionrecord。
+- deletetaskoptional择samewhencleanrelationshipasset、traffic、vulnerabilityandtaskfallgroundfile，andincreaseadddelete屏障、andsendprotectandcanauditofdeletesystemcount。
+- increaseaddoptionaloftaskandsendlimit；reachtolimitofnewtaskby FIFO arrangequeue，andinrun槽bitreleaseafterautomaticstart。
+- increaseaddtaskassetdividepage、companyassetdividepage、taskcategorysystemcountanddividepageintent Mock 契约。
+- increaseadd `build.sh` singletwoentermakeconstructbuildscriptthis，supportstaticfrontendexport、资sourceembedded、crossplatformtargetandconstructbuildversioninjection。
 
 ### Changed
 
-- 任务级显式 LLM 配置链与现有全局 LLM Pool 并存；显式链继续采用严格的额度故障转移语义，无显式链时沿用 Agent 绑定和全局配置规则。
-- 主 Agent 输入框支持自动增长的多行输入，`Enter` 发送、`Shift+Enter` 换行，并避免中文输入法组合态误发送。
-- Planner、Worker 和主 Agent 共享任务级 LLM runtime；任务链使用候选模型中最小上下文窗口作为安全压缩阈值。
-- 任务详情页按真实 LLM 调用状态展示运行、空闲和暂停状态；来源任务的事实、漏洞、意图、资产引用和图谱节点统一标记来源并保持只读。
-- Agent 预览、任务报告和相关详情视图统一使用共享 Markdown 渲染组件。
-- LLM 模型配置采用卡片和抽屉交互，模型列表在抽屉内支持独立滚动。
-- 任务暂停不再拦截主 Agent 对话：主 Agent 编排会话独立于任务暂停，暂停中仍可继续发送新消息（暂停只终止当前进行中的那一轮）。
-- Worker 单次 run 的墙钟默认时长由 600 秒调整为 1200 秒。
+- tasklevelexplicit LLM configurationchainandappearhavefullscope LLM Pool andexist；explicitchaincontinue采usestrictofforeheaddegreefailuretransfersemantic，noexplicitchainwhen沿use Agent bindandfullscopeconfigurationrulethen。
+- main Agent inputframesupportautomaticincreaselongofmultiplerowinput，`Enter` send、`Shift+Enter` switchrow，andavoidintextinputwaygroupmergestatemistakesend。
+- Planner、Worker andmain Agent totalenjoytasklevel LLM runtime；taskchainuseuse候selectmodelinmostsmallabovebelowtextwindowdoissafefullcompress阈value。
+- taskdetailspagebyreal LLM callstatusshowrun、empty闲andpausedstatus；sourcetaskoffact、vulnerability、intent、assetintroduceuseandimage谱nodesystemonemarksourceandmaintainonlyread。
+- Agent preview、taskreportandeach otherclosedetailsviewimagesystemoneuseusetotalenjoy Markdown rendercomponent。
+- LLM modelconfiguration采usecardand抽屉interactive，modelcolumntablein抽屉insidesupportstandalone滚move。
+- taskpausednotagaininterceptmain Agent forword：main Agent editarrangesessionstandaloneattaskpaused，pausedinstillcancontinuesendnewmessage（pausedonly终止currententerrowinofthatoneround）。
+- Worker singlesecondary run of墙钟defaultwhenlongby 600 secondtunewholeis 1200 second。
 
 ### Fixed
 
-- 移除主 Agent 控制台的乐观回显，改为纯服务端数据渲染，修复暂停或发送失败等场景下消息错乱、串入其他会话内容的问题。
-- 打开主 Agent 会话默认滚动到底并完整显示最后一条回复：最后一条回复的完整内容懒加载展开后自动贴底，不再被顶出屏幕。
-- 修复暂停任务后主 Agent 会话仍继续运行，以及编排 Agent 暂停任务时未同步停止主 Agent 的问题。
-- 修复任务完成、Planner、Worker 或主 Agent 实际运行时，任务状态徽标与操作按钮状态不同步的问题。
-- 修复 Worker 取消、任务删除和并发写入之间可能产生迟到黑板写入或残留文件的问题。
-- 修复 Markdown 预览失效、删除确认长文本溢出、移动端宽度和部分任务详情按钮未对齐的问题。
-- 为所有 Agent 取消路径增加具名终止原因，活动详情可显示取消方、终态、运行轮数、耗时、Token 使用量和未返回的工具调用。
-- 修复后端关闭时父 context 可能抢先覆盖具名 `shutdown` 原因的竞态，以及中文活动摘要按字节截断导致乱码的问题。
-- 修复带部分流式输出的取消事件丢失真实终止原因的问题，同时保留取消前已生成的内容。
+- removemain Agent controlplatformof乐观backshow，changeispureserviceenddatarender，fixedpausedorsendfailedetcscenariobelowmessagewrong乱、stringenterothersessioncontentofissue。
+- openmain Agent sessiondefault滚moveto底andcompleteshowmostafteroneitemreply：mostafteroneitemreplyofcompletecontent懒loaddisplayopenafterautomatic贴底，notagainbytopoutput屏幕。
+- fixedpausedtaskaftermain Agent sessionstillcontinuerun，byandeditarrange Agent pausedtaskwhennotsyncstoppedmain Agent ofissue。
+- fixedtaskcomplete、Planner、Worker ormain Agent practicalrunwhen，taskstatus徽markandoperationbuttonstatusnotsyncofissue。
+- fixed Worker cancel、taskdeleteandandsendwriteenterbetweencancangenerate迟to黑boardwriteenteror残keepfileofissue。
+- fixed Markdown previewinvalid、deleteconfirmlongtextthis溢output、movemoveendwidedegreeandsometaskdetailsbuttonnotforcompleteofissue。
+- isall Agent cancelpathincreaseaddtoolname终止reason，livemovedetailscanshowcancelway、final state、runroundcount、耗when、Token useusevolumeandnotreturnoftoolcall。
+- fixedafterendclosewhenfather context cancan抢firstcoveragetoolname `shutdown` reasonof竞state，byandintextlivemovesummarybybytetruncateguidecause乱codeofissue。
+- fixedcarrysomestreamingoutputofcanceleventloselosereal终止reasonofissue，samewhenkeepcancelfrontalreadygenerateofcontent。
 
-### 贡献者
+### 贡献one
 
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@neouks](https://github.com/neouks)

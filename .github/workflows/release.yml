@@ -2,18 +2,18 @@ name: release
 on:
   push:
     tags: ["v*"]
-  workflow_call: # 供 auto-release.yml 复用（推送 main 自动发版）
+  workflow_call: # supply auto-release.yml repeatuse（push main automaticsendversion）
     inputs:
       tag:
-        description: "要发布的 tag（如 v0.5.1）"
+        description: "needsendclothof tag（such as v0.5.1）"
         required: true
         type: string
 
 permissions:
-  contents: write # 创建 Release 需要
+  contents: write # create Release needneed
 
 jobs:
-  # ① 前端静态导出（一次），产物给交叉编译各平台复用
+  # ① frontendstaticexport（onesecondary），artifacttocrosscompileeachplatformrepeatuse
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -32,7 +32,7 @@ jobs:
           name: web-dist
           path: web/out
 
-  # ② 五平台交叉编译（内嵌前端）+ 打 zip
+  # ② fiveplatformcrosscompile（insideembedfrontend）+ hit zip
   binaries:
     needs: frontend
     runs-on: ubuntu-latest
@@ -50,8 +50,8 @@ jobs:
         with:
           go-version: "1.26"
           cache: true
-      # go.mod replace norma => ../norma（LLM 图片块扩展）：image-blocks 分支在
-      # F0ran9/Norma fork（上游无此分支）。克隆到工作区上一级供 go build 解析。
+      # go.mod replace norma => ../norma（LLM imagechunkextension）：image-blocks divide支in
+      # F0ran9/Norma fork（above游nothisdivide支）。克隆toworkareaaboveonelevelsupply go build parse。
       - name: Clone norma (image-blocks) for go.mod replace
         run: git clone --depth 1 -b image-blocks https://github.com/F0ran9/Norma.git ../norma
       - uses: actions/download-artifact@v4
@@ -65,8 +65,8 @@ jobs:
           ARTEX_BUILD_VERSION: ${{ inputs.tag || github.ref_name }}
           ARTEX_SKIP_FRONTEND: "1"
           ARTEX_SKIP_NPM_CI: "1"
-          # UPX 自解压 ELF 在部分 Linux 内核、虚拟化和安全策略下会崩溃。
-          # Release 使用 Go linker 裁剪和 zip 压缩，优先保证可移植性。
+          # UPX selfsolvecompress ELF insome Linux insidecore、虚拟transformandsafefullstrategybelowsession崩溃。
+          # Release useuse Go linker 裁剪and zip compress，excellentfirst保proofcanportability。
           ARTEX_COMPRESS: "0"
           ARTEX_PACKAGE: "1"
           ARTEX_PACKAGE_DIR: dist
@@ -79,14 +79,14 @@ jobs:
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
           path: "dist/*.zip"
-      # Linux 生二进制单独上传，供 docker job 复用（免在镜像里重编前端+Go）
+      # Linux generatetwoentermakesinglealoneupload，supply docker job repeatuse（免inimagehereheavyeditfrontend+Go）
       - if: matrix.goos == 'linux'
         uses: actions/upload-artifact@v4
         with:
           name: bin-linux-${{ matrix.goarch }}
           path: dist/forang-linux-${{ matrix.goarch }}/forang
 
-  # ③ 汇总所有 zip → 创建 GitHub Release
+  # ③ summaryall zip → create GitHub Release
   release:
     needs: binaries
     runs-on: ubuntu-latest
@@ -101,22 +101,22 @@ jobs:
         run: sha256sum *.zip > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }} # workflow_call 复用时 ref 在 main，必须显式传 tag
+          tag_name: ${{ inputs.tag || github.ref_name }} # workflow_call repeatusewhen ref in main，mustexplicitpass tag
           files: |
             dist/*.zip
             dist/SHA256SUMS
           generate_release_notes: true
 
-  # ④ 多架构镜像 → 推 Docker Hub（复用 binaries 编好的 Linux 二进制，
-  #    镜像里只装工具 + 放二进制；arm64 仅需模拟 apt 层，构建快很多）。
-  #    仅上游仓库执行：镜像属 autumn27/artex，FORANG 仓库无 Docker Hub
-  #    凭据（job 级 if 不支持 secrets 上下文，用仓库名判定）。
+  # ④ multiple架constructimage → push Docker Hub（repeatuse binaries edit好of Linux twoentermake，
+  #    imagehereonlyinstalltool + puttwoentermake；arm64 onlyneed模拟 apt layer，constructbuild快很multiple）。
+  #    onlyabove游仓libraryexecution：imagebelong autumn27/artex，FORANG 仓libraryno Docker Hub
+  #    credential（job level if notsupport secrets abovebelowtext，use仓librarynamedetermine）。
   docker:
     needs: binaries
     if: github.repository == 'Autumn-27/artex'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4 # 取 Dockerfile 与 skills/
+      - uses: actions/checkout@v4 # get Dockerfile and skills/
       - uses: actions/download-artifact@v4
         with:
           name: bin-linux-amd64

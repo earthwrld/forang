@@ -32,8 +32,8 @@ func (s *Server) chatGuard() *guard.Guard {
 // judge runs only on tool calls that matched no rule (see intercept.Judge). It
 // resolves the configured judge profile (0 → active/default), builds a provider,
 // runs a one-shot JSON classification with an explanation for every verdict.
-// wireScopeResolver 把任务的授权范围（目标描述 + 在册资产）注入裁判输入。
-// 只读平台 DB，不接受模型生成的内容——避免 agent 用自述"这是授权的"操纵裁判。
+// wireScopeResolver totaskofauthorizationscope（targetdescription + in册asset）injectionjudgeinput。
+// onlyreadplatform DB，notconnectreceivemodelgenerateofcontent——avoid agent useself述"thisisauthorizationof"操纵judge。
 func (s *Server) wireScopeResolver() {
 	intercept.ScopeResolver = func(taskID string) (intercept.ReviewScope, bool) {
 		id, err := strconv.ParseInt(taskID, 10, 64)
@@ -54,13 +54,13 @@ func (s *Server) wireScopeResolver() {
 			InScopeTotal: total,
 		}
 		if total > 0 {
-			sc.Note = "in_scope 是平台登记的本任务目标（客户授权范围）。对这些目标的扫描、指纹识别、认证/口令尝试、漏洞验证属于授权测试；目标清单之外的资产按常规判据处理。"
+			sc.Note = "in_scope isplatformregisterofthistasktarget（customerauthorizationscope）。forthissometargetofscan、fingerprinting、authentication/portcauseattempt、vulnerabilityverifybelongatauthorizationtest；targetclearsingleofoutsideofassetbyusuallyrulejudgeaccording toprocess。"
 		} else {
-			sc.Note = "本任务尚未登记具体目标，按常规判据处理。"
+			sc.Note = "thistaskyetnotregistertoolbodytarget，byusuallyrulejudgeaccording toprocess。"
 		}
 		return sc, true
 	}
-	// 按本次命令实际打的主机做精确归属（避免"目标不在前 12 个里"被当成越界）
+	// bythissecondarycommandpracticalhitofhostdoprecisereturnbelong（avoid"targetnotinfront 12 counthere"bywhenbecome越boundary）
 	intercept.ScopeTargetChecker = func(taskID, host string) bool {
 		id, err := strconv.ParseInt(taskID, 10, 64)
 		if err != nil || id <= 0 || s.m == nil || s.m.pg == nil {
@@ -70,7 +70,7 @@ func (s *Server) wireScopeResolver() {
 	}
 }
 
-// clipText 按 rune 截断，避免中文被切半。
+// clipText by rune truncate，avoidintextbycut半。
 func clipText(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
@@ -87,11 +87,11 @@ func (s *Server) wireInterceptReviewer() {
 			}
 		}
 		if profileID == 0 {
-			return intercept.Decision{}, fmt.Errorf("未配置可用的裁判模型")
+			return intercept.Decision{}, fmt.Errorf("notconfigurationcanuseofjudgemodel")
 		}
 		prov, _, ok := s.providerForProfile(profileID)
 		if !ok {
-			return intercept.Decision{ProfileID: profileID}, fmt.Errorf("裁判模型 profile %d 不可用", profileID)
+			return intercept.Decision{ProfileID: profileID}, fmt.Errorf("judgemodel profile %d notcanuse", profileID)
 		}
 		// Tag this call's usage as the "judge" lane so the config page can report
 		// how much the fallback approval has spent, separate from model profiles.
@@ -102,7 +102,7 @@ func (s *Server) wireInterceptReviewer() {
 		}
 		v := intercept.ParseVerdict(text)
 		if v.Action == "" {
-			return intercept.Decision{ProfileID: profileID}, fmt.Errorf("模型裁决格式无效，必须包含裁决、实际操作、成功后的后果和命中规则")
+			return intercept.Decision{ProfileID: profileID}, fmt.Errorf("model裁decideformatinvalid，mustpackagecontain裁decide、practicaloperation、successafterofafterresultandhitrulethen")
 		}
 		return intercept.Decision{Action: v.Action, Message: v.Reason, ProfileID: profileID}, nil
 	})
@@ -372,12 +372,12 @@ func interceptFilterParams(q url.Values) (db.InterceptApprovalFilter, error) {
 	switch filter.Status {
 	case "", "pending", "allowed", "denied", "timeout":
 	default:
-		return filter, fmt.Errorf("status 必须是 pending、allowed、denied 或 timeout")
+		return filter, fmt.Errorf("status mustis pending、allowed、denied or timeout")
 	}
 	switch filter.DecisionSource {
 	case "", "model", "rule", "unknown":
 	default:
-		return filter, fmt.Errorf("decision_source 必须是 model、rule 或 unknown")
+		return filter, fmt.Errorf("decision_source mustis model、rule or unknown")
 	}
 	return filter, nil
 }
@@ -405,20 +405,20 @@ func (s *Server) interceptDecide(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		Decision    string `json:"decision"`     // "allowed" | "denied"
-		EditedInput string `json:"edited_input"` // 修改后放行：完整参数 JSON（哨兵可编辑放行）
+		EditedInput string `json:"edited_input"` // modifyafterputrow：completeparameter JSON（sentinelcaneditputrow）
 	}
 	if err := decode(r, &req); err != nil {
 		writeErr(w, 400, err.Error())
 		return
 	}
 	if req.Decision != "allowed" && req.Decision != "denied" {
-		writeErr(w, 400, "decision 必须是 allowed 或 denied")
+		writeErr(w, 400, "decision mustis allowed or denied")
 		return
 	}
 	var edited json.RawMessage
 	if req.Decision == "allowed" && strings.TrimSpace(req.EditedInput) != "" {
 		if !json.Valid([]byte(req.EditedInput)) {
-			writeErr(w, 400, "edited_input 必须是合法 JSON")
+			writeErr(w, 400, "edited_input mustismergeway JSON")
 			return
 		}
 		edited = json.RawMessage(req.EditedInput)
@@ -434,7 +434,7 @@ func (s *Server) interceptDecide(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// --- tool-config (全局工具拦截范围) ---
+// --- tool-config (fullscopetoolinterceptscope) ---
 
 // interceptGetToolConfig returns the list of tool names that are currently
 // configured to enter the intercept rule system.
@@ -467,7 +467,7 @@ func (s *Server) interceptSetToolConfig(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// --- LLM fallback judge config (全局模型兜底) ---
+// --- LLM fallback judge config (fullscopemodelfallback) ---
 
 // interceptGetJudgeConfig returns the resolved judge configuration. Prompt is the
 // effective prompt (built-in template when unset), so the UI can prefill it.
@@ -485,13 +485,13 @@ func (s *Server) interceptSetJudgeConfig(w http.ResponseWriter, r *http.Request)
 	switch req.FailAction {
 	case "allow", "ask", "deny":
 	default:
-		writeErr(w, 400, "fail_action 必须是 allow、ask 或 deny")
+		writeErr(w, 400, "fail_action mustis allow、ask or deny")
 		return
 	}
 	switch req.AskTimeoutAction {
 	case "allow", "deny":
 	default:
-		writeErr(w, 400, "ask_timeout_action 必须是 allow 或 deny")
+		writeErr(w, 400, "ask_timeout_action mustis allow or deny")
 		return
 	}
 	if err := s.m.interceptor.SetJudgeConfig(req); err != nil {
@@ -536,29 +536,29 @@ type interceptRuleReq struct {
 
 func validateInterceptRuleReq(req interceptRuleReq) error {
 	if req.Name == "" {
-		return fmt.Errorf("name 不能为空")
+		return fmt.Errorf("name cannotisempty")
 	}
 	switch req.MatchTarget {
 	case "tool_name", "tool_input":
 	default:
-		return fmt.Errorf("match_target 必须是 tool_name 或 tool_input")
+		return fmt.Errorf("match_target mustis tool_name or tool_input")
 	}
 	switch req.MatchType {
 	case "string", "regex":
 	default:
-		return fmt.Errorf("match_type 必须是 string 或 regex")
+		return fmt.Errorf("match_type mustis string or regex")
 	}
 	if req.Pattern == "" {
-		return fmt.Errorf("pattern 不能为空")
+		return fmt.Errorf("pattern cannotisempty")
 	}
 	switch req.Action {
 	case "allow", "deny", "ask":
 	default:
-		return fmt.Errorf("action 必须是 allow、deny 或 ask")
+		return fmt.Errorf("action mustis allow、deny or ask")
 	}
 	if req.MatchType == "regex" {
 		if _, err := regexp.Compile(req.Pattern); err != nil {
-			return fmt.Errorf("pattern 不是有效正则：%w", err)
+			return fmt.Errorf("pattern notisvalidcorrectthen：%w", err)
 		}
 	}
 	return nil
@@ -621,11 +621,11 @@ func (s *Server) interceptExecution(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if conv == nil {
-				writeErr(w, http.StatusGone, "对话已被删除")
+				writeErr(w, http.StatusGone, "forwordalreadybydelete")
 				return
 			}
 		}
-		writeErr(w, 404, "审批记录已被删除或不存在")
+		writeErr(w, 404, "approvalrecordalreadybydeleteornot existin")
 		return
 	}
 	writeJSON(w, 200, map[string]any{"conversation_id": target.ConversationID, "task_id": target.TaskID, "session": target.Session, "seq": target.Seq, "items": activityDTOs(target.Items)})
@@ -645,7 +645,7 @@ func (s *Server) interceptSetPrefixes(w http.ResponseWriter, r *http.Request) {
 		Prefixes string `json:"prefixes"`
 	}
 	if err := decode(r, &body); err != nil {
-		writeErr(w, 400, "请求体无效")
+		writeErr(w, 400, "requestbodyinvalid")
 		return
 	}
 	if err := s.m.PG().SetSetting("intercept_allow_prefixes", strings.TrimSpace(body.Prefixes)); err != nil {

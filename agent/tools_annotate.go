@@ -1,7 +1,7 @@
 package agent
 
-// tools_annotate.go — droid_annotate：在 APP/网页截图上标注点击位置（红圈+标签），
-// 证明"点的是哪个位置"。标注后的 PNG 可 bind_finding_evidence 绑进漏洞报告。
+// tools_annotate.go — droid_annotate：in APP/netpagescreenshotaboveannotateclickbitset（红圈+label），
+// proof"pointofiswhichcountbitset"。annotateafterof PNG can bind_finding_evidence 绑entervulnerabilityreport。
 
 import (
 	"context"
@@ -17,13 +17,13 @@ import (
 
 func (t *ToolSet) annotateTool() actool.CoreTool {
 	return writeTool("droid_annotate",
-		"在截图上标注点击/操作位置（红圈+十字准星+标签），证明\"点的是哪个按钮、哪个输入框\"。使用场景：droid_screencap 截 APP 页面后标注点击坐标（uiautomator dump 可拿到元素坐标）；网页截图也可标注。输入为已存在的截图路径，输出标注版 PNG 到同目录 evidence/repeater/ 或原图旁。",
+		"inscreenshotaboveannotateclick/operationbitset（红圈+tencharacter准星+label），proof\"pointofiswhichcountbutton、whichcountinputframe\"。useusescenario：droid_screencap 截 APP pageafterannotateclick坐mark（uiautomator dump cangetto元素坐mark）；netpagescreenshotalsocanannotate。inputisalready existsofscreenshotpath，outputannotateversion PNG tosamedirectory evidence/repeater/ ororiginalimagebeside。",
 		obj(map[string]any{
-			"img":   str("原图截图路径（绝对路径，如 droid_screencap 返回的路径）"),
-			"x":     intp("点击/目标的 X 坐标（截图像素坐标，uiautomator dump bounds 中心）"),
-			"y":     intp("点击/目标的 Y 坐标"),
-			"label": str("标注文字（如：点击「登录」按钮）"),
-			"note":  str("可选：底部注释（如：越权操作演示步骤 2/3）"),
+			"img":   str("originalimagescreenshotpath（absolutelyforpath，such as droid_screencap returnofpath）"),
+			"x":     intp("click/targetof X 坐mark（screenshot像素坐mark，uiautomator dump bounds inheart）"),
+			"y":     intp("click/targetof Y 坐mark"),
+			"label": str("annotatetextcharacter（such as：click「login」button）"),
+			"note":  str("optional：底departmentcomment（such as：越权operation演showstep 2/3）"),
 		}, "img", "x", "y", "label"),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -34,24 +34,24 @@ func (t *ToolSet) annotateTool() actool.CoreTool {
 				Note  string `json:"note"`
 			}
 			if err := json.Unmarshal(in, &a); err != nil {
-				return actool.Errorf("参数解析失败: " + err.Error()), nil
+				return actool.Errorf("parameterparsefailed: " + err.Error()), nil
 			}
 			if strings.TrimSpace(a.Img) == "" || a.X <= 0 || a.Y <= 0 {
-				return actool.Errorf("img/x/y 必填"), nil
+				return actool.Errorf("img/x/y required"), nil
 			}
 			if _, err := os.Stat(a.Img); err != nil {
-				return actool.Errorf("截图不存在: " + a.Img), nil
+				return actool.Errorf("screenshotnot existin: " + a.Img), nil
 			}
 			dir, derr := t.needDroidDir()
 			if derr != nil {
 				return actool.Errorf(derr.Error()), nil
 			}
-			// 释放标注助手脚本
+			// releaseannotate助handscriptthis
 			helperDir := filepath.Join(dir, "tools")
 			_ = os.MkdirAll(helperDir, 0o755)
 			helper := filepath.Join(helperDir, "annotate.py")
 			if err := os.WriteFile(helper, []byte(annotateScript), 0o644); err != nil {
-				return actool.Errorf("释放标注脚本失败: " + err.Error()), nil
+				return actool.Errorf("releaseannotatescriptthisfailed: " + err.Error()), nil
 			}
 			out := strings.TrimSuffix(a.Img, filepath.Ext(a.Img)) + "-annotated.png"
 			args := []string{helper,
@@ -66,13 +66,13 @@ func (t *ToolSet) annotateTool() actool.CoreTool {
 			}
 			probe := execPy(args...)
 			if probe.err != nil {
-				return actool.Errorf(fmt.Sprintf("标注失败: %v；%s", probe.err, probe.out)), nil
+				return actool.Errorf(fmt.Sprintf("annotatefailed: %v；%s", probe.err, probe.out)), nil
 			}
 			st, serr := os.Stat(out)
 			if serr != nil {
-				return actool.Errorf("标注产物缺失"), nil
+				return actool.Errorf("annotateartifactlacklose"), nil
 			}
-			return actool.Text(fmt.Sprintf("✅ 标注完成: %s（%d KB）\n用 bind_finding_evidence 绑定到漏洞，报告自动嵌图。",
+			return actool.Text(fmt.Sprintf("✅ annotatecomplete: %s（%d KB）\nuse bind_finding_evidence bindtovulnerability，reportautomaticembedimage。",
 				out, st.Size()/1024)), nil
 		})
 }

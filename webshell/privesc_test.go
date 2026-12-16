@@ -1,10 +1,10 @@
 package webshell
 
-// privesc_test.go — 提权面分析的解析逻辑与端到端采集。
+// privesc_test.go — privilege escalationfaceanalysisofparse逻辑andendtoend采collect。
 //
-// 解析函数单独测（纯函数，样本来自真实命令输出），RunPrivesc 再用一个假目标
-// 走完整链路：假目标按「请求体里的 base64 命令」查表返回输出，因此不依赖命令
-// 执行顺序——将来调整采集顺序不会把测试打红。
+// parsefunctioncountsinglealonetest（purefunctioncount，samplethisfromrealcommandoutput），RunPrivesc againuseonecountfalsetarget
+// gocompletechainroute：falsetargetby「requestbodyhereof base64 command」checktablereturnoutput，thereforenotdependencycommand
+// executionsmoothsequence——futuretunewhole采collectsmoothsequencewill nottotesthit红。
 
 import (
 	"encoding/base64"
@@ -30,12 +30,12 @@ func TestMatchGTFOBins(t *testing.T) {
 	got := matchGTFOBins(out)
 	want := []string{"/bin/mount", "/usr/bin/find", "/usr/local/bin/docker"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Fatalf("命中项不符: %v", got)
+		t.Fatalf("hititemnot符: %v", got)
 	}
-	// vim.basic 是变体名，不该被当成 vim 命中（避免误报）
+	// vim.basic ischangebodyname，notthisbywhenbecome vim hit（avoidmistakereport）
 	for _, g := range got {
 		if strings.Contains(g, "vim") {
-			t.Fatalf("变体名不应命中: %s", g)
+			t.Fatalf("changebodynamenotshouldhit: %s", g)
 		}
 	}
 }
@@ -46,10 +46,10 @@ func TestWritableCron(t *testing.T) {
 		"drwx------ 2 root root 4096 /etc/cron.hourly"
 	got := writableCron(out)
 	if !strings.Contains(got, "/etc/cron.daily") {
-		t.Fatalf("应识别组/其他人可写目录: %q", got)
+		t.Fatalf("shouldidentifygroup/otherpersoncanwritedirectory: %q", got)
 	}
 	if strings.Contains(got, "/etc/cron.d\n") || strings.HasSuffix(got, "/etc/cron.d") {
-		t.Fatalf("不该把常规权限目录算作可写: %q", got)
+		t.Fatalf("notthistousuallyrulepermissiondirectorycalculatedocanwrite: %q", got)
 	}
 }
 
@@ -62,14 +62,14 @@ func TestUnquotedServicePaths(t *testing.T) {
 	}, "\n")
 	got := unquotedServicePaths(out)
 	if len(got) != 1 || !strings.Contains(got[0], "Vendor App") {
-		t.Fatalf("应只命中未加引号且路径含空格的项: %v", got)
+		t.Fatalf("shouldonlyhitnotaddintroducenumberandpathcontainemptyframeofitem: %v", got)
 	}
 }
 
-// fakeShell 按请求体里出现的 base64 命令查表返回输出，模拟一台 Linux 目标。
+// fakeShell byrequestbodyhereappearof base64 commandchecktablereturnoutput，模拟oneplatform Linux target。
 func fakeShell(t *testing.T, table map[string]string) *httptest.Server {
 	t.Helper()
-	// 预先把命令转成 base64，命中时比对
+	// predictfirsttocommandconvertbecome base64，hitwhencomparefor
 	enc := map[string]string{}
 	for cmd, out := range table {
 		enc[base64.StdEncoding.EncodeToString([]byte(cmd))] = out
@@ -77,16 +77,16 @@ func fakeShell(t *testing.T, table map[string]string) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		body := string(raw)
-		// raw 编码器会把整个 payload 再 base64 一次，命令的 base64 就不再是
-		// 请求体的子串了，所以先解一层再查表。
+		// raw encodingdevicesessiontowholecount payload again base64 onesecondary，commandof base64 thennotagainis
+		// requestbodyofsubstring了，sofirstsolveonelayeragainchecktable。
 		if dec, err := base64.StdEncoding.DecodeString(strings.TrimSpace(body)); err == nil {
 			body = string(dec)
 		}
 		for b, out := range enc {
 			if strings.Contains(body, b) {
-				// 真实载荷在回显末尾追加 CWD/END 标记，这里保持一致：
-				// 少了标记，"READABLE" / "/tmp" 这类恰好是合法 base64 的输出
-				// 会被 raw 编码器的兜底解密还原成二进制乱码。
+				// realpayloadinbackshow末tailappend CWD/END mark，thisheremaintainonecause：
+				// 少了mark，"READABLE" / "/tmp" thisclass恰好ismergeway base64 ofoutput
+				// sessionby raw encodingdeviceoffallbackdecryptionrestorebecometwoentermake乱code。
 				fmt.Fprintf(w, "%s\n%s/\n%s", out, CWDMarker, EndMarker)
 				return
 			}
@@ -120,10 +120,10 @@ func TestRunPrivescLinux(t *testing.T) {
 		t.Fatal(err)
 	}
 	if rep.OS != "linux" {
-		t.Fatalf("平台判定错误: %s", rep.OS)
+		t.Fatalf("platformdetermineerror: %s", rep.OS)
 	}
 	if !strings.Contains(rep.User, "uid=1000") {
-		t.Fatalf("用户信息未采集: %q", rep.User)
+		t.Fatalf("userinformationnot采collect: %q", rep.User)
 	}
 
 	ids := map[string]string{}
@@ -132,22 +132,22 @@ func TestRunPrivescLinux(t *testing.T) {
 	}
 	for _, want := range []string{"sudo-nopasswd", "shadow-readable", "suid-gtfobins", "path-writable", "docker-sock", "file-caps", "kernel"} {
 		if _, ok := ids[want]; !ok {
-			t.Errorf("缺少线索 %s（实际 %v）", want, ids)
+			t.Errorf("lackthreadsearch %s（practical %v）", want, ids)
 		}
 	}
 	if ids["sudo-nopasswd"] != "critical" {
-		t.Errorf("sudo 免密应判 critical，实际 %s", ids["sudo-nopasswd"])
+		t.Errorf("sudo 免secretshouldjudge critical，practical %s", ids["sudo-nopasswd"])
 	}
-	// 排序：critical 必须排在 info 之前
+	// arrangesequence：critical mustarrangein info offront
 	if len(rep.Findings) > 1 && rep.Findings[0].Risk != "critical" {
-		t.Errorf("排序异常，首条不是 critical: %s", rep.Findings[0].Risk)
+		t.Errorf("arrangesequenceexception，firstitemnotis critical: %s", rep.Findings[0].Risk)
 	}
-	if !strings.Contains(rep.Text, "提权面分析：linux") {
-		t.Errorf("文本视图缺失: %s", rep.Text)
+	if !strings.Contains(rep.Text, "privilege escalationfaceanalysis：linux") {
+		t.Errorf("textthisviewimagelacklose: %s", rep.Text)
 	}
-	// JSON 可序列化（API 直接返回它）
+	// JSON cansequencecolumntransform（API directreturnit）
 	if _, err := json.Marshal(rep); err != nil {
-		t.Fatalf("报告无法序列化: %v", err)
+		t.Fatalf("reportunable tosequencecolumntransform: %v", err)
 	}
 }
 
@@ -169,13 +169,13 @@ func TestRunPrivescAlreadyRoot(t *testing.T) {
 		if f.ID == "already-root" {
 			found = true
 		}
-		// 已是 root 就不该再去跑 sudo/SUID 这类判断
+		// alreadyis root thennotthisagaingorun sudo/SUID thisclassjudgment
 		if f.ID == "sudo-nopasswd" || f.ID == "suid-gtfobins" {
-			t.Errorf("root 下不该继续判定 %s", f.ID)
+			t.Errorf("root belownotthiscontinuedetermine %s", f.ID)
 		}
 	}
 	if !found {
-		t.Fatal("root 目标应给出 already-root 结论")
+		t.Fatal("root targetshouldtooutput already-root conclusion")
 	}
 }
 
@@ -205,27 +205,27 @@ SeShutdownPrivilege           Shut down the system                     Disabled`
 		t.Fatal(err)
 	}
 	if rep.OS != "windows" {
-		t.Fatalf("平台判定错误: %s", rep.OS)
+		t.Fatalf("platformdetermineerror: %s", rep.OS)
 	}
 	ids := map[string]string{}
 	for _, f := range rep.Findings {
 		ids[f.ID] = f.Risk
 	}
 	if ids["seimpersonateprivilege"] != "critical" {
-		t.Errorf("SeImpersonate 应判 critical，实际 %q（%v）", ids["seimpersonateprivilege"], ids)
+		t.Errorf("SeImpersonate shouldjudge critical，practical %q（%v）", ids["seimpersonateprivilege"], ids)
 	}
-	// Disabled 的权限不该算数
+	// Disabled ofpermissionnotthiscalculatecount
 	if _, ok := ids["seassignprimarytokenprivilege"]; ok {
-		t.Error("Disabled 的令牌权限不该产生线索")
+		t.Error("Disabled oftokenpermissionnotthisgeneratethreadsearch")
 	}
 	if _, ok := ids["unquoted-service"]; !ok {
-		t.Errorf("未识别未加引号服务路径: %v", ids)
+		t.Errorf("notidentifynotaddintroducenumberservicepath: %v", ids)
 	}
-	// 只在 HKCU 为 1 时才成立，这里是 0x0，不该误报
+	// onlyin HKCU is 1 whenjustbecome立，thishereis 0x0，notthismistakereport
 	if _, ok := ids["always-install-elevated"]; ok {
-		t.Error("AlwaysInstallElevated 单边开启不该判为可利用")
+		t.Error("AlwaysInstallElevated single边openstartnotthisjudgeiscanexploit")
 	}
 	if _, ok := ids["patches"]; !ok {
-		t.Errorf("缺少补丁信息线索: %v", ids)
+		t.Errorf("lackrepair丁informationthreadsearch: %v", ids)
 	}
 }

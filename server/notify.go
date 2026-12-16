@@ -1,9 +1,9 @@
 package server
 
-// notify.go — Webhook 通知（钉钉/飞书，签名算法移植自 Full-Chain-Sentinel-System
-// notify.ts，MIT：钉钉 timestamp+sign=HMAC-SHA256(webhook secret)；飞书 sign 同构）。
-// 触发：评审确认的高危/严重漏洞。配置存 settings 键 notify.dingtalk /
-// notify.feishu（JSON），未启用即静默。
+// notify.go — Webhook passknow（DingTalk/Feishu，signaturealgorithmportself Full-Chain-Sentinel-System
+// notify.ts，MIT：DingTalk timestamp+sign=HMAC-SHA256(webhook secret)；Feishu sign sameconstruct）。
+// trigger：reviewconfirmofhighdanger/strictheavyvulnerability。configurationexist settings key notify.dingtalk /
+// notify.feishu（JSON），notenablei.e.silent。
 
 import (
 	"bytes"
@@ -24,7 +24,7 @@ import (
 type notifyChannel struct {
 	Enabled bool   `json:"enabled"`
 	Webhook string `json:"webhook"`
-	Secret  string `json:"secret"` // 钉钉加签 / 飞书签名密钥
+	Secret  string `json:"secret"` // DingTalkadd签 / Feishusignaturekey
 }
 
 type notifyConfig struct {
@@ -56,7 +56,7 @@ func (s *Server) notifyGetConfig(w http.ResponseWriter, r *http.Request) {
 func (s *Server) notifySetConfig(w http.ResponseWriter, r *http.Request) {
 	var cfg notifyConfig
 	if err := decode(r, &cfg); err != nil {
-		writeErr(w, 400, "请求体无效")
+		writeErr(w, 400, "requestbodyinvalid")
 		return
 	}
 	if err := s.saveNotifyConfig(cfg); err != nil {
@@ -68,29 +68,29 @@ func (s *Server) notifySetConfig(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/notify/test
 func (s *Server) notifyTest(w http.ResponseWriter, r *http.Request) {
-	if err := s.sendAll("FORANG 通知测试", "如果你看到这条消息，说明通知通道配置成功。"); err != nil {
+	if err := s.sendAll("FORANG passknowtest", "such asresultyoulooktothisitemmessage，instructionpassknowpasswayconfigurationsuccess。"); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// sendFindingNotify 高危发现推送（markdown 摘要）。
+// sendFindingNotify highdangerdiscoverypush（markdown summary）。
 func (s *Server) sendFindingNotify(f *db.DBFinding, severity string, score float64) {
 	defer func() {
 		if r := recover(); r != nil {
-			log.Printf("[notify] finding %d 推送 panic: %v", f.ID, r)
+			log.Printf("[notify] finding %d push panic: %v", f.ID, r)
 		}
 	}()
 	title := f.Name
 	if title == "" {
 		title = f.VulnClass
 	}
-	t := fmt.Sprintf("🚨 高危漏洞评审确认（%s）", title)
-	body := fmt.Sprintf("**%s**\n\n等级：%s · CVSS %.1f\n提交：%s\n\n> %s",
+	t := fmt.Sprintf("🚨 highdangervulnerabilityreviewconfirm（%s）", title)
+	body := fmt.Sprintf("**%s**\n\netclevel：%s · CVSS %.1f\nsubmit：%s\n\n> %s",
 		title, severity, score, f.CreatedAt.Format("01-02 15:04"), clipTo(f.Summary, 300))
 	if err := s.sendAll(t, body); err != nil {
-		log.Printf("[notify] finding %d 推送失败: %v", f.ID, err)
+		log.Printf("[notify] finding %d pushfailed: %v", f.ID, err)
 	}
 }
 
@@ -99,12 +99,12 @@ func (s *Server) sendAll(title, body string) error {
 	var errs []string
 	if cfg.Dingtalk.Enabled && cfg.Dingtalk.Webhook != "" {
 		if err := sendDingtalk(cfg.Dingtalk, title, body); err != nil {
-			errs = append(errs, "钉钉: "+err.Error())
+			errs = append(errs, "DingTalk: "+err.Error())
 		}
 	}
 	if cfg.Feishu.Enabled && cfg.Feishu.Webhook != "" {
 		if err := sendFeishu(cfg.Feishu, title, body); err != nil {
-			errs = append(errs, "飞书: "+err.Error())
+			errs = append(errs, "Feishu: "+err.Error())
 		}
 	}
 	if len(errs) > 0 {
@@ -125,8 +125,8 @@ func postJSON(u string, payload any, timeout time.Duration) error {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	var out struct {
-		ErrCode float64 `json:"errcode"` // 钉钉
-		Code    float64 `json:"code"`    // 飞书
+		ErrCode float64 `json:"errcode"` // DingTalk
+		Code    float64 `json:"code"`    // Feishu
 	}
 	_ = json.NewDecoder(resp.Body).Decode(&out)
 	if out.ErrCode != 0 {
@@ -138,7 +138,7 @@ func postJSON(u string, payload any, timeout time.Duration) error {
 	return nil
 }
 
-// sendDingtalk 钉钉自定义机器人（加签）：sign = base64(HMAC-SHA256(secret, ts+"\n"+secret))。
+// sendDingtalk DingTalkcustommachinedeviceperson（add签）：sign = base64(HMAC-SHA256(secret, ts+"\n"+secret))。
 func sendDingtalk(c notifyChannel, title, body string) error {
 	u := c.Webhook
 	ts := time.Now().UnixMilli()
@@ -161,7 +161,7 @@ func sendDingtalk(c notifyChannel, title, body string) error {
 	}, 10*time.Second)
 }
 
-// sendFeishu 飞书自定义机器人（签名校验）：sign = base64(HMAC-SHA256(key=ts+"\n"+secret, ""))。
+// sendFeishu Feishucustommachinedeviceperson（signaturecheck）：sign = base64(HMAC-SHA256(key=ts+"\n"+secret, ""))。
 func sendFeishu(c notifyChannel, title, body string) error {
 	payload := map[string]any{
 		"msg_type": "interactive",

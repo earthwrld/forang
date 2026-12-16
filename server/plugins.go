@@ -1,12 +1,12 @@
 package server
 
-// plugins.go — 插件中心（移植自哨兵 plugin-center 的可移植子集，MIT）。
-// 哨兵完整版含 Docker 镜像交付 + VPS plugin-host + iframe 前端；本版面向内网
-// 单机部署裁剪为：插件 = zip（plugin.json manifest + 任意文件），上传解包到
-// <data>/plugins/<id>/，manifest 声明 capabilities 与 mcp servers；启用时把
-// mcp servers 以 plugin-<id>-<name> 写入 mcp_servers 表（stdio 相对命令解析为
-// 插件目录内绝对路径），停用/删除时移除——工具经既有 MCP 通路挂给 agent。
-// 不做（如实记录）：VPS 远端宿主、Docker 镜像构建、插件自带 iframe UI。
+// plugins.go — plugininheart（portselfsentinel plugin-center ofcanportsubcollect，MIT）。
+// sentinelcompleteversioncontain Docker imagedeliver + VPS plugin-host + iframe frontend；thisversiontowardsintranet
+// singlemachinedeploy裁剪is：plugin = zip（plugin.json manifest + arbitraryfile），uploadsolvepackageto
+// <data>/plugins/<id>/，manifest declaration capabilities and mcp servers；enablewhento
+// mcp servers by plugin-<id>-<name> writeenter mcp_servers table（stdio each otherforcommandparseis
+// plugindirectoryinsideabsolutelyforpath），stopuse/deletewhenremove——toolthroughsincehave MCP passroutehangto agent。
+// notdo（such asrealrecord）：VPS 远endlodgemain、Docker imageconstructbuild、pluginselfcarry iframe UI。
 
 import (
 	"archive/zip"
@@ -73,25 +73,25 @@ func (s *Server) pluginsList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"items": s.loadPlugins(), "root": s.pluginsRoot()})
 }
 
-// pluginsUpload 接收 zip：根目录或单层子目录里有 plugin.json。
+// pluginsUpload receive zip：rootdirectoryorsinglelayersubdirectoryherehave plugin.json。
 func (s *Server) pluginsUpload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		writeErr(w, 400, "上传解析失败: "+err.Error())
+		writeErr(w, 400, "uploadparsefailed: "+err.Error())
 		return
 	}
 	f, hdr, err := r.FormFile("package")
 	if err != nil {
-		writeErr(w, 400, "缺少 package 文件域")
+		writeErr(w, 400, "lack package filedomain")
 		return
 	}
 	defer f.Close()
 	zr, err := zip.NewReader(&readerAt{r: f}, hdr.Size)
 	if err != nil {
-		writeErr(w, 400, "不是合法 zip")
+		writeErr(w, 400, "notismergeway zip")
 		return
 	}
-	// 找 manifest 前缀（根 or 一层子目录）
+	// find manifest frontsuffix（root or onelayersubdirectory）
 	var prefix string
 	var manifest *pluginManifest
 	for _, zf := range zr.File {
@@ -115,21 +115,21 @@ func (s *Server) pluginsUpload(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if manifest == nil || strings.TrimSpace(manifest.Name) == "" {
-		writeErr(w, 400, "压缩包内未找到含 name 的 plugin.json（根目录或一层子目录）")
+		writeErr(w, 400, "compresspackageinsidenot foundcontain name of plugin.json（rootdirectoryoronelayersubdirectory）")
 		return
 	}
 	id := slugDoctrine(manifest.Name)
 	list := s.loadPlugins()
 	for _, p := range list {
 		if p.ID == id {
-			writeErr(w, 409, "同名插件已存在："+id)
+			writeErr(w, 409, "samenamepluginalready exists："+id)
 			return
 		}
 	}
 	dir := filepath.Join(s.pluginsRoot(), id)
 	_ = os.RemoveAll(dir)
 	if err := extractZip(zr, dir, prefix); err != nil {
-		writeErr(w, 500, "解包失败: "+err.Error())
+		writeErr(w, 500, "solvepackagefailed: "+err.Error())
 		return
 	}
 	entry := pluginEntry{
@@ -144,12 +144,12 @@ func (s *Server) pluginsUpload(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, entry)
 }
 
-// pluginsToggle 启停：启用=按 manifest 同步 mcp_servers 行；停用=移除对应行。
+// pluginsToggle startstop：enable=by manifest sync mcp_servers row；stopuse=removeforshouldrow。
 func (s *Server) pluginsToggle(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var body struct{ Enabled bool }
 	if err := decode(r, &body); err != nil {
-		writeErr(w, 400, "请求体无效")
+		writeErr(w, 400, "requestbodyinvalid")
 		return
 	}
 	list := s.loadPlugins()
@@ -160,12 +160,12 @@ func (s *Server) pluginsToggle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if idx < 0 {
-		writeErr(w, 404, "插件不存在")
+		writeErr(w, 404, "pluginnot existin")
 		return
 	}
 	if body.Enabled {
 		if err := s.syncPluginMCP(list[idx]); err != nil {
-			writeErr(w, 500, "注册 MCP 失败: "+err.Error())
+			writeErr(w, 500, "register MCP failed: "+err.Error())
 			return
 		}
 	} else {
@@ -189,14 +189,14 @@ func (s *Server) pluginsDelete(w http.ResponseWriter, r *http.Request) {
 		out = append(out, p)
 	}
 	if len(out) == len(list) {
-		writeErr(w, 404, "插件不存在")
+		writeErr(w, 404, "pluginnot existin")
 		return
 	}
 	_ = s.savePlugins(out)
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// syncPluginMCP 按 manifest 写入 mcp_servers（name=plugin-<id>-<srv>，幂等 upsert）。
+// syncPluginMCP by manifest writeenter mcp_servers（name=plugin-<id>-<srv>，幂etc upsert）。
 func (s *Server) syncPluginMCP(p pluginEntry) error {
 	mf, err := readPluginManifest(p.Dir)
 	if err != nil {
@@ -245,11 +245,11 @@ func (s *Server) removePluginMCP(id string) {
 func readPluginManifest(dir string) (*pluginManifest, error) {
 	b, err := os.ReadFile(filepath.Join(dir, "plugin.json"))
 	if err != nil {
-		return nil, fmt.Errorf("插件目录缺少 plugin.json")
+		return nil, fmt.Errorf("plugindirectorylack plugin.json")
 	}
 	var m pluginManifest
 	if err := json.Unmarshal(b, &m); err != nil {
-		return nil, fmt.Errorf("plugin.json 解析失败: %v", err)
+		return nil, fmt.Errorf("plugin.json parsefailed: %v", err)
 	}
 	return &m, nil
 }
@@ -297,7 +297,7 @@ type readerAt struct {
 }
 
 func (ra *readerAt) ReadAt(p []byte, off int64) (int, error) {
-	// multipart 文件不支持随机访问；首次调用读全量并缓存（zip.NewReader 会多次 ReadAt）。
+	// multipart filenotsupportrandommachineaccess；firstsecondarycallreadfullvolumeandbufferexist（zip.NewReader sessionmultiplesecondary ReadAt）。
 	if !ra.done {
 		b, err := io.ReadAll(ra.r)
 		if err != nil && err != io.EOF {

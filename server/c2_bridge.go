@@ -1,8 +1,8 @@
 package server
 
-// c2_bridge.go — C2 ↔ FORANG 核心系统桥接：
-//   1) AI 分析 C2 命令输出 → 自动识别安全问题 → 提交漏洞中台（findings）
-//   2) AI 规划时查询知识库（kb_search）→ 注入过往经验 → 避免重复侦察
+// c2_bridge.go — C2 ↔ FORANG coresystem桥connect：
+//   1) AI analysis C2 commandoutput → automaticidentifysafefullissue → submitvulnerabilityinplatform（findings）
+//   2) AI planningwhencheckinquireknowledge base（kb_search）→ injectionpassed往experience → avoidrepeatreconnaissance
 
 import (
 	"context"
@@ -18,22 +18,22 @@ import (
 	"time"
 )
 
-// ---- 1) AI 发现分析器 ----
+// ---- 1) AI discoveryanalysisdevice ----
 
-// c2FindingPrompt AI 分析命令输出提取安全发现。
-const c2FindingPrompt = `你是安全分析师。分析以下渗透测试命令输出，识别值得记录的安全发现。
+// c2FindingPrompt AI analysiscommandoutputmentiongetsafefulldiscovery。
+const c2FindingPrompt = `youissafefullanalysis师。analysisbybelowpenetration testingcommandoutput，identifyvaluegetrecordofsafefulldiscovery。
 
-规则：
-1. 只输出 JSON 数组，每个元素是一条安全发现：
-[{"title":"发现标题","severity":"critical|high|medium|low","class":"漏洞类别","description":"描述","evidence":"关键证据（命令输出片段）"}]
-2. 严重度判定：凭据泄露/远程代码执行/提权成功 = critical；未授权访问/敏感信息暴露 = high；配置弱点 = medium；信息泄露 = low
-3. 只报告有实际证据的发现（输出中有明确凭据/路径/配置等），不要推测
-4. 最多 3 条
-5. 如果输出中没有安全问题，输出 []
+rulethen：
+1. onlyoutput JSON countgroup，each元素isoneitemsafefulldiscovery：
+[{"title":"discoverytitle","severity":"critical|high|medium|low","class":"vulnerabilitycategory","description":"description","evidence":"closekeyevidence（commandoutputfragment）"}]
+2. strictheavydegreedetermine：credentialleak/远journeycodeexecution/privilege escalationsuccess = critical；unauthorizedaccess/sensitiveinformation暴露 = high；configuration弱point = medium；informationleak = low
+3. onlyreporthavepracticalevidenceofdiscovery（outputinhaveclarifycredential/path/configurationetc），notneedpushtest
+4. mostmultiple 3 item
+5. such asresultoutputinnosafefullissue，output []
 
-只输出 JSON，不要代码围栏。`
+onlyoutput JSON，notneedcode围bar。`
 
-// C2Finding AI 提取的发现。
+// C2Finding AI mentiongetofdiscovery。
 type C2Finding struct {
 	Title       string `json:"title"`
 	Severity    string `json:"severity"`
@@ -42,12 +42,12 @@ type C2Finding struct {
 	Evidence    string `json:"evidence"`
 }
 
-// c2AnalyzeAndReport AI 分析输出 → 发现 → 提交漏洞中台。
+// c2AnalyzeAndReport AI analysisoutput → discovery → submitvulnerabilityinplatform。
 func (s *Server) c2AnalyzeAndReport(ctx context.Context, sessionID, hostname, cmd, output string) {
 	if strings.TrimSpace(output) == "" {
 		return
 	}
-	// LLM 分析
+	// LLM analysis
 	profileID := s.reviewerProfileID()
 	if profileID == 0 {
 		if p, err := s.m.pg.ActiveProfile(); err == nil && p != nil {
@@ -60,12 +60,12 @@ func (s *Server) c2AnalyzeAndReport(ctx context.Context, sessionID, hostname, cm
 	}
 	llmCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	prompt := fmt.Sprintf("主机: %s\n命令: %s\n输出:\n%s\n\n请分析并提取安全发现：", hostname, cmd, truncateStr(output, 3000))
+	prompt := fmt.Sprintf("host: %s\ncommand: %s\noutput:\n%s\n\npleaseanalysisandmentiongetsafefulldiscovery：", hostname, cmd, truncateStr(output, 3000))
 	raw, err := streamCollectText(llmCtx, prov, c2FindingPrompt, prompt)
 	if err != nil {
 		return
 	}
-	// 剥代码围栏
+	// 剥code围bar
 	raw = strings.TrimSpace(raw)
 	if i := strings.Index(raw, "["); i >= 0 {
 		if j := strings.LastIndex(raw, "]"); j > i {
@@ -76,7 +76,7 @@ func (s *Server) c2AnalyzeAndReport(ctx context.Context, sessionID, hostname, cm
 	if err := json.Unmarshal([]byte(raw), &findings); err != nil || len(findings) == 0 {
 		return
 	}
-	// 提交到漏洞中台（findings 表）
+	// submittovulnerabilityinplatform（findings table）
 	for _, f := range findings {
 		if f.Title == "" {
 			continue
@@ -85,26 +85,26 @@ func (s *Server) c2AnalyzeAndReport(ctx context.Context, sessionID, hostname, cm
 			f.Severity = "low"
 		}
 		if f.Class == "" {
-			f.Class = "C2发现"
+			f.Class = "C2discovery"
 		}
 		_, _ = s.m.PG().Exec(`INSERT INTO findings (task_id, vulnclass, name, severity, summary, evidence)
 			VALUES (0, $1, $2, $3, $4, $5)`,
 			f.Class, f.Title, f.Severity,
-			truncateStr(fmt.Sprintf("C2 会话 %s (%s)：%s\n\n命令：%s\n证据：%s",
+			truncateStr(fmt.Sprintf("C2 session %s (%s)：%s\n\ncommand：%s\nevidence：%s",
 				sessionID[:12], hostname, f.Description, cmd, truncateStr(f.Evidence, 500)), 2000),
 			truncateStr(f.Evidence, 2000))
 		s.c2Audit(sessionID, hostname, "auto_finding", fmt.Sprintf("[%s] %s", f.Severity, f.Title))
 	}
 }
 
-// ---- 2) 知识库联动 ----
+// ---- 2) knowledge baseconnectmove ----
 
-// c2AIPlanWithKB 增强版 AI 规划：注入知识库经验。
+// c2AIPlanWithKB increasestrongversion AI planning：injectionknowledge baseexperience。
 func (s *Server) c2AIPlanWithKB(sessionID, instruction string) (string, error) {
-	// 获取图上下文
+	// getimageabovebelowtext
 	graphCtx := s.c2GraphContext(sessionID)
 
-	// 查知识库（带缓存，5 分钟 TTL）
+	// checkknowledge base（carrybufferexist，5 minute TTL）
 	kbCtx := s.c2KBSearchCached(instruction)
 
 	profileID := s.reviewerProfileID()
@@ -115,12 +115,12 @@ func (s *Server) c2AIPlanWithKB(sessionID, instruction string) (string, error) {
 	}
 	prov, _, ok := s.providerForProfile(profileID)
 	if !ok {
-		return "", fmt.Errorf("LLM 不可用")
+		return "", fmt.Errorf("LLM notcanuse")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	// 规划缓存（同类指令 2 分钟内复用）
+	// planningbufferexist（sameclassinstruction 2 minuteinsiderepeatuse）
 	cacheKey := fmt.Sprintf("%s|%s", sessionID, instruction)
 	planCacheMu.RLock()
 	if entry, ok := planCache[cacheKey]; ok && time.Now().Before(entry.expires) {
@@ -129,14 +129,17 @@ func (s *Server) c2AIPlanWithKB(sessionID, instruction string) (string, error) {
 	}
 	planCacheMu.RUnlock()
 
-	userPrompt := fmt.Sprintf(`当前图上下文：
+	// Sanitize instruction to prevent prompt injection: limit length and escape problematic sequences
+	sanitizedInstruction := sanitizePromptInput(instruction, 500)
+	
+	userPrompt := fmt.Sprintf(`currentimageabovebelowtext：
 %s
 
 %s
 
-用户指令：%s
+userinstruction：%s
 
-请规划要执行的命令（参考知识库经验，避免重复已有节点的侦察）：`, graphCtx, kbCtx, instruction)
+pleaseplanningneedexecutionofcommand（referenceknowledge baseexperience，avoidrepeatalreadyhavenodeofreconnaissance）：`, graphCtx, kbCtx, sanitizedInstruction)
 	result, err := streamCollectText(ctx, prov, c2AISystemPrompt, userPrompt)
 	if err == nil {
 		planCacheMu.Lock()
@@ -146,17 +149,17 @@ func (s *Server) c2AIPlanWithKB(sessionID, instruction string) (string, error) {
 	return result, err
 }
 
-// ---- 3) Webshell 密码加密 ----
+// ---- 3) Webshell passwordencryption ----
 
-// ---- Webshell 密码加密（v2，2026-11-04 自审计 1950/1935 重构）----
-// 旧实现：repeating-key XOR + FNV-1a 冒充 MD5 派生密钥（注释却声称 AES-GCM），
-// 密钥由 PG DSN 派生、DSN 缺失时回退硬编码 "forang-default-key"——确定性、无盐、
-// 密文可离线穷举。现改为 AES-256-GCM：密钥 = 首次使用时 crypto/rand 生成的 32 字节，
-// base64 存 settings(webshell_secret)，每部署唯一。
+// ---- Webshell passwordencryption（v2，2026-11-04 selfaudit 1950/1935 heavyconstruct）----
+// oldimplement：repeating-key XOR + FNV-1a 冒充 MD5 sendgeneratekey（commentyet声称 AES-GCM），
+// keyby PG DSN sendgenerate、DSN lacklosewhenbackexithardencoding "forang-default-key"——confirmability、no盐、
+// secrettextcan离thread穷举。appearchangeis AES-256-GCM：key = firstsecondaryuseusewhen crypto/rand generateof 32 byte，
+// base64 exist settings(webshell_secret)，eachdeployonlyone。
 //
-// 密文格式："aes:" + base64(nonce[12] || ciphertext||tag)。
-// 读兼容：旧 "enc:"（XOR 密文）与更早明文原样可读（decrypt 侧按前缀分派），
-// 下一次保存即升级为 AES。
+// secrettextformat："aes:" + base64(nonce[12] || ciphertext||tag)。
+// readcompatible：old "enc:"（XOR secrettext）andmore早brighttextas iscanread（decrypt sidebyfrontsuffixdividesend），
+// belowonesecondarysavei.e.upgradelevelis AES。
 
 var (
 	wsAesKeyOnce sync.Once
@@ -164,7 +167,7 @@ var (
 	wsAesKeyErr  error
 )
 
-// wsAesKey 取（或首次生成）本部署的 webshell 加密密钥。
+// wsAesKey get（orfirstsecondarygenerate）thisdeployof webshell encryptionkey。
 func (s *Server) wsAesKey() ([]byte, error) {
 	wsAesKeyOnce.Do(func() {
 		if v, ok, _ := s.m.PG().GetSetting("webshell_secret"); ok {
@@ -175,11 +178,11 @@ func (s *Server) wsAesKey() ([]byte, error) {
 		}
 		raw := make([]byte, 32)
 		if _, err := rand.Read(raw); err != nil {
-			wsAesKeyErr = fmt.Errorf("生成 webshell 密钥失败: %w", err)
+			wsAesKeyErr = fmt.Errorf("generate webshell keyfailed: %w", err)
 			return
 		}
 		if err := s.m.PG().SetSetting("webshell_secret", base64.StdEncoding.EncodeToString(raw)); err != nil {
-			wsAesKeyErr = fmt.Errorf("持久化 webshell 密钥失败: %w", err)
+			wsAesKeyErr = fmt.Errorf("persistenttransform webshell keyfailed: %w", err)
 			return
 		}
 		wsAesKeyVal = raw
@@ -187,15 +190,15 @@ func (s *Server) wsAesKey() ([]byte, error) {
 	return wsAesKeyVal, wsAesKeyErr
 }
 
-// wsEncryptPassword AES-256-GCM 加密 webshell 密码。
+// wsEncryptPassword AES-256-GCM encryption webshell password。
 func (s *Server) wsEncryptPassword(plain string) string {
 	if plain == "" {
 		return ""
 	}
 	key, err := s.wsAesKey()
 	if err != nil {
-		log.Printf("[webshell] 加密失败（存明文拒绝）: %v", err)
-		return "" // 加密失败宁可丢密码也不落明文
+		log.Printf("[webshell] encryptionfailed（existbrighttextreject）: %v", err)
+		return "" // encryptionfailed宁canlosepasswordalsonotfallbrighttext
 	}
 	blk, err := aes.NewCipher(key)
 	if err != nil {
@@ -212,13 +215,13 @@ func (s *Server) wsEncryptPassword(plain string) string {
 	return "aes:" + base64.StdEncoding.EncodeToString(gcm.Seal(nonce, nonce, []byte(plain), nil))
 }
 
-// wsDecryptPassword 解密：aes:（v2 GCM）/ enc:（v1 XOR，读兼容）/ 无前缀（远古明文）。
+// wsDecryptPassword decryption：aes:（v2 GCM）/ enc:（v1 XOR，readcompatible）/ nofrontsuffix（远古brighttext）。
 func (s *Server) wsDecryptPassword(enc string) string {
 	if enc == "" {
 		return ""
 	}
 	if !strings.HasPrefix(enc, "aes:") && !strings.HasPrefix(enc, "enc:") {
-		return enc // 兼容旧明文
+		return enc // compatibleoldbrighttext
 	}
 	if strings.HasPrefix(enc, "aes:") {
 		raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(enc, "aes:"))
@@ -242,11 +245,11 @@ func (s *Server) wsDecryptPassword(enc string) string {
 		}
 		plain, err := gcm.Open(nil, raw[:gcm.NonceSize()], raw[gcm.NonceSize():], nil)
 		if err != nil {
-			return "" // 密钥不符/密文损坏
+			return "" // keynot符/secrettext损坏
 		}
 		return string(plain)
 	}
-	// v1 XOR 读兼容（仅解密，不再产出新 enc: 密文）
+	// v1 XOR readcompatible（onlydecryption，notagainproduceoutputnew enc: secrettext）
 	hexStr := strings.TrimPrefix(enc, "enc:")
 	b := make([]byte, len(hexStr)/2)
 	for i := 0; i < len(hexStr); i += 2 {
@@ -260,7 +263,7 @@ func (s *Server) wsDecryptPassword(enc string) string {
 	return string(out)
 }
 
-// wsLegacyKey 旧 XOR 密钥（仅用于解密历史 enc: 密文，不再用于加密）。
+// wsLegacyKey old XOR key（onlyuseatdecryptionhistory enc: secrettext，notagainuseatencryption）。
 func wsLegacyKey(s *Server) []byte {
 	dsn := ""
 	if cfg, ok, _ := s.m.PG().GetSetting("database_dsn"); ok {

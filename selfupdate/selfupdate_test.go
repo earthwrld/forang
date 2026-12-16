@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// testPaths 造一个隔离的升级目录。不能直接用 ResolvePaths()——那会指向测试
-// 二进制本身，一跑就把 go test 的可执行文件改名了。
+// testPaths buildonecount隔离ofupgradeleveldirectory。cannotdirectuse ResolvePaths()——thatsessionpoint totest
+// twoentermakethisbody，onerunthento go test ofcanexecutionfilechangename了。
 func testPaths(t *testing.T) Paths {
 	t.Helper()
 	dir := t.TempDir()
@@ -25,13 +25,13 @@ func testPaths(t *testing.T) Paths {
 	}
 }
 
-// fakeBin 写一个可执行的壳脚本冒充 artex。smokeTest 只是用 -h 拉起它看退出码，
-// 脚本完全够用，而且比编译一个真二进制快得多。
+// fakeBin writeonecountcanexecutionof壳scriptthis冒充 artex。smokeTest onlyisuse -h pullstartitlookexitoutputcode，
+// scriptthiscompletefull够use，andandcomparecompileonecounttruetwoentermake快getmultiple。
 func fakeBin(t *testing.T, path, marker string, exitCode int) {
 	t.Helper()
 	script := "#!/bin/sh\necho " + marker + "\nexit " + itoa(exitCode) + "\n"
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
-		t.Fatalf("写入假二进制 %s: %v", path, err)
+		t.Fatalf("writeenterfalsetwoentermake %s: %v", path, err)
 	}
 }
 
@@ -42,16 +42,16 @@ func itoa(n int) string {
 	return string(rune('0' + n))
 }
 
-// stage 把 bin 布置成"已暂存待换装"的样子：写好 artex.new 和它的校验和。
+// stage to bin clothsetbecome"alreadytemporaryexistwaitswitchinstall"ofsamplesub：write好 artex.new anditofcheckand。
 func stage(t *testing.T, p Paths, marker string, exitCode int) {
 	t.Helper()
 	fakeBin(t, p.New, marker, exitCode)
 	sum, err := fileSHA256(p.New)
 	if err != nil {
-		t.Fatalf("计算校验和: %v", err)
+		t.Fatalf("calculatecheckand: %v", err)
 	}
 	if err := os.WriteFile(p.Sum, []byte(sum), 0o644); err != nil {
-		t.Fatalf("写入校验和: %v", err)
+		t.Fatalf("writeentercheckand: %v", err)
 	}
 }
 
@@ -59,7 +59,7 @@ func readAll(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("读取 %s: %v", path, err)
+		t.Fatalf("read %s: %v", path, err)
 	}
 	return string(b)
 }
@@ -67,7 +67,7 @@ func readAll(t *testing.T, path string) string {
 func requireUnix(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("假二进制用的是 sh 脚本，Windows 上跑不了")
+		t.Skip("falsetwoentermakeuseofis sh scriptthis，Windows aboveruncannot")
 	}
 }
 
@@ -80,11 +80,11 @@ func TestCompareVersions(t *testing.T) {
 		{"0.3.7", "0.3.8", -1, true},
 		{"0.3.8", "0.3.7", 1, true},
 		{"0.3.7", "0.3.7", 0, true},
-		{"v0.3.7", "0.3.8", -1, true}, // build.sh 去掉 v，tag 带 v，两边都要认
+		{"v0.3.7", "0.3.8", -1, true}, // build.sh remove v，tag carry v，two边allneedrecognize
 		{"0.3.7", "v0.3.7", 0, true},
-		{"0.9.0", "0.10.0", -1, true}, // 按数字比而不是字典序
+		{"0.9.0", "0.10.0", -1, true}, // bycountcharactercompareandnotischaracterclassicsequence
 		{"1.0.0", "0.99.99", 1, true},
-		// 开发构建必须判为不可比较，否则会被正式版覆盖掉未提交的改动。
+		// opensendconstructbuildmustjudgeisnotcancompare，elsethensessionbycorrecttypeversioncoveragedropnotsubmitofchangemove。
 		{"dev", "0.3.8", 0, false},
 		{"0.3.7-2-gabc1234", "0.3.8", 0, false},
 		{"0.3.7-dirty", "0.3.8", 0, false},
@@ -94,11 +94,11 @@ func TestCompareVersions(t *testing.T) {
 	for _, c := range cases {
 		got, ok := CompareVersions(c.a, c.b)
 		if ok != c.comparable {
-			t.Errorf("CompareVersions(%q,%q) comparable=%v, 期望 %v", c.a, c.b, ok, c.comparable)
+			t.Errorf("CompareVersions(%q,%q) comparable=%v, expect %v", c.a, c.b, ok, c.comparable)
 			continue
 		}
 		if ok && got != c.want {
-			t.Errorf("CompareVersions(%q,%q)=%d, 期望 %d", c.a, c.b, got, c.want)
+			t.Errorf("CompareVersions(%q,%q)=%d, expect %d", c.a, c.b, got, c.want)
 		}
 	}
 }
@@ -108,17 +108,17 @@ func TestResolvePathsNaming(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolvePaths: %v", err)
 	}
-	// 关键不变量：所有升级文件都和可执行文件同目录。落到 CWD 会让服务化运行
-	// （工作目录可能是 /）时的换装彻底失效。
+	// closekeynotvariable：allupgradelevelfileallandcanexecutionfilesamedirectory。fallto CWD sessionletservicetransformrun
+	// （workdirectorycancanis /）whenofswitchinstall彻底invalid。
 	for name, path := range map[string]string{"New": p.New, "Sum": p.Sum, "Old": p.Old, "Marker": p.Marker} {
 		if filepath.Dir(path) != p.Dir {
-			t.Errorf("%s 不在可执行文件目录下: %s (期望 %s)", name, path, p.Dir)
+			t.Errorf("%s notincanexecutionfiledirectorybelow: %s (expect %s)", name, path, p.Dir)
 		}
 	}
-	// Windows 上 .new/.old 必须保留 .exe，否则冒烟测试和换装后的执行都会失败。
+	// Windows above .new/.old mustkeep .exe，elsethen冒烟testandswitchinstallafterofexecutionallsessionfailed。
 	if runtime.GOOS == "windows" {
 		if !strings.HasSuffix(p.New, ".exe") || !strings.HasSuffix(p.Old, ".exe") {
-			t.Errorf("Windows 上 .new/.old 必须以 .exe 结尾: new=%s old=%s", p.New, p.Old)
+			t.Errorf("Windows above .new/.old mustby .exe 结tail: new=%s old=%s", p.New, p.Old)
 		}
 	}
 }
@@ -128,20 +128,20 @@ func TestVerifyStagedRejectsTamperedBinary(t *testing.T) {
 	p := testPaths(t)
 	stage(t, p, "new", 0)
 
-	// 校验和写好之后再改动文件，模拟下载损坏 / 被掉包。
+	// checkandwrite好ofafteragainchangemovefile，模拟download损坏 / bydroppackage。
 	fakeBin(t, p.New, "tampered", 0)
 	if err := verifyStaged(p); err == nil {
-		t.Fatal("期望 SHA256 不匹配被拒绝，却通过了")
+		t.Fatal("expect SHA256 notmatchbyreject，yetpasspassed了")
 	}
 }
 
 func TestVerifyStagedRejectsUnrunnableBinary(t *testing.T) {
 	requireUnix(t)
 	p := testPaths(t)
-	stage(t, p, "broken", 1) // 能执行但退出码非 0
+	stage(t, p, "broken", 1) // canexecutionbutexitoutputcodenon 0
 
 	if err := verifyStaged(p); err == nil {
-		t.Fatal("期望冒烟测试失败被拒绝，却通过了")
+		t.Fatal("expect冒烟testfailedbyreject，yetpasspassed了")
 	}
 }
 
@@ -151,31 +151,31 @@ func TestApplyStagedHappyPath(t *testing.T) {
 	fakeBin(t, p.Current, "old", 0)
 	stage(t, p, "new", 0)
 	if err := writeMarker(p.Marker, marker{From: "0.3.7", To: "0.3.8"}); err != nil {
-		t.Fatalf("写标记: %v", err)
+		t.Fatalf("writemark: %v", err)
 	}
 
 	action, st := applyStaged(p)
 	if action != Restart {
-		t.Fatalf("期望 Restart，得到 %v", action)
+		t.Fatalf("expect Restart，getto %v", action)
 	}
 	if !st.Pending {
-		t.Error("换装后状态应为 Pending")
+		t.Error("switchinstallafterstatusshouldis Pending")
 	}
 	if !strings.Contains(readAll(t, p.Current), "new") {
-		t.Error("artex 应已被替换为新版本")
+		t.Error("artex shouldalreadybyreplaceswitchisnewversion")
 	}
 	if !strings.Contains(readAll(t, p.Old), "old") {
-		t.Error("旧版本应备份到 artex.old")
+		t.Error("oldversionshouldbackupto artex.old")
 	}
 	if _, err := os.Stat(p.New); !os.IsNotExist(err) {
-		t.Error("换装后 artex.new 应已消失")
+		t.Error("switchinstallafter artex.new shouldalready消lose")
 	}
 	if _, err := os.Stat(p.Sum); !os.IsNotExist(err) {
-		t.Error("换装后校验和文件应已清理")
+		t.Error("switchinstallaftercheckandfileshouldalreadyclean")
 	}
-	// 标记必须留着，下一次启动（跑的是新版）靠它计数、必要时回滚。
+	// markmustkeep着，belowonesecondarystart（runofisnewversion）relyitcountcount、mustneedwhenrollback。
 	if _, ok := readMarker(p.Marker); !ok {
-		t.Error("换装后升级标记应保留")
+		t.Error("switchinstallafterupgradelevelmarkshouldkeep")
 	}
 }
 
@@ -184,20 +184,20 @@ func TestApplyStagedKeepsCurrentWhenVerifyFails(t *testing.T) {
 	p := testPaths(t)
 	fakeBin(t, p.Current, "old", 0)
 	stage(t, p, "new", 0)
-	fakeBin(t, p.New, "tampered", 0) // 破坏校验和
+	fakeBin(t, p.New, "tampered", 0) // breakcheckand
 
 	action, st := applyStaged(p)
 	if action != Continue {
-		t.Fatalf("校验失败时期望 Continue，得到 %v", action)
+		t.Fatalf("checkfailedwhenexpect Continue，getto %v", action)
 	}
 	if !st.FailedStage {
-		t.Error("状态应标记为 FailedStage")
+		t.Error("statusshouldmarkis FailedStage")
 	}
 	if !strings.Contains(readAll(t, p.Current), "old") {
-		t.Fatal("校验失败时绝不能动当前版本")
+		t.Fatal("checkfailedwhenabsolutelycannotmovecurrentversion")
 	}
 	if _, err := os.Stat(p.New); !os.IsNotExist(err) {
-		t.Error("校验失败的暂存件应被清理，否则下次启动会再试一遍")
+		t.Error("checkfailedoftemporaryexistitemshouldbyclean，elsethenbelowsecondarystartsessionagain试one遍")
 	}
 }
 
@@ -205,17 +205,17 @@ func TestSwapOverwritesPreviousBackup(t *testing.T) {
 	requireUnix(t)
 	p := testPaths(t)
 	fakeBin(t, p.Current, "v2", 0)
-	fakeBin(t, p.Old, "v1", 0) // 上一轮升级留下的备份
+	fakeBin(t, p.Old, "v1", 0) // aboveoneroundupgradelevelkeepbelowofbackup
 	stage(t, p, "v3", 0)
 
 	if err := swap(p); err != nil {
 		t.Fatalf("swap: %v", err)
 	}
 	if !strings.Contains(readAll(t, p.Current), "v3") {
-		t.Error("应换装到 v3")
+		t.Error("shouldswitchinstallto v3")
 	}
 	if !strings.Contains(readAll(t, p.Old), "v2") {
-		t.Error("备份应更新为刚被换下的 v2")
+		t.Error("backupshouldupdateis刚byswitchbelowof v2")
 	}
 }
 
@@ -226,39 +226,39 @@ func TestConfirmCountsAttemptsThenRollsBack(t *testing.T) {
 	fakeBin(t, p.Old, "good-old", 0)
 	m := marker{From: "0.3.7", To: "0.3.8"}
 
-	// 前 maxAttempts 次启动只累计计数，让新版有机会自己站稳。
+	// front maxAttempts secondarystartonly累countcountcount，letnewversionhavemachinesessionselfselfstationstable。
 	for i := 1; i <= maxAttempts; i++ {
 		action, st := confirmOrRollback(p, m)
 		if action != Continue {
-			t.Fatalf("第 %d 次尝试期望 Continue，得到 %v", i, action)
+			t.Fatalf("th %d secondaryattemptexpect Continue，getto %v", i, action)
 		}
 		if !st.Pending {
-			t.Errorf("第 %d 次尝试状态应为 Pending", i)
+			t.Errorf("th %d secondaryattemptstatusshouldis Pending", i)
 		}
 		got, ok := readMarker(p.Marker)
 		if !ok || got.Attempts != i {
-			t.Fatalf("第 %d 次尝试后 attempts=%d（ok=%v），期望 %d", i, got.Attempts, ok, i)
+			t.Fatalf("th %d secondaryattemptafter attempts=%d（ok=%v），expect %d", i, got.Attempts, ok, i)
 		}
 		m = got
 	}
 
-	// 再崩一次就超限，自动把旧版换回来。
+	// again崩onesecondarythenexceedlimit，automatictooldversionswitchbackcome。
 	action, st := confirmOrRollback(p, m)
 	if action != Restart {
-		t.Fatalf("超过尝试上限时期望 Restart，得到 %v", action)
+		t.Fatalf("exceedpassedattemptlimitwhenexpect Restart，getto %v", action)
 	}
 	if !st.RolledBack {
-		t.Error("状态应标记为 RolledBack")
+		t.Error("statusshouldmarkis RolledBack")
 	}
 	if !strings.Contains(readAll(t, p.Current), "good-old") {
-		t.Fatal("应已回滚到旧版本")
+		t.Fatal("shouldalreadyrollbacktooldversion")
 	}
 	if _, err := os.Stat(p.Marker); !os.IsNotExist(err) {
-		t.Error("回滚后标记应清除，否则会无限回滚")
+		t.Error("rollbackaftermarkshouldclear，elsethensessionnolimitrollback")
 	}
-	// 起不来的那个版本留作排查，不直接删。
+	// startnotcomeofthatcountversionkeepdoarrangecheck，notdirectdelete。
 	if _, err := os.Stat(p.Current + ".failed"); err != nil {
-		t.Error("失败的版本应保留为 .failed 供排查")
+		t.Error("failedofversionshouldkeepis .failed supplyarrangecheck")
 	}
 }
 
@@ -268,7 +268,7 @@ func TestManualRollbackIsReversible(t *testing.T) {
 	fakeBin(t, p.Current, "v2", 0)
 	fakeBin(t, p.Old, "v1", 0)
 
-	// Rollback() 走 ResolvePaths()，这里直接测底层的交换语义。
+	// Rollback() go ResolvePaths()，thisheredirecttest底layerofexchangeswitchsemantic。
 	tmp := p.Current + ".swap"
 	if err := os.Rename(p.Current, tmp); err != nil {
 		t.Fatal(err)
@@ -280,10 +280,10 @@ func TestManualRollbackIsReversible(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(readAll(t, p.Current), "v1") {
-		t.Error("回滚后当前版本应是 v1")
+		t.Error("rollbackaftercurrentversionshouldis v1")
 	}
 	if !strings.Contains(readAll(t, p.Old), "v2") {
-		t.Error("回滚后备份应变成 v2，这样还能再滚回去")
+		t.Error("rollbackafterbackupshouldchangebecome v2，thissamplestillcanagain滚backgo")
 	}
 }
 
@@ -292,23 +292,23 @@ func TestParseSums(t *testing.T) {
 		linuxSum = "1111111111111111111111111111111111111111111111111111111111111111"
 		winSum   = "ABCDEF0000000000000000000000000000000000000000000000000000000000"
 	)
-	// sha256sum 输出是双空格分隔；shasum -a 256 在二进制模式下会给文件名加 *。
+	// sha256sum outputisdoubleemptyframedivide隔；shasum -a 256 intwoentermakemodebelowsessiontofilenameadd *。
 	raw := linuxSum + "  artex-0.3.8-linux-amd64.zip\n" +
 		winSum + " *artex-0.3.8-windows-amd64.zip\n" +
 		"\n" +
-		"garbage line\n" + // 恰好两个字段，但第一个不是摘要
-		"deadbeef  artex-0.3.8-darwin-arm64.zip\n" // 摘要长度不对
+		"garbage line\n" + // 恰好twocountfield，butfirstcountnotissummary
+		"deadbeef  artex-0.3.8-darwin-arm64.zip\n" // summarylengthnotfor
 
 	out := parseSums(raw)
 	if out["artex-0.3.8-linux-amd64.zip"] != linuxSum {
-		t.Errorf("linux 条目解析错误: %v", out)
+		t.Errorf("linux entryparseerror: %v", out)
 	}
-	// 摘要统一小写，比对时才不会因大小写误判为不匹配。
+	// summarysystemonesmallwrite，compareforwhenjustwill notbecausesizewritemistakejudgeisnotmatch。
 	if got := out["artex-0.3.8-windows-amd64.zip"]; got != strings.ToLower(winSum) {
-		t.Errorf("windows 条目错误（* 前缀应剥离、摘要应转小写）: %q", got)
+		t.Errorf("windows entryerror（* frontsuffixshould剥离、summaryshouldconvertsmallwrite）: %q", got)
 	}
 	if len(out) != 2 {
-		t.Errorf("应忽略空行、非摘要行和长度不对的行，得到 %v", out)
+		t.Errorf("shouldignoreemptyrow、nonsummaryrowandlengthnotforofrow，getto %v", out)
 	}
 }
 
@@ -325,7 +325,7 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	// 真实发布包的结构：forang-<版本>-<os>-<arch>/forang（v0.5.22 起），外加若干干扰文件。
+	// realsendclothpackageofstructure：forang-<version>-<os>-<arch>/forang（v0.5.22 start），outsideaddif干干扰file。
 	for name, body := range map[string]string{
 		"forang-0.5.22-linux-amd64/README.md":           "readme",
 		"forang-0.5.22-linux-amd64/skills/a.md":         "skill",
@@ -350,14 +350,14 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatalf("extractBinary: %v", err)
 	}
 	if got := readAll(t, dst); !strings.Contains(got, "exit 0") {
-		t.Errorf("解压出来的不是 artex 可执行文件: %q", got)
+		t.Errorf("solvecompressoutputcomeofnotis artex canexecutionfile: %q", got)
 	}
 	info, err := os.Stat(dst)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 {
-		t.Error("解压出的二进制必须带执行位")
+		t.Error("solvecompressoutputoftwoentermakemustcarryexecutionbit")
 	}
 }
 
@@ -375,40 +375,40 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 	f.Close()
 
 	if err := extractBinary(zipPath, filepath.Join(dir, "out")); err == nil {
-		t.Fatal("包内没有可执行文件时应报错")
+		t.Fatal("packageinsidenocanexecutionfilewhenshoulderror")
 	}
 }
 
 func TestCheckURLRejectsNonGitHub(t *testing.T) {
 	bad := []string{
-		"http://github.com/x",           // 非 HTTPS
-		"https://evil.com/artex.zip",    // 域名不在白名单
-		"https://github.com.evil.com/x", // 后缀伪装
+		"http://github.com/x",           // non HTTPS
+		"https://evil.com/artex.zip",    // domainnotinwhitenamesingle
+		"https://github.com.evil.com/x", // aftersuffixfakeinstall
 		"https://raw.githubusercontent.com.evil.com/x",
 	}
 	for _, raw := range bad {
 		u := mustParse(t, raw)
 		if err := checkURL(u); err == nil {
-			t.Errorf("checkURL(%q) 应当拒绝", raw)
+			t.Errorf("checkURL(%q) shouldwhenreject", raw)
 		}
 	}
 	good := []string{
 		"https://api.github.com/repos/x/releases/latest",
 		"https://objects.githubusercontent.com/blah",
-		"https://GitHub.com/x", // 域名大小写不敏感
+		"https://GitHub.com/x", // domainsizewritenotsensitive
 	}
 	for _, raw := range good {
 		u := mustParse(t, raw)
 		if err := checkURL(u); err != nil {
-			t.Errorf("checkURL(%q) 应当放行，却报错: %v", raw, err)
+			t.Errorf("checkURL(%q) shouldwhenputrow，yeterror: %v", raw, err)
 		}
 	}
 }
 
 func TestAssetNameMatchesBuildScript(t *testing.T) {
-	// build.sh 的 package_binary 用的是 forang-<版本>-<os>-<arch>.zip（v0.5.22 起，
-	// ≤v0.5.21 历史资产为 artex-*），且版本号去掉了 v 前缀。这里对错一个字符，
-	// 所有平台的一键更新都会找不到资产。
+	// build.sh of package_binary useofis forang-<version>-<os>-<arch>.zip（v0.5.22 start，
+	// ≤v0.5.21 historyassetis artex-*），andversionnumberremove了 v frontsuffix。thishereforwrongonecountcharacter，
+	// allplatformofonekeyupdateallsessionfindnottoasset。
 	if got := AssetName("v0.3.8", "linux", "amd64"); got != "forang-0.3.8-linux-amd64.zip" {
 		t.Errorf("AssetName = %q", got)
 	}
@@ -424,7 +424,7 @@ func mustParse(t *testing.T, raw string) *url.URL {
 	t.Helper()
 	u, err := url.Parse(raw)
 	if err != nil {
-		t.Fatalf("解析 %q: %v", raw, err)
+		t.Fatalf("parse %q: %v", raw, err)
 	}
 	return u
 }
@@ -441,15 +441,15 @@ func TestSettleClearsMarkerAndStopsRollback(t *testing.T) {
 	settle(p)
 
 	if _, err := os.Stat(p.Marker); !os.IsNotExist(err) {
-		t.Fatal("确认稳定后升级标记必须清除")
+		t.Fatal("confirmstablesetafterupgradelevelmarkmustclear")
 	}
-	// 标记没了，后续正常重启就不会再累计次数、也不会误触发回滚。
+	// marknot了，aftercontinuecorrectusuallyheavystartthenwill notagain累countsecondarycount、alsowill notmistaketriggerrollback。
 	if _, ok := readMarker(p.Marker); ok {
-		t.Error("标记读取应失败")
+		t.Error("markreadshouldfailed")
 	}
-	// 备份要留着，用户还能手动回滚。
+	// backupneedkeep着，userstillcanmanualrollback。
 	if _, err := os.Stat(p.Old); err != nil {
-		t.Error("确认稳定后仍应保留上一版本备份")
+		t.Error("confirmstablesetafterstillshouldkeepaboveoneversionbackup")
 	}
 }
 
@@ -457,13 +457,13 @@ func TestSettleIsNoopWithoutMarker(t *testing.T) {
 	requireUnix(t)
 	p := testPaths(t)
 	fakeBin(t, p.Current, "cur", 0)
-	settle(p) // 普通启动路径，不该 panic 也不该动任何文件
+	settle(p) // generalpassstartpath，notthis panic alsonotthismoveanyfile
 	if _, err := os.Stat(p.Current); err != nil {
-		t.Error("无标记时 settle 不应影响任何文件")
+		t.Error("nomarkwhen settle notshouldaffectanyfile")
 	}
 }
 
-// TestExtractBinaryLegacyName 兜底：回滚到 ≤v0.5.21 的历史包（内名 artex）也能解出。
+// TestExtractBinaryLegacyName fallback：rollbackto ≤v0.5.21 ofhistorypackage（insidename artex）alsocansolveoutput。
 func TestExtractBinaryLegacyName(t *testing.T) {
 	exe := ""
 	if runtime.GOOS == "windows" {
@@ -483,14 +483,14 @@ func TestExtractBinaryLegacyName(t *testing.T) {
 
 	dst := filepath.Join(dir, "out")
 	if err := extractBinary(zipPath, dst); err != nil {
-		t.Fatalf("旧命名包应可解出: %v", err)
+		t.Fatalf("oldlifenamepackageshouldcansolveoutput: %v", err)
 	}
 	if got := readAll(t, dst); !strings.Contains(got, "legacy-ok") {
-		t.Errorf("解压内容不对: %q", got)
+		t.Errorf("solvecompresscontentnotfor: %q", got)
 	}
 }
 
-// TestExtractBinaryPrefersNewName 双名并存时必须选 forang（防未来包内意外双名）。
+// TestExtractBinaryPrefersNewName doublenameandexistwhenmustselect forang（防notcomepackageinsidemeaningoutsidedoublename）。
 func TestExtractBinaryPrefersNewName(t *testing.T) {
 	exe := ""
 	if runtime.GOOS == "windows" {
@@ -505,7 +505,7 @@ func TestExtractBinaryPrefersNewName(t *testing.T) {
 	zw := zip.NewWriter(f)
 	w, _ := zw.Create("pkg/artex" + exe)
 	_, _ = w.Write([]byte("legacy-body"))
-	// 故意把旧名放前面：forang 命中即终选，不受出现顺序影响
+	// 故meaningtooldnameputfrontface：forang hiti.e.终select，notreceiveappearsmoothsequenceaffect
 	w2, _ := zw.Create("pkg/forang" + exe)
 	_, _ = w2.Write([]byte("new-body"))
 	_ = zw.Close()
@@ -516,6 +516,6 @@ func TestExtractBinaryPrefersNewName(t *testing.T) {
 		t.Fatalf("extractBinary: %v", err)
 	}
 	if got := readAll(t, dst); got != "new-body" {
-		t.Errorf("应优先 forang 命名, got %q", got)
+		t.Errorf("shouldexcellentfirst forang lifename, got %q", got)
 	}
 }

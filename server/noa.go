@@ -1,9 +1,9 @@
 package server
 
-// noa.go — 实验功能「noa 上下文压缩」的落盘观测与清理。
-// 归档集中在 <data>/noa/<session>/ 下（agent/noa.go），此前平台对它零可见性：
-// 跑了多久、攒了多少会话、占多少盘、能否安全清理，都只能上机器翻目录。
-// status 给出清单，cleanup 一键清空（实验性数据，删除即放弃回溯能力——前端需确认）。
+// noa.go — experimentfeature「noa abovebelowtextcompress」offalldisk观testandclean。
+// archivecollectinin <data>/noa/<session>/ below（agent/noa.go），thisfrontplatformforitzerocanseeability：
+// run了multiple久、攒了multiple少session、occupymultiple少disk、canelsesafefullclean，allonlycanabovemachinedevice翻directory。
+// status tooutputclearsingle，cleanup onekeyclear（experimentabilitydata，deletei.e.give upback溯capability——frontendneedconfirm）。
 
 import (
 	"net/http"
@@ -17,7 +17,7 @@ type noaSessionStat struct {
 	SessionID string `json:"session_id"`
 	Files     int    `json:"files"`
 	Bytes     int64  `json:"bytes"`
-	Modified  string `json:"modified,omitempty"` // RFC3339，该会话最近一次落盘
+	Modified  string `json:"modified,omitempty"` // RFC3339，thissessionmostnearonesecondaryfalldisk
 }
 
 func (s *Server) noaArchiveRoot() string { return filepath.Join(s.m.dir, "noa") }
@@ -32,7 +32,7 @@ func (s *Server) noaStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		// 目录不存在 = 从未启用过，属正常状态而非错误。
+		// directorynot existin = fromnotenablepassed，belongcorrectusuallystatusandnonerror。
 		writeJSON(w, 200, resp)
 		return
 	}
@@ -47,7 +47,7 @@ func (s *Server) noaStatus(w http.ResponseWriter, r *http.Request) {
 		dir := filepath.Join(root, e.Name())
 		_ = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil || info == nil || info.IsDir() {
-				return nil //nolint:nilerr // 单个不可读文件跳过，不影响整体清点
+				return nil //nolint:nilerr // singlecountnotcanreadfileskippassed，notaffectoverallclearpoint
 			}
 			st.Files++
 			st.Bytes += info.Size()
@@ -70,7 +70,7 @@ func (s *Server) noaStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, resp)
 }
 
-// POST /api/noa/cleanup — 清空归档根目录。只在根存在时动作；返回释放的字节数。
+// POST /api/noa/cleanup — cleararchiverootdirectory。onlyinrootexistinwhenmovedo；returnreleaseofbytecount。
 func (s *Server) noaCleanup(w http.ResponseWriter, r *http.Request) {
 	root := s.noaArchiveRoot()
 	var freed int64
@@ -88,7 +88,7 @@ func (s *Server) noaCleanup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := os.RemoveAll(root); err != nil {
-		writeErr(w, 500, "清理失败: "+err.Error())
+		writeErr(w, 500, "cleanfailed: "+err.Error())
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "freed_bytes": freed})
@@ -105,7 +105,7 @@ func mustParseRFC3339(v string) time.Time {
 	return t
 }
 
-// noaRoutes 注册在 server.go。
+// noaRoutes registerin server.go。
 func (s *Server) registerNoaRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/noa/status", s.noaStatus)
 	mux.HandleFunc("POST /api/noa/cleanup", s.noaCleanup)

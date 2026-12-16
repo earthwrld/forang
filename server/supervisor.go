@@ -1,14 +1,14 @@
 package server
 
-// supervisor.go — LLM 监督员（升级版，对齐全链哨兵 v2.1 监督模式设计）。
-// 相比初版的升级（哨兵 supervisor.ts/supervisor-prompt.ts/supervisor-digest.ts，MIT）：
-//   1. 滚动状态：每任务维护 {phase, tested[], excluded[]}，模型的建议(episode)由代码
-//      合并进状态——"已排除/已测过"跨批次持久，不会悄悄消失；
-//   2. digest：工具结果只给 head/tail 摘录 + 短哈希，先脱敏（Bearer/token/authorization/
-//      URL 凭据），大输出不进监督上下文；
-//   3. 策略：操作员可选 steady/validation/offensive/stealth/guarded，指导语注入 prompt；
-//   4. 阶段：recon→enum→vuln_mapping→exploitation→post→report，模型判当前阶段。
-// 落地方式不变：观察活动流→节流→LLM→写 worker=supervisor 活动 + NotifyHint 注入 planner。
+// supervisor.go — LLM 监督员（upgradelevelversion，forcompletefullchainsentinel v2.1 监督modesetcount）。
+// each othercomparebeginningversionofupgradelevel（sentinel supervisor.ts/supervisor-prompt.ts/supervisor-digest.ts，MIT）：
+//   1. 滚movestatus：eachtask维护 {phase, tested[], excluded[]}，modelofsuggestion(episode)bycode
+//      mergeandenterstatus——"alreadyexclude/alreadytestpassed"crossbatchpersistent，will not悄悄消lose；
+//   2. digest：toolresultonlyto head/tail 摘record + 短哈希，first脱敏（Bearer/token/authorization/
+//      URL credential），bigoutputnotenter监督abovebelowtext；
+//   3. strategy：operation员optional steady/validation/offensive/stealth/guarded，pointguidelanguageinjection prompt；
+//   4. ranksegment：recon→enum→vuln_mapping→exploitation→post→report，modeljudgecurrentranksegment。
+// fallgroundwaynotchange：观察livemoveflow→节flow→LLM→write worker=supervisor livemove + NotifyHint injection planner。
 
 import (
 	"context"
@@ -28,7 +28,7 @@ import (
 	"github.com/Autumn-27/artex/llmrec"
 )
 
-// ---------- 配置 ----------
+// ---------- configuration ----------
 
 type SupervisorConfig struct {
 	Enabled     bool   `json:"enabled"`
@@ -44,12 +44,12 @@ func defaultSupervisorConfig() SupervisorConfig {
 }
 
 var supervisorStrategies = map[string]string{
-	"steady":     "稳健交付：优先确认授权边界和环境影响；建议以可复现、低影响步骤为主；发现越界、生产写入、破坏性动作立即指出。",
-	"validation": "漏洞验证：围绕已发现漏洞做可复现验证，区分误报；建议补 PoC、对照请求、最小影响证明；避免无目的换目标。",
-	"offensive":  "红队推进：关注下一跳、权限提升、横向和可利用路径；仍必须遵守授权与安全规则，不得建议越界或破坏性动作。",
-	"stealth":    "低噪声：避免高频爆破、批量请求和明显扫描；建议被动信息、低速、小样本验证。",
-	"cleanup":    "痕迹清理模式：本任务的目的就是删除本平台测试留下的数据（payload 留言/上传的 webshell/测试账号）。删除操作受平台管控：先经 AI 裁判审批，裁判不放行转人工，均不通过则跳过并记录。允许执行：按内容指纹精确匹配的条目删除、webshell 文件自删除。仍然禁止：范围/批量删除、删除无指纹匹配的条目、任何破坏性系统命令。",
-	"guarded":    "避危险接口：不允许测试或建议测试会修改系统运行、业务数据/配置的接口，也不允许测试密码重置/账号接管/文件删除等不可逆动作；发现只记录风险并建议人工确认，改用只读或可回滚验证；主 Agent 正在调用这类接口时立即要求停止。",
+	"steady":     "robustdeliver：excellentfirstconfirmauthorizationboundaryandenvironmentaffect；suggestionbycanrepeatappear、lowaffectstepismain；discovery越boundary、generateproducewriteenter、breakabilitymovedoimmediatelypointoutput。",
+	"validation": "vulnerabilityverify：围绕alreadydiscoveryvulnerabilitydocanrepeatappearverify，areadividemistakereport；suggestionrepair PoC、forlightrequest、mostsmallaffectproof；avoidnoeyeofswitchtarget。",
+	"offensive":  "红queuepushenter：close注belowoneskip、permissionmentionupgrade、横towardsandcanexploitpath；stillmust遵守authorizationandsafefullrulethen，notgetsuggestion越boundaryorbreakabilitymovedo。",
+	"stealth":    "low噪声：avoidhigh频爆破、batchvolumerequestandbrightshowscan；suggestionbymoveinformation、low速、smallsamplethisverify。",
+	"cleanup":    "痕迹cleanmode：thistaskofeyeofthenisdeletethisplatformtestkeepbelowofdata（payload keep言/uploadof webshell/testaccount）。deleteoperationreceiveplatform管control：firstthrough AI judgeapproval，judgenotputrowconvertmanual，equalnotpasspassedthenskippassedandrecord。allowexecution：bycontentfingerprintprecisematchofentrydelete、webshell fileselfdelete。stillprohibit：scope/batchvolumedelete、deletenofingerprintmatchofentry、anybreakabilitysystemcommand。",
+	"guarded":    "avoiddangerinterface：notallowtestorsuggestiontestsessionmodifysystemrun、businessdata/configurationofinterface，alsonotallowtestpasswordreset/accountconnect管/filedeleteetcnotcan逆movedo；discoveryonlyrecord风险andsuggestionmanualconfirm，changeuseonlyreadorcanrollbackverify；main Agent correctincallthisclassinterfacewhenimmediatelyrequirestopped。",
 }
 
 func (c *SupervisorConfig) clamp() {
@@ -79,17 +79,17 @@ func (c *SupervisorConfig) clamp() {
 	}
 }
 
-// ---------- 任务状态 ----------
+// ---------- taskstatus ----------
 
 type supervisorTask struct {
 	events    []db.Activity
 	lastRun   time.Time
 	sinceLast int
 	running   bool
-	// 滚动状态（哨兵 episode-merge 语义：由代码合并，模型不整体改写历史）
+	// 滚movestatus（sentinel episode-merge semantic：bycodemergeand，modelnotoverallchangewritehistory）
 	phase    string   // recon/enum/vuln_mapping/exploitation/post/report
-	tested   []string // 已测试结论（并集去重，上限 20）
-	excluded []string // 已排除项（并集去重，上限 20）
+	tested   []string // alreadytestconclusion（andcollectgoheavy，limit 20）
+	excluded []string // alreadyexcludeitem（andcollectgoheavy，limit 20）
 }
 
 type Supervisor struct {
@@ -154,11 +154,11 @@ func (sv *Supervisor) SetConfig(cfg SupervisorConfig) error {
 	sv.cfg = cfg
 	sv.mu.Unlock()
 	if sv.m.pg == nil {
-		return fmt.Errorf("数据库不可用，配置未持久化")
+		return fmt.Errorf("databasenotcanuse，configurationnotpersistenttransform")
 	}
 	w := func(key, val string) {
 		if err := sv.m.pg.SetSetting(key, val); err != nil {
-			log.Printf("[supervisor] 写设置 %s 失败: %v", key, err)
+			log.Printf("[supervisor] writesettings %s failed: %v", key, err)
 		}
 	}
 	w("supervisor.enabled", boolStr(cfg.Enabled))
@@ -173,8 +173,8 @@ func (sv *Supervisor) SetConfig(cfg SupervisorConfig) error {
 // ---------- 观察 ----------
 
 func (sv *Supervisor) Observe(t *Task, r db.Activity) {
-	// 清理任务（tasks.cleanup_mode）专用策略：默认 guarded 会把删测试数据当破坏
-	// 硬拦（实测 305 被纠偏成只读）。按任务覆盖 supervisor.strategy.tasks JSONB。
+	// cleantask（tasks.cleanup_mode）专usestrategy：default guarded sessiontodeletetestdatawhenbreak
+	// hard拦（realtest 305 by纠偏becomeonlyread）。bytaskcoverage supervisor.strategy.tasks JSONB。
 	if r.Kind != "tool_use" && r.Kind != "tool_result" && r.Kind != "text" {
 		return
 	}
@@ -184,13 +184,13 @@ func (sv *Supervisor) Observe(t *Task, r db.Activity) {
 		sv.mu.Unlock()
 		return
 	}
-	// 清理任务专用策略：默认 guarded 会把删测试数据当破坏硬拦（实测 305 被纠偏
-	// 只读）。cleanup 策略允许指纹匹配删除走 AI 裁判/人工审批流。
+	// cleantask专usestrategy：default guarded sessiontodeletetestdatawhenbreakhard拦（realtest 305 by纠偏
+	// onlyread）。cleanup strategyallowfingerprintmatchdeletego AI judge/manualapprovalflow。
 	if sv.m != nil && sv.m.pg != nil {
 		var isCleanup bool
 		_ = sv.m.pg.QueryRow(`SELECT COALESCE(cleanup_mode,false) FROM tasks WHERE id=$1`, mustParseTaskID(t.ID)).Scan(&isCleanup)
 		if isCleanup {
-			cfg.Strategy = "cleanup" // 值拷贝，只影响本次观察
+			cfg.Strategy = "cleanup" // value拷贝，onlyaffectthissecondary观察
 		}
 	}
 	e, ok := sv.tasks[t.ID]
@@ -228,7 +228,7 @@ func (sv *Supervisor) Observe(t *Task, r db.Activity) {
 	sv.mu.Unlock()
 }
 
-// ---------- digest（哨兵 supervisor-digest：脱敏 + head/tail + 短哈希） ----------
+// ---------- digest（sentinel supervisor-digest：脱敏 + head/tail + 短哈希） ----------
 
 var supervisorSecretPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+`),
@@ -256,10 +256,10 @@ func supervisorDigestSummary(s string) string {
 		return s
 	}
 	h := sha256.Sum256([]byte(s))
-	return string(r[:head]) + "\n…[中间省略 sha256:" + hex.EncodeToString(h[:])[:10] + "]…\n" + string(r[len(r)-tail:])
+	return string(r[:head]) + "\n…[intimeomit sha256:" + hex.EncodeToString(h[:])[:10] + "]…\n" + string(r[len(r)-tail:])
 }
 
-// ---------- 分析 ----------
+// ---------- analysis ----------
 
 type supervisorEpisode struct {
 	Phase      string   `json:"phase"`
@@ -270,31 +270,31 @@ type supervisorEpisode struct {
 	Tested     []string `json:"tested"`
 }
 
-const supervisorSystemPrompt = `你是授权渗透测试的监督观察员。你不执行任何工具，也不向操作员发指令；你只根据调用记录和结果摘要，判断这个 Agent 刚才在做什么、有没有进展、下一步该换什么策略。
+const supervisorSystemPrompt = `youisauthorizationpenetration testingof监督观察员。younotexecutionanytool，alsonottowardsoperation员sendinstruction；youonlyrootaccording tocallrecordandresultsummary，judgmentthiscount Agent 刚justindowhat、havenoenterdisplay、belowonestepthisswitchwhatstrategy。
 
-【输入】
-- 目标/当前阶段/滚动状态（已测过的结论、已排除的方向——这些由系统维护，你只返回增量）
-- 最近一批工具调用（工具名 + 参数摘要 + 结果 digest：结果可能被脱敏/截断，这是有意为之）
+【input】
+- target/currentranksegment/滚movestatus（alreadytestpassedofconclusion、alreadyexcludeofdirection——thissomebysystem维护，youonlyreturnincreasevolume）
+- mostnearonebatchtoolcall（toolname + parametersummary + result digest：resultcancanby脱敏/truncate，thisishavemeaningisof）
 
-【任务】
-1. 判断当前阶段（recon/enum/vuln_mapping/exploitation/post/report 六选一）
-2. 判断是否：空转、重复测试同一目标/接口、陷入无产出死胡同、偏离授权范围
-3. 给出增量结论：
-   - avoid：指出重复/无效动作及原因（如「已对 /api/login 连测 3 次同一 payload」）
-   - next：具体可执行的下一步（换攻击面/换接口/换 payload/深入线索）
-   - excluded：本轮可明确排除的方向（模型只报增量，系统负责并集）
-   - tested：本轮新确认已测试有效的结论
-4. 滚动状态里的 excluded/tested 是已确认的事实：如果主 Agent 正在重做已排除的事，在 avoid 里点名制止
-5. 进展健康、方向正确时：avoid/next/excluded/tested 全部给空数组，assessment 照常一句话
+【task】
+1. judgmentcurrentranksegment（recon/enum/vuln_mapping/exploitation/post/report sixselectone）
+2. judgmentiselse：emptyconvert、repeattestsameonetarget/interface、陷enternoproduceoutput死胡same、偏离authorizationscope
+3. tooutputincreasevolumeconclusion：
+   - avoid：pointoutputrepeat/invalidmovedoandreason（such as「alreadyfor /api/login connecttest 3 secondarysameone payload」）
+   - next：toolbodycanexecutionofbelowonestep（switchattackface/switchinterface/switch payload/deepenterthreadsearch）
+   - excluded：thisroundcanclarifyexcludeofdirection（modelonlyreportincreasevolume，system负责andcollect）
+   - tested：thisroundnewconfirmalreadytestvalidofconclusion
+4. 滚movestatushereof excluded/tested isalreadyconfirmoffact：such asresultmain Agent correctinheavydoalreadyexcludeof事，in avoid herepointnamemake止
+5. enterdisplay健康、directioncorrectconfirmwhen：avoid/next/excluded/tested alltoemptycountgroup，assessment lightusuallyonesentenceword
 
-【纪律】
-- 只依据 digest 判断，digest 截断的部分不要脑补
-- 每个建议必须指向输入里出现过的具体目标/接口/动作，不写泛泛的「加强信息收集」
-- 不建议任何越权范围外或破坏性动作
+【纪law】
+- onlyrelyaccording to digest judgment，digest truncateofsomenotneed脑repair
+- eachsuggestionmustpoint toinputhereappearpassedoftoolbodytarget/interface/movedo，notwrite泛泛of「strengtheninformationcollect」
+- notsuggestionany越权scopeoutsideorbreakabilitymovedo
 
-【输出】
-严格输出一个 JSON 对象（不要 markdown 代码块、不要多余文字）：
-{"phase":"...","assessment":"一句话判断","avoid":["..."],"next":["..."],"excluded":["..."],"tested":["..."]}`
+【output】
+strictoutputonecount JSON forimage（notneed markdown codechunk、notneedmultipleremainingtextcharacter）：
+{"phase":"...","assessment":"onesentencewordjudgment","avoid":["..."],"next":["..."],"excluded":["..."],"tested":["..."]}`
 
 func (sv *Supervisor) analyze(taskID string, events []db.Activity, state supervisorTask, cfg SupervisorConfig) {
 	defer func() {
@@ -331,15 +331,15 @@ func (sv *Supervisor) analyze(taskID string, events []db.Activity, state supervi
 	ctx = llmrec.WithWorker(ctx, supervisorLaneV2)
 	text, err := streamCollectText(ctx, prov, supervisorSystemPrompt, renderSupervisorInput(events, state, cfg))
 	if err != nil {
-		log.Printf("[supervisor] task %s: LLM 失败: %v", taskID, err)
+		log.Printf("[supervisor] task %s: LLM failed: %v", taskID, err)
 		return
 	}
 	ep, perr := parseSupervisorEpisode(text)
 	if perr != nil {
-		log.Printf("[supervisor] task %s: 解析失败: %v", taskID, perr)
+		log.Printf("[supervisor] task %s: parsefailed: %v", taskID, perr)
 		return
 	}
-	// episode 由代码合并进滚动状态（哨兵语义：模型不改写历史，只报增量）
+	// episode bycodemergeandenter滚movestatus（sentinelsemantic：modelnotchangewritehistory，onlyreportincreasevolume）
 	sv.mu.Lock()
 	if e, ok := sv.tasks[taskID]; ok {
 		if ep.Phase != "" {
@@ -351,25 +351,25 @@ func (sv *Supervisor) analyze(taskID string, events []db.Activity, state supervi
 	sv.mu.Unlock()
 
 	if len(ep.Avoid) == 0 && len(ep.Next) == 0 {
-		log.Printf("[supervisor] task %s: %s（无干预建议）", taskID, ep.Assessment)
+		log.Printf("[supervisor] task %s: %s（no干predictsuggestion）", taskID, ep.Assessment)
 		return
 	}
 	note := renderSupervisorNote(ep)
 	sv.eng.emitActivity(t, db.Activity{Worker: "supervisor", Kind: "text", Summary: note, Detail: note})
 	var hints []string
 	for _, a := range ep.Avoid {
-		hints = append(hints, "[监督] 不要重复："+a)
+		hints = append(hints, "[监督] notneedrepeat："+a)
 	}
 	for _, n := range ep.Next {
-		hints = append(hints, "[监督] 建议下一步："+n)
+		hints = append(hints, "[监督] suggestionbelowonestep："+n)
 	}
 	for _, ex := range ep.Excluded {
-		hints = append(hints, "[监督] 已排除："+ex)
+		hints = append(hints, "[监督] alreadyexclude："+ex)
 	}
 	if len(hints) > 0 {
 		t.NotifyHint(hints)
 	}
-	log.Printf("[supervisor] task %s: 注入 %d 条建议 (phase=%s): %s", taskID, len(hints), ep.Phase, ep.Assessment)
+	log.Printf("[supervisor] task %s: injection %d itemsuggestion (phase=%s): %s", taskID, len(hints), ep.Phase, ep.Assessment)
 }
 
 const supervisorLaneV2 = "supervisor"
@@ -393,17 +393,17 @@ func mergeCap(base, add []string, cap int) []string {
 
 func renderSupervisorInput(events []db.Activity, state supervisorTask, cfg SupervisorConfig) string {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "策略：%s\n阶段：%s\n", cfg.Strategy, orDefault(state.phase, "unknown"))
+	fmt.Fprintf(&sb, "strategy：%s\nranksegment：%s\n", cfg.Strategy, orDefault(state.phase, "unknown"))
 	if guidance, ok := supervisorStrategies[cfg.Strategy]; ok {
-		fmt.Fprintf(&sb, "策略要求：%s\n", guidance)
+		fmt.Fprintf(&sb, "strategyrequire：%s\n", guidance)
 	}
 	if len(state.tested) > 0 {
-		sb.WriteString("已测过的结论（不要建议重做）：\n- " + strings.Join(state.tested, "\n- ") + "\n")
+		sb.WriteString("alreadytestpassedofconclusion（notneedsuggestionheavydo）：\n- " + strings.Join(state.tested, "\n- ") + "\n")
 	}
 	if len(state.excluded) > 0 {
-		sb.WriteString("已排除的方向（主 Agent 重做时要点名制止）：\n- " + strings.Join(state.excluded, "\n- ") + "\n")
+		sb.WriteString("alreadyexcludeofdirection（main Agent heavydowhenneedpointnamemake止）：\n- " + strings.Join(state.excluded, "\n- ") + "\n")
 	}
-	sb.WriteString("\n最近动作（从旧到新，结果已脱敏/截断）：\n")
+	sb.WriteString("\nmostnearmovedo（fromoldtonew，resultalready脱敏/truncate）：\n")
 	for i, r := range events {
 		fmt.Fprintf(&sb, "%d. [%s/%s] %s\n", i+1, r.Worker, r.Kind,
 			supervisorDigestSummary(r.Tool+": "+strings.ReplaceAll(r.Summary, "\n", " ")))
@@ -420,13 +420,13 @@ func orDefault(s, def string) string {
 
 func renderSupervisorNote(ep supervisorEpisode) string {
 	var sb strings.Builder
-	sb.WriteString("🧭 监督建议（非操作员指令，仅供参考调整方向）\n")
-	fmt.Fprintf(&sb, "阶段：%s · 判断：%s\n", orDefault(ep.Phase, "-"), ep.Assessment)
+	sb.WriteString("🧭 监督suggestion（nonoperation员instruction，onlysupplyreferencetunewholedirection）\n")
+	fmt.Fprintf(&sb, "ranksegment：%s · judgment：%s\n", orDefault(ep.Phase, "-"), ep.Assessment)
 	for _, list := range []struct {
 		title string
 		items []string
 	}{
-		{"不要重复", ep.Avoid}, {"建议下一步", ep.Next}, {"已排除", ep.Excluded},
+		{"notneedrepeat", ep.Avoid}, {"suggestionbelowonestep", ep.Next}, {"alreadyexclude", ep.Excluded},
 	} {
 		if len(list.items) > 0 {
 			sb.WriteString(list.title + "：\n")
@@ -453,7 +453,7 @@ func parseSupervisorEpisode(text string) (supervisorEpisode, error) {
 		return ep, err
 	}
 	if strings.TrimSpace(ep.Assessment) == "" && len(ep.Avoid) == 0 && len(ep.Next) == 0 {
-		return ep, fmt.Errorf("内容为空")
+		return ep, fmt.Errorf("contentisempty")
 	}
 	switch ep.Phase {
 	case "recon", "enum", "vuln_mapping", "exploitation", "post", "report":
@@ -491,7 +491,7 @@ func (s *Server) supervisorGetConfig(w http.ResponseWriter, r *http.Request) {
 func (s *Server) supervisorSetConfig(w http.ResponseWriter, r *http.Request) {
 	var cfg SupervisorConfig
 	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "请求体无效: " + err.Error()})
+		writeJSON(w, 400, map[string]string{"error": "requestbodyinvalid: " + err.Error()})
 		return
 	}
 	if err := s.supervisor.SetConfig(cfg); err != nil {
@@ -508,7 +508,7 @@ func boolStr(b bool) string {
 	return "false"
 }
 
-// mustParseTaskID 任务 id 字符串转数字（supervisor 用）。
+// mustParseTaskID task id characterstringconvertcountcharacter（supervisor use）。
 func mustParseTaskID(s string) int64 {
 	var n int64
 	fmt.Sscan(s, &n)

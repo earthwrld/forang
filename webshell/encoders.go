@@ -1,8 +1,8 @@
-// Package webshell 移植自 AI-PENTEST backend/app/webshell（encoders/payloads/
-// generators/client 四模块的 Go 版）。与原 Python 实现线上协议逐字节兼容：
+// Package webshell portself AI-PENTEST backend/app/webshell（encoders/payloads/
+// generators/client fourmoduleof Go version）。andoriginal Python implementthreadaboveprotocolone by onebytecompatible：
 // raw=蚁剑 base64；aes=冰蝎 3.0（AES-128-CBC，key=iv=md5(password)[:16] ASCII）；
-// xor=哥斯拉（XOR key=md5(password+"godzilla")[:16] 后 base64）；
-// form-cmd=一句话（POST cmd=<明文 PHP 代码>，自动剥 <?php ?> 标签）。
+// xor=哥斯pull（XOR key=md5(password+"godzilla")[:16] after base64）；
+// form-cmd=onesentenceword（POST cmd=<brighttext PHP code>，automatic剥 <?php ?> label）。
 package webshell
 
 import (
@@ -17,18 +17,18 @@ import (
 	"strings"
 )
 
-// Encoder 与服务端 shell 模板配对的编码器。
+// Encoder andserviceend shell templateallocateforofencodingdevice。
 type Encoder interface {
 	Name() string
-	// ContentType 提交 body 的 Content-Type；空串表示不设置。
+	// ContentType submit body of Content-Type；emptystringtableshownotsettings。
 	ContentType() string
 	Encrypt(plaintext []byte, password string) ([]byte, error)
-	// Decrypt 响应端解密；原实现约定：解不了就原样返回（服务端响应通常明文）。
+	// Decrypt responseenddecryption；originalimplementagreement：solvecannotthenas isreturn（serviceendresponsepassusuallybrighttext）。
 	Decrypt(ciphertext []byte, password string) []byte
 }
 
-// md5KeyHex 与服务端模板里的 key 派生保持一致：
-// md5(password+salt) hex 前 16 个 ASCII 字符。
+// md5KeyHex andserviceendtemplatehereof key sendgeneratemaintainonecause：
+// md5(password+salt) hex front 16 count ASCII character。
 func md5KeyHex(password, salt string) []byte {
 	sum := md5.Sum([]byte(password + salt))
 	return []byte(hex.EncodeToString(sum[:])[:16])
@@ -93,7 +93,7 @@ func (AesEncoder) Decrypt(ciphertext []byte, password string) []byte {
 	return ciphertext
 }
 
-// ---------- xor（哥斯拉） ----------
+// ---------- xor（哥斯pull） ----------
 
 type XorEncoder struct{}
 
@@ -125,14 +125,14 @@ func (XorEncoder) Decrypt(ciphertext []byte, password string) []byte {
 	return xorBytes(raw, md5KeyHex(password, xorSalt))
 }
 
-// ---------- form-cmd（一句话） ----------
+// ---------- form-cmd（onesentenceword） ----------
 
 type FormCmdEncoder struct{}
 
 func (FormCmdEncoder) Name() string        { return "form-cmd" }
 func (FormCmdEncoder) ContentType() string { return "application/x-www-form-urlencoded" }
 
-// resolveField password 可编码字段名："field:foo" 表示用 foo 作字段名，否则默认 cmd。
+// resolveField password canencodingfieldname："field:foo" tableshowuse foo dofieldname，elsethendefault cmd。
 func resolveField(password string) string {
 	if strings.HasPrefix(password, "field:") {
 		if f := strings.TrimPrefix(password, "field:"); f != "" {
@@ -142,7 +142,7 @@ func resolveField(password string) string {
 	return "cmd"
 }
 
-// stripPHPTags 一句话 eval 不能吃 <?php ?> 标签，自动剥掉。
+// stripPHPTags onesentenceword eval cannot吃 <?php ?> label，automatic剥drop。
 func stripPHPTags(code string) string {
 	s := code
 	switch {
@@ -166,7 +166,7 @@ func (FormCmdEncoder) Encrypt(plain []byte, password string) ([]byte, error) {
 
 func (FormCmdEncoder) Decrypt(ciphertext []byte, _ string) []byte { return ciphertext }
 
-// ---------- 注册表 ----------
+// ---------- registertable ----------
 
 func GetEncoder(name string) (Encoder, error) {
 	switch name {
@@ -179,7 +179,7 @@ func GetEncoder(name string) (Encoder, error) {
 	case "form-cmd":
 		return FormCmdEncoder{}, nil
 	}
-	return nil, fmt.Errorf("未知编码器: %s（支持 raw/aes/xor/form-cmd）", name)
+	return nil, fmt.Errorf("unknownencodingdevice: %s（support raw/aes/xor/form-cmd）", name)
 }
 
 // ---------- PKCS7 ----------

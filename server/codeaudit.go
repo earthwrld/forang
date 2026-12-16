@@ -1,15 +1,15 @@
 package server
 
-// codeaudit.go — 源码审计（移植自 CodeScan-Artex 的上传与解压安全设计）：
-//   POST /api/codeaudit/upload        上传源码 zip（流式落盘 + 安全解压到 staging）
-//   GET  /api/codeaudit/uploads       未使用的上传列表（刷新不丢）
-//   DELETE /api/codeaudit/uploads/{id} 放弃上传
-//   POST /api/codeaudit/task          消费上传 → 创建审计任务（audit_mode + 源码目录迁移）
+// codeaudit.go — source codeaudit（portself CodeScan-Artex ofuploadandsolvecompresssafefullsetcount）：
+//   POST /api/codeaudit/upload        uploadsource code zip（streamingfalldisk + safefullsolvecompressto staging）
+//   GET  /api/codeaudit/uploads       notuseuseofuploadcolumntable（refreshnotlose）
+//   DELETE /api/codeaudit/uploads/{id} give upupload
+//   POST /api/codeaudit/task          消费upload → createaudittask（audit_mode + source codedirectory迁move）
 //
-// 大包考虑：multipart 流式接收（MaxBytesReader 上限 2GiB），边收边写不进内存；
-// 解压防 zip bomb（总数 6GiB/30 万文件上限）+ 防路径穿越 + 跳过符号链接/设备文件。
-// 上传先落 data/code_uploads/<id>/{orig.zip,source/}，建任务时整体搬进
-// data/tasks/<taskID>/source——未消费的上传不污染任何任务，重启后仍可用。
+// bigpackage考虑：multipart streamingreceive（MaxBytesReader limit 2GiB），边receive边writenotenterinsideexist；
+// solvecompress防 zip bomb（totalcount 6GiB/30 ten thousandfilelimit）+ 防path穿越 + skippassed符numberchainconnect/devicefile。
+// uploadfirstfall data/code_uploads/<id>/{orig.zip,source/}，buildtaskwhenoverall搬enter
+// data/tasks/<taskID>/source——not消费ofuploadnot污染anytask，heavystartafterstillcanuse。
 
 import (
 	"archive/zip"
@@ -30,13 +30,13 @@ import (
 )
 
 const (
-	caMaxUploadBytes  = 2 << 30 // 2 GiB：上传 zip 上限（大仓库源码包）
-	caMaxExtractBytes = 6 << 30 // 6 GiB：解压后总量上限（zip bomb 兜底）
-	caMaxExtractFiles = 300000  // 解压文件条数上限
+	caMaxUploadBytes  = 2 << 30 // 2 GiB：upload zip limit（big仓librarysource codepackage）
+	caMaxExtractBytes = 6 << 30 // 6 GiB：solvecompressaftertotalvolumelimit（zip bomb fallback）
+	caMaxExtractFiles = 300000  // solvecompressfileitemcountlimit
 	caUploadDir       = "code_uploads"
 )
 
-// ensureCodeAuditTables 幂等建表（uploads 台账 + tasks 审计标记列）。
+// ensureCodeAuditTables 幂etcbuildtable（uploads account + tasks auditmarkcolumn）。
 func (s *Server) ensureCodeAuditTables() {
 	_, _ = s.m.PG().Exec(`CREATE TABLE IF NOT EXISTS code_uploads (
 		id TEXT PRIMARY KEY,
@@ -58,7 +58,7 @@ func newUploadID() string {
 	return time.Now().Format("20060102150405") + hex.EncodeToString(b)
 }
 
-// caSanitizeName 清洗上传文件名（只留安全字符，防路径注入）。
+// caSanitizeName clear洗uploadfilename（onlykeepsafefullcharacter，防pathinjection）。
 func caSanitizeName(name string) string {
 	name = filepath.Base(strings.TrimSpace(name))
 	name = strings.Map(func(r rune) rune {
@@ -74,7 +74,7 @@ func caSanitizeName(name string) string {
 	return name
 }
 
-// caSafeZipPath 校验 zip 条目名：拒绝绝对路径/../ 穿越，返回清理后的相对路径。
+// caSafeZipPath check zip entryname：rejectabsolutelyforpath/../ 穿越，returncleanafterofeach otherforpath。
 func caSafeZipPath(name string) (string, bool) {
 	name = strings.ReplaceAll(name, "\\", "/")
 	name = strings.TrimPrefix(name, "/")
@@ -88,15 +88,15 @@ func caSafeZipPath(name string) (string, bool) {
 	return cleaned, true
 }
 
-// caExtractZip 安全解压：防穿越/符号链接/超限，返回 (文件数, 总字节, 顶层条目)。
+// caExtractZip safefullsolvecompress：防穿越/符numberchainconnect/exceedlimit，return (filecount, totalbyte, toplayerentry)。
 func caExtractZip(src, dest string) (files, total int64, entries []string, err error) {
 	zr, err := zip.OpenReader(src)
 	if err != nil {
-		return 0, 0, nil, fmt.Errorf("不是合法的 zip 文件（%v）", err)
+		return 0, 0, nil, fmt.Errorf("notismergewayof zip file（%v）", err)
 	}
 	defer zr.Close()
 	if len(zr.File) > caMaxExtractFiles {
-		return 0, 0, nil, fmt.Errorf("压缩包内文件数超过 %d", caMaxExtractFiles)
+		return 0, 0, nil, fmt.Errorf("compresspackageinsidefilecountexceedpassed %d", caMaxExtractFiles)
 	}
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return 0, 0, nil, err
@@ -116,12 +116,12 @@ func caExtractZip(src, dest string) (files, total int64, entries []string, err e
 			_ = os.MkdirAll(filepath.Join(dest, filepath.FromSlash(rel)), 0o755)
 			continue
 		}
-		// 符号链接/设备/管道一律跳过：源码审计用不到，解出来只有风险。
+		// 符numberchainconnect/device/pipeonelawskippassed：source codeauditusenotto，solveoutputcomeonlyhave风险。
 		if f.Mode()&os.ModeSymlink != 0 || f.Mode()&os.ModeDevice != 0 || f.Mode()&os.ModeNamedPipe != 0 {
 			continue
 		}
 		if total+int64(f.UncompressedSize64) > caMaxExtractBytes {
-			return 0, 0, nil, fmt.Errorf("解压后总大小超过上限（%d GiB）", caMaxExtractBytes>>30)
+			return 0, 0, nil, fmt.Errorf("solvecompressaftertotalsizeexceedpassedlimit（%d GiB）", caMaxExtractBytes>>30)
 		}
 		target := filepath.Join(dest, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -152,7 +152,7 @@ func caExtractZip(src, dest string) (files, total int64, entries []string, err e
 	return files, total, entries, nil
 }
 
-// caUploadDTO 上传视图（不泄露服务端绝对路径）。
+// caUploadDTO uploadviewimage（notleakserviceendabsolutelyforpath）。
 type caUploadDTO struct {
 	ID         string   `json:"id"`
 	Filename   string   `json:"filename"`
@@ -160,23 +160,23 @@ type caUploadDTO struct {
 	TotalBytes int64    `json:"total_bytes"`
 	Entries    []string `json:"entries,omitempty"`
 	CreatedAt  string   `json:"created_at"`
-	TaskID     *int64   `json:"task_id,omitempty"`     // 已消费时指向审计任务
-	TaskStatus string   `json:"task_status,omitempty"` // 该任务当前状态（done/running/…）
+	TaskID     *int64   `json:"task_id,omitempty"`     // already消费whenpoint toaudittask
+	TaskStatus string   `json:"task_status,omitempty"` // thistaskcurrentstatus（done/running/…）
 }
 
-// POST /api/codeaudit/upload — multipart 字段 file，.zip 源码包，流式接收。
+// POST /api/codeaudit/upload — multipart field file，.zip source codepackage，streamingreceive。
 func (s *Server) caUpload(w http.ResponseWriter, r *http.Request) {
 	s.ensureCodeAuditTables()
 	r.Body = http.MaxBytesReader(w, r.Body, caMaxUploadBytes+(1<<20))
 	mr, err := r.MultipartReader()
 	if err != nil {
-		writeErr(w, 400, "请求不是合法的文件上传")
+		writeErr(w, 400, "requestnotismergewayoffileupload")
 		return
 	}
 	id := newUploadID()
 	dir := filepath.Join(s.m.dir, caUploadDir, id)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		writeErr(w, 500, "创建上传目录失败: "+err.Error())
+		writeErr(w, 500, "createuploaddirectoryfailed: "+err.Error())
 		return
 	}
 	cleanup := func() { _ = os.RemoveAll(dir) }
@@ -189,7 +189,7 @@ func (s *Server) caUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		if perr != nil {
 			cleanup()
-			writeErr(w, 400, "读取上传内容失败（文件过大或网络中断）: "+perr.Error())
+			writeErr(w, 400, "readuploadcontentfailed（filepassedbigornetworkinbreak）: "+perr.Error())
 			return
 		}
 		if part.FormName() != "file" || part.FileName() == "" {
@@ -200,7 +200,7 @@ func (s *Server) caUpload(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasSuffix(strings.ToLower(savedName), ".zip") {
 			_ = part.Close()
 			cleanup()
-			writeErr(w, 400, "只支持 .zip 源码压缩包")
+			writeErr(w, 400, "onlysupport .zip source codecompresspackage")
 			return
 		}
 		zipPath := filepath.Join(dir, savedName)
@@ -208,22 +208,22 @@ func (s *Server) caUpload(w http.ResponseWriter, r *http.Request) {
 		if ferr != nil {
 			_ = part.Close()
 			cleanup()
-			writeErr(w, 500, "保存上传文件失败: "+ferr.Error())
+			writeErr(w, 500, "saveuploadfilefailed: "+ferr.Error())
 			return
 		}
-		_, cerr := io.Copy(f, part) // 流式落盘，大包不占内存
+		_, cerr := io.Copy(f, part) // streamingfalldisk，bigpackagenotoccupyinsideexist
 		_ = f.Close()
 		_ = part.Close()
 		if cerr != nil {
 			cleanup()
-			writeErr(w, 400, "保存上传文件失败（可能超过大小上限）: "+cerr.Error())
+			writeErr(w, 400, "saveuploadfilefailed（cancanexceedpassedsizelimit）: "+cerr.Error())
 			return
 		}
 		break
 	}
 	if savedName == "" {
 		cleanup()
-		writeErr(w, 400, "未收到文件（表单字段名应为 file）")
+		writeErr(w, 400, "notreceivetofile（tablesinglefieldnameshouldis file）")
 		return
 	}
 
@@ -231,24 +231,24 @@ func (s *Server) caUpload(w http.ResponseWriter, r *http.Request) {
 	files, total, entries, xerr := caExtractZip(filepath.Join(dir, savedName), sourceDir)
 	if xerr != nil {
 		cleanup()
-		writeErr(w, 400, "解压失败: "+xerr.Error())
+		writeErr(w, 400, "solvecompressfailed: "+xerr.Error())
 		return
 	}
 	if files == 0 {
 		cleanup()
-		writeErr(w, 400, "压缩包内没有可解压的文件")
+		writeErr(w, 400, "compresspackageinsidenocansolvecompressoffile")
 		return
 	}
 	_, _ = s.m.PG().Exec(
 		`INSERT INTO code_uploads (id, filename, zip_path, source_path, file_count, total_bytes)
 		 VALUES ($1,$2,$3,$4,$5,$6)`,
 		id, savedName, filepath.Join(dir, savedName), sourceDir, files, total)
-	log.Printf("[codeaudit] 上传 %s ← %s（%d 文件 / %.1f MB）", id, savedName, files, float64(total)/(1<<20))
+	log.Printf("[codeaudit] upload %s ← %s（%d file / %.1f MB）", id, savedName, files, float64(total)/(1<<20))
 	writeJSON(w, 201, caUploadDTO{ID: id, Filename: savedName, FileCount: files, TotalBytes: total,
 		Entries: entries, CreatedAt: time.Now().Format("01-02 15:04")})
 }
 
-// GET /api/codeaudit/uploads — 最近 50 个未消费上传。
+// GET /api/codeaudit/uploads — mostnear 50 countnot消费upload。
 func (s *Server) caUploadsList(w http.ResponseWriter, r *http.Request) {
 	s.ensureCodeAuditTables()
 	rows, err := s.m.PG().Query(
@@ -277,18 +277,18 @@ func (s *Server) caUploadsList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": out})
 }
 
-// DELETE /api/codeaudit/uploads/{id} — 放弃未消费的上传。
+// DELETE /api/codeaudit/uploads/{id} — give upnot消费ofupload。
 func (s *Server) caUploadDelete(w http.ResponseWriter, r *http.Request) {
 	s.ensureCodeAuditTables()
 	id := strings.TrimSpace(r.PathValue("id"))
 	var consumed sql.NullInt64
 	err := s.m.PG().QueryRow(`SELECT consumed_by FROM code_uploads WHERE id=$1`, id).Scan(&consumed)
 	if err == sql.ErrNoRows {
-		writeErr(w, 404, "上传不存在")
+		writeErr(w, 404, "uploadnot existin")
 		return
 	}
 	if consumed.Valid {
-		writeErr(w, 400, "该上传已被任务使用")
+		writeErr(w, 400, "thisuploadalreadybytaskuseuse")
 		return
 	}
 	_, _ = s.m.PG().Exec(`DELETE FROM code_uploads WHERE id=$1`, id)
@@ -296,17 +296,17 @@ func (s *Server) caUploadDelete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"deleted": id})
 }
 
-// caAuditGoal 审计任务的目标模板（聚焦可选）。
-const caAuditGoal = `对已解压在 tasks/%s/source 的源码做静态代码审计（只读，不出网不执行）。
-按序推进：
-1) 摸结构：LS/Glob 看清目录与构建文件（pom.xml/package.json/requirements.txt/go.mod 等），确定语言与框架；
-2) 入口清点：找全部对外入口（Controller/Router/API），用 insert_assets 登记为 endpoint 资产（url/method/params/permission，permission 按鉴权注解>拦截器>路由分组判定）；
-3) 高危面审计：优先查 SQL 注入、命令执行、未授权访问（permission=内部接口/公开但涉敏）、路径穿越、SSRF、反序列化、硬编码凭据；
-4) 数据流确认：每个疑似缺陷走三步（入口参数可控→校验确实缺失→到达 Sink），给 文件:行号+代码片段，report_finding 提交；
-5) 对抗自检：每条漏洞换一条证据链复核一次再提交；存疑的记 fact 不报漏洞；
-6) 收尾：record_fact 总结审计范围与结论。%s`
+// caAuditGoal audittaskoftargettemplate（聚焦optional）。
+const caAuditGoal = `foralreadysolvecompressin tasks/%s/source ofsource codedostaticcodeaudit（onlyread，notoutputnetnotexecution）。
+bysequencepushenter：
+1) 摸structure：LS/Glob lookcleardirectoryandconstructbuildfile（pom.xml/package.json/requirements.txt/go.mod etc），confirmlanguageandframework；
+2) enterportclearpoint：findallforoutsideenterport（Controller/Router/API），use insert_assets registeris endpoint asset（url/method/params/permission，permission by鉴权注solve>interceptdevice>routebydividegroupdetermine）；
+3) highdangerfaceaudit：excellentfirstcheck SQL injection、commandexecution、unauthorizedaccess（permission=insidedepartmentinterface/publicopenbut涉敏）、path穿越、SSRF、reversesequencecolumntransform、hardencodingcredential；
+4) dataflowconfirm：each疑似defectgothreestep（enterportparametercancontrol→checkconfirmreallacklose→toreach Sink），to file:rownumber+codefragment，report_finding submit；
+5) adversarialselfinspect：eachvulnerabilityswitchoneitemevidencechainrepeatcoreonesecondaryagainsubmit；exist疑ofrecord fact notreportvulnerability；
+6) wrap up：record_fact summaryauditscopeandconclusion。%s`
 
-// POST /api/codeaudit/task — {upload_id, focus?} 消费上传并创建审计任务。
+// POST /api/codeaudit/task — {upload_id, focus?} 消费uploadandcreateaudittask。
 func (s *Server) caCreateTask(w http.ResponseWriter, r *http.Request) {
 	s.ensureCodeAuditTables()
 	var b struct {
@@ -323,45 +323,45 @@ func (s *Server) caCreateTask(w http.ResponseWriter, r *http.Request) {
 		`SELECT filename, source_path, consumed_by FROM code_uploads WHERE id=$1`, b.UploadID).
 		Scan(&filename, &sourcePath, &consumed)
 	if err == sql.ErrNoRows {
-		writeErr(w, 404, "上传不存在或已过期，请重新上传")
+		writeErr(w, 404, "uploadnot existinoralreadyexpired，pleaseheavynewupload")
 		return
 	}
 	if consumed.Valid {
-		writeErr(w, 400, fmt.Sprintf("该上传已被任务 #%d 使用", consumed.Int64))
+		writeErr(w, 400, fmt.Sprintf("thisuploadalreadybytask #%d useuse", consumed.Int64))
 		return
 	}
 	fi, serr := os.Stat(sourcePath)
 	if serr != nil || !fi.IsDir() {
-		writeErr(w, 400, "上传的源码目录已丢失，请重新上传")
+		writeErr(w, 400, "uploadofsource codedirectoryalreadyloselose，pleaseheavynewupload")
 		return
 	}
 
 	focus := strings.TrimSpace(b.Focus)
 	focusBlock := ""
 	if focus != "" {
-		focusBlock = "\n重点关注：" + focus
+		focusBlock = "\nheavypointclose注：" + focus
 	}
-	goal := fmt.Sprintf(caAuditGoal, "%s", focusBlock) // 占位在创建后补任务 id
-	taskName := "源码审计：" + filename
+	goal := fmt.Sprintf(caAuditGoal, "%s", focusBlock) // occupybitincreateafterrepairtask id
+	taskName := "source codeaudit：" + filename
 	if focus != "" {
 		taskName += "（" + truncateStr(focus, 20) + "）"
 	}
 
 	t, terr := s.m.CreateTaskWithOptions(filename, goal, db.TaskCreateOptions{Name: taskName})
 	if terr != nil {
-		writeErr(w, 500, "创建任务失败: "+terr.Error())
+		writeErr(w, 500, "createtaskfailed: "+terr.Error())
 		return
 	}
-	// 补全 goal 里的任务 id 占位（source 路径依赖任务 id）。
+	// repairfull goal hereoftask id occupybit（source pathdependencytask id）。
 	goal = fmt.Sprintf(caAuditGoal, t.ID, focusBlock)
 	_, _ = s.m.PG().Exec(`UPDATE tasks SET goal=$2 WHERE id=$1`, mustInt64(t.ID), goal)
-	// 源码目录迁移：staging → data/tasks/<id>/source。
+	// source codedirectory迁move：staging → data/tasks/<id>/source。
 	dest := filepath.Join(s.m.dir, "tasks", t.ID, "source")
 	_ = os.MkdirAll(filepath.Dir(dest), 0o755)
 	if rerr := os.Rename(sourcePath, dest); rerr != nil {
-		// 跨盘退化为复制
+		// crossdiskexittransformiscopy
 		if cerr := caCopyDir(sourcePath, dest); cerr != nil {
-			writeErr(w, 500, "源码迁移失败: "+cerr.Error())
+			writeErr(w, 500, "source code迁movefailed: "+cerr.Error())
 			return
 		}
 		_ = os.RemoveAll(sourcePath)
@@ -369,29 +369,29 @@ func (s *Server) caCreateTask(w http.ResponseWriter, r *http.Request) {
 	rel := "tasks/" + t.ID + "/source"
 	if _, err := s.m.PG().Exec(
 		`UPDATE tasks SET audit_mode=true, source_path=$2 WHERE id=$1`, mustInt64(t.ID), rel); err != nil {
-		writeErr(w, 500, "标记审计任务失败: "+err.Error())
+		writeErr(w, 500, "markaudittaskfailed: "+err.Error())
 		return
 	}
-	// 消费标记（原子抢占：防两个请求同时用同一上传）。
+	// 消费mark（originalsub抢occupy：防twocountrequestsamewhenusesameoneupload）。
 	res, _ := s.m.PG().Exec(
 		`UPDATE code_uploads SET consumed_by=$2 WHERE id=$1 AND consumed_by IS NULL`, b.UploadID, mustInt64(t.ID))
 	if n, _ := res.RowsAffected(); n == 0 {
-		writeErr(w, 409, "该上传已被其他任务使用")
+		writeErr(w, 409, "thisuploadalreadybyothertaskuseuse")
 		return
 	}
-	log.Printf("[codeaudit] 上传 %s → 审计任务 #%s（源码 %s）", b.UploadID, t.ID, rel)
+	log.Printf("[codeaudit] upload %s → audittask #%s（source code %s）", b.UploadID, t.ID, rel)
 	s.launchTask(t, goal, false)
 	writeJSON(w, 201, map[string]any{"task_id": t.ID, "name": taskName, "source": rel})
 }
 
-// mustInt64 任务 id 转 int64（创建路径里必然合法）。
+// mustInt64 task id convert int64（createpathhereinevitablemergeway）。
 func mustInt64(s string) int64 {
 	var n int64
 	fmt.Sscan(s, &n)
 	return n
 }
 
-// caCopyDir 递归复制目录（Rename 跨盘兜底）。
+// caCopyDir 递returncopydirectory（Rename crossdiskfallback）。
 func caCopyDir(src, dst string) error {
 	return filepath.Walk(src, func(p string, info os.FileInfo, err error) error {
 		if err != nil {

@@ -1,9 +1,9 @@
 package server
 
-// c2_autopilot.go — C2 AI 自动驾驶：持续分析→决策→执行循环。
-//   POST /api/tools/c2/autopilot/start   启动（指定 beacon + 目标 + 边界）
-//   POST /api/tools/c2/autopilot/stop    停止
-//   GET  /api/tools/c2/autopilot/status  状态（当前轮次/已执行动作/图节点数）
+// c2_autopilot.go — C2 AI automatic驾驶：holdcontinueanalysis→decision→execution循环。
+//   POST /api/tools/c2/autopilot/start   start（pointset beacon + target + boundary）
+//   POST /api/tools/c2/autopilot/stop    stopped
+//   GET  /api/tools/c2/autopilot/status  status（currentroundsecondary/alreadyexecutionmovedo/imagenodecount）
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// AutopilotState 自动驾驶全局状态。
+// AutopilotState automatic驾驶fullscopestatus。
 type AutopilotState struct {
 	mu        sync.Mutex
 	Running   bool              `json:"running"`
@@ -29,7 +29,7 @@ type AutopilotState struct {
 	cancel    context.CancelFunc
 }
 
-// AutopilotAction AI 自动驾驶执行的一步。
+// AutopilotAction AI automatic驾驶executionofonestep。
 type AutopilotAction struct {
 	Round  int    `json:"round"`
 	Cmd    string `json:"cmd"`
@@ -41,29 +41,29 @@ type AutopilotAction struct {
 
 var autopilot = &AutopilotState{MaxRounds: 10, CoolDown: 5}
 
-// autopilotPrompt AI 自动驾驶系统提示。
-const autopilotPrompt = `你是自主红队 AI。当前攻击链路图如下：
+// autopilotPrompt AI automatic驾驶systemprompt。
+const autopilotPrompt = `youisselfmain红queue AI。currentattack chainrouteimagesuch asbelow：
 
 %s
 
-目标是：%s
+targetis：%s
 
-已执行 %d 轮，剩余 %d 轮。
+alreadyexecution %d round，remaining %d round。
 
-请决定下一步行动。输出严格 JSON：
-[{"cmd":"要执行的命令","label":"简短标签","reason":"决策理由","type":"cmd|asset|cred|lateral|ai_insight"}]
+pleasedecidesetbelowonesteprowmove。outputstrict JSON：
+[{"cmd":"needexecutionofcommand","label":"简短label","reason":"decisionmanageby","type":"cmd|asset|cred|lateral|ai_insight"}]
 
-规则：
-1. 每轮最多 2 条命令
-2. 如果图上已有"信息收集"类节点，不要重复执行 uname/id 等基础侦察
-3. 优先尝试：提权检测 → 凭据搜集 → 内网探测 → 横向移动
-4. 如果已获得 root 权限且有凭据，转向横向移动或数据搜集
-5. 如果无法判断下一步有价值，输出 [] 并说明原因
-6. 命令用英文，标签和理由用中文
+rulethen：
+1. eachroundmostmultiple 2 itemcommand
+2. such asresultimageabovealreadyhave"informationcollect"classnode，notneedrepeatexecution uname/id etcbasicreconnaissance
+3. excellentfirstattempt：privilege escalationinspecttest → credential搜collect → intranetprobe → 横towardsmovemove
+4. such asresultalready获get root permissionandhavecredential，turn to横towardsmovemoveordata搜collect
+5. such asresultunable tojudgmentbelowonestephavepricevalue，output [] andinstructionreason
+6. commanduse英text，labelandmanagebyuseintext
 
-只输出 JSON 数组，不要代码围栏。`
+onlyoutput JSON countgroup，notneedcode围bar。`
 
-// POST /api/tools/c2/autopilot/start — 启动自动驾驶。
+// POST /api/tools/c2/autopilot/start — startautomatic驾驶。
 func (s *Server) autopilotStart(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		SessionID string `json:"session_id"`
@@ -72,11 +72,11 @@ func (s *Server) autopilotStart(w http.ResponseWriter, r *http.Request) {
 		CoolDown  int    `json:"cooldown_sec"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.SessionID == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 	if b.Goal == "" {
-		b.Goal = "尽可能深入地渗透内网，收集凭据和敏感信息"
+		b.Goal = "尽cancandeepentergroundpenetrationintranet，collectcredentialandsensitiveinformation"
 	}
 	if b.MaxRounds <= 0 || b.MaxRounds > 50 {
 		b.MaxRounds = 10
@@ -88,7 +88,7 @@ func (s *Server) autopilotStart(w http.ResponseWriter, r *http.Request) {
 	autopilot.mu.Lock()
 	if autopilot.Running {
 		autopilot.mu.Unlock()
-		writeErr(w, 409, "自动驾驶已在运行（session_id="+autopilot.SessionID+"）——先停止再启动")
+		writeErr(w, 409, "automatic驾驶alreadyinrun（session_id="+autopilot.SessionID+"）——firststoppedagainstart")
 		return
 	}
 	autopilot.Running = true
@@ -103,7 +103,7 @@ func (s *Server) autopilotStart(w http.ResponseWriter, r *http.Request) {
 	autopilot.cancel = cancel
 	autopilot.mu.Unlock()
 
-	// 启动循环
+	// start循环
 	go s.autopilotLoop(ctx, b.SessionID, b.Goal)
 
 	writeJSON(w, 200, map[string]any{"data": map[string]any{
@@ -112,7 +112,7 @@ func (s *Server) autopilotStart(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// POST /api/tools/c2/autopilot/stop — 停止。
+// POST /api/tools/c2/autopilot/stop — stopped。
 func (s *Server) autopilotStop(w http.ResponseWriter, r *http.Request) {
 	autopilot.mu.Lock()
 	defer autopilot.mu.Unlock()
@@ -133,20 +133,20 @@ func (s *Server) autopilotStop(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// GET /api/tools/c2/autopilot/status — 状态。
+// GET /api/tools/c2/autopilot/status — status。
 func (s *Server) autopilotStatus(w http.ResponseWriter, r *http.Request) {
 	autopilot.mu.Lock()
 	defer autopilot.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"data": autopilot})
 }
 
-// autopilotLoop 自动驾驶主循环。
+// autopilotLoop automatic驾驶main循环。
 func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 	defer func() {
 		autopilot.mu.Lock()
 		autopilot.Running = false
 		autopilot.mu.Unlock()
-		s.c2NotifyGraph(sessionID) // 通知前端图更新
+		s.c2NotifyGraph(sessionID) // passknowfrontendimageupdate
 	}()
 
 	for round := 1; round <= autopilot.MaxRounds; round++ {
@@ -160,10 +160,10 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 		autopilot.Round = round
 		autopilot.mu.Unlock()
 
-		// 1) 获取图上下文
+		// 1) getimageabovebelowtext
 		graphCtx := s.c2GraphContext(sessionID)
 
-		// 2) AI 决策
+		// 2) AI decision
 		remaining := autopilot.MaxRounds - round
 		prompt := fmt.Sprintf(autopilotPrompt, graphCtx, goal, round-1, remaining)
 
@@ -173,7 +173,7 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 			continue
 		}
 
-		// 解析计划
+		// parseplan
 		type planItem struct {
 			Cmd    string `json:"cmd"`
 			Label  string `json:"label"`
@@ -182,12 +182,12 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 		}
 		var items []planItem
 		if err := json.Unmarshal([]byte(plan), &items); err != nil || len(items) == 0 {
-			// AI 无建议——冷却后继续
+			// AI nosuggestion——冷yetaftercontinue
 			time.Sleep(time.Duration(autopilot.CoolDown) * time.Second)
 			continue
 		}
 
-		// 3) 执行
+		// 3) execution
 		rootID := s.c2GetOrCreateRoot(sessionID)
 		for _, item := range items {
 			select {
@@ -199,13 +199,13 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 				continue
 			}
 
-			// 建图节点
+			// buildimagenode
 			var nodeID int64
 			s.m.PG().QueryRow(`INSERT INTO c2_graph_nodes (session_id, parent_id, node_type, label, detail, status)
 				VALUES ($1,$2,$3,$4,'','running') RETURNING id`,
 				sessionID, &rootID, item.Type, item.Label).Scan(&nodeID)
 
-			// 执行
+			// execution
 			output, err := s.c2ExecAndWaitCtx(ctx, sessionID, item.Cmd)
 
 			status := "done"
@@ -224,19 +224,19 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 			autopilot.Actions = append(autopilot.Actions, action)
 			autopilot.mu.Unlock()
 
-			// 自动发现分析
+			// automaticdiscoveryanalysis
 			if err == nil && c2ShouldAnalyze(output) {
 				go s.c2AnalyzeAndReport(context.Background(), sessionID, "", item.Cmd, output)
 			}
 
-			// SSE 通知
+			// SSE passknow
 			s.c2NotifyTaskResult(sessionID, fmt.Sprintf("%d", nodeID), out)
 		}
 
-		// 通知图更新
+		// passknowimageupdate
 		s.c2NotifyGraph(sessionID)
 
-		// 冷却
+		// 冷yet
 		select {
 		case <-ctx.Done():
 			return
@@ -245,7 +245,7 @@ func (s *Server) autopilotLoop(ctx context.Context, sessionID, goal string) {
 	}
 }
 
-// autopilotPlan AI 规划（复用 LLM 基建）。
+// autopilotPlan AI planning（repeatuse LLM basebuild）。
 func (s *Server) autopilotPlan(ctx context.Context, prompt string) (string, error) {
 	profileID := s.reviewerProfileID()
 	if profileID == 0 {
@@ -255,52 +255,52 @@ func (s *Server) autopilotPlan(ctx context.Context, prompt string) (string, erro
 	}
 	prov, _, ok := s.providerForProfile(profileID)
 	if !ok {
-		return "", fmt.Errorf("LLM 不可用")
+		return "", fmt.Errorf("LLM notcanuse")
 	}
 	ctx2, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	return streamCollectText(ctx2, prov, "你是自主红队 AI 指挥官。", prompt)
+	return streamCollectText(ctx2, prov, "youisselfmain红queue AI point挥official。", prompt)
 }
 
-// ---- AI 漏洞链推断 ----
+// ---- AI vulnerabilitychainpushbreak ----
 
-// POST /api/tools/c2/autopilot/chain — AI 分析多个 finding 的组合攻击路径。
+// POST /api/tools/c2/autopilot/chain — AI analysismultiple finding ofgroupmergeattackpath。
 func (s *Server) autopilotChain(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		SessionID string `json:"session_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.SessionID == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 
-	// 获取该会话的图上下文
+	// getthissessionofimageabovebelowtext
 	graphCtx := s.c2GraphContext(b.SessionID)
 
-	chainPrompt := `分析以下攻击链路图，识别可组合的攻击路径：
+	chainPrompt := `analysisbybelowattack chainrouteimage，identifycangroupmergeofattackpath：
 
 ` + graphCtx + `
 
-请输出 JSON：
+pleaseoutput JSON：
 {
   "chains": [
     {
-      "name": "攻击链名称",
-      "steps": ["步骤1", "步骤2", "步骤3"],
-      "impact": "影响描述",
+      "name": "attack chainname",
+      "steps": ["step1", "step2", "step3"],
+      "impact": "affectdescription",
       "severity": "critical|high|medium"
     }
   ],
-  "next_move": "建议的下一步最优行动"
+  "next_move": "suggestionofbelowonestepmostexcellentrowmove"
 }
 
-规则：
-1. 识别可以组合的漏洞（如：SQL注入读文件 + 文件写入 = RCE）
-2. 识别横向移动机会（凭据 + 内网可达 = 横向）
-3. 每条链包含明确的步骤序列
-4. 最多 3 条链
+rulethen：
+1. identifycanbygroupmergeofvulnerability（such as：SQLinjectionreadfile + filewriteenter = RCE）
+2. identify横towardsmovemovemachinesession（credential + intranetcanreach = 横towards）
+3. eachchainpackagecontainclarifyofstepsequencecolumn
+4. mostmultiple 3 itemchain
 
-只输出 JSON。`
+onlyoutput JSON。`
 
 	profileID := s.reviewerProfileID()
 	if profileID == 0 {
@@ -310,18 +310,18 @@ func (s *Server) autopilotChain(w http.ResponseWriter, r *http.Request) {
 	}
 	prov, _, ok := s.providerForProfile(profileID)
 	if !ok {
-		writeErr(w, 502, "LLM 不可用")
+		writeErr(w, 502, "LLM notcanuse")
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	result, err := streamCollectText(ctx, prov, chainPrompt, "请分析攻击链路：")
+	result, err := streamCollectText(ctx, prov, chainPrompt, "pleaseanalysisattack chainroute：")
 	if err != nil {
-		writeErr(w, 502, "AI 失败: "+err.Error())
+		writeErr(w, 502, "AI failed: "+err.Error())
 		return
 	}
 
-	// 剥围栏
+	// 剥围bar
 	result = strings.TrimSpace(result)
 	if i := strings.Index(result, "{"); i >= 0 {
 		if j := strings.LastIndex(result, "}"); j > i {
@@ -337,27 +337,27 @@ func (s *Server) autopilotChain(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": chainResult})
 }
 
-// ---- 指纹→载荷自动匹配 ----
+// ---- fingerprint→payloadautomaticmatch ----
 
-// POST /api/tools/c2/autopilot/match — 检测目标环境并推荐最优载荷。
+// POST /api/tools/c2/autopilot/match — inspecttesttargetenvironmentandrecommendmostexcellentpayload。
 func (s *Server) autopilotMatch(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		SessionID string `json:"session_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.SessionID == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 
-	// 通过 beacon 检测目标环境
+	// passpassed beacon inspecttesttargetenvironment
 	envCheck, err := s.c2ExecAndWaitCtx(r.Context(), b.SessionID,
 		"which php java python3 node aspnet 2>/dev/null; php -v 2>/dev/null | head -1; java -version 2>&1 | head -1; uname -m")
 	if err != nil {
-		writeErr(w, 502, "环境检测失败: "+err.Error())
+		writeErr(w, 502, "environmentinspecttestfailed: "+err.Error())
 		return
 	}
 
-	// 分析环境并推荐
+	// analysisenvironmentandrecommend
 	type recommendation struct {
 		ScriptType string `json:"script_type"`
 		Encoder    string `json:"encoder"`
@@ -368,21 +368,21 @@ func (s *Server) autopilotMatch(w http.ResponseWriter, r *http.Request) {
 
 	if strings.Contains(lower, "php") {
 		if strings.Contains(lower, "openssl") {
-			recs = append(recs, recommendation{ScriptType: "php", Encoder: "aes", Reason: "检测到 PHP + OpenSSL，推荐冰蝎 AES 协议（加密流量）"})
+			recs = append(recs, recommendation{ScriptType: "php", Encoder: "aes", Reason: "inspecttestto PHP + OpenSSL，recommend冰蝎 AES protocol（encryptiontraffic）"})
 		}
-		recs = append(recs, recommendation{ScriptType: "php", Encoder: "raw", Reason: "PHP 环境可用蚁剑 raw 协议（兼容性最好）"})
+		recs = append(recs, recommendation{ScriptType: "php", Encoder: "raw", Reason: "PHP environmentcanuse蚁剑 raw protocol（compatibleabilitymost好）"})
 	}
 	if strings.Contains(lower, "java") || strings.Contains(lower, "openjdk") {
-		recs = append(recs, recommendation{ScriptType: "jsp", Encoder: "aes", Reason: "检测到 Java，推荐 JSP + AES"})
+		recs = append(recs, recommendation{ScriptType: "jsp", Encoder: "aes", Reason: "inspecttestto Java，recommend JSP + AES"})
 	}
 	if strings.Contains(lower, "python3") {
-		recs = append(recs, recommendation{ScriptType: "py", Encoder: "raw", Reason: "检测到 Python3"})
+		recs = append(recs, recommendation{ScriptType: "py", Encoder: "raw", Reason: "inspecttestto Python3"})
 	}
 	if strings.Contains(lower, "node") {
-		recs = append(recs, recommendation{ScriptType: "node", Encoder: "aes", Reason: "检测到 Node.js"})
+		recs = append(recs, recommendation{ScriptType: "node", Encoder: "aes", Reason: "inspecttestto Node.js"})
 	}
 	if len(recs) == 0 {
-		recs = append(recs, recommendation{ScriptType: "php", Encoder: "raw", Reason: "未检测到特定环境，默认 PHP + raw"})
+		recs = append(recs, recommendation{ScriptType: "php", Encoder: "raw", Reason: "notinspecttestto特setenvironment，default PHP + raw"})
 	}
 
 	writeJSON(w, 200, map[string]any{"data": map[string]any{
@@ -391,40 +391,40 @@ func (s *Server) autopilotMatch(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// ---- AI 报告增强 ----
+// ---- AI reportincreasestrong ----
 
-// POST /api/tools/c2/autopilot/report — AI 分析全部 findings 生成执行摘要。
+// POST /api/tools/c2/autopilot/report — AI analysisall findings generateexecutionsummary。
 func (s *Server) autopilotReport(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		SessionID string `json:"session_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.SessionID == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 
-	// 获取图节点（包含全部发现）
+	// getimagenode（packagecontainalldiscovery）
 	graphCtx := s.c2GraphContext(b.SessionID)
 
-	reportPrompt := `基于以下攻击链路图，生成专业的渗透测试报告摘要。
+	reportPrompt := `baseatbybelowattack chainrouteimage，generate专业ofpenetration testingreportsummary。
 
 ` + graphCtx + `
 
-请生成 Markdown 格式报告，包含：
+pleasegenerate Markdown formatreport，packagecontain：
 
-## 执行摘要
-（2-3 句总结攻击成果和风险等级）
+## executionsummary
+（2-3 sentencesummaryattackbecomeresultand风险etclevel）
 
-## 攻击路径
-（按时间线描述攻击者如何从初始访问到最终目标）
+## attackpath
+（bywhentimethreaddescriptionattackonesuch as何frominitialaccesstofinaltarget）
 
-## 发现列表
-| 严重度 | 发现 | 影响 | 建议 |
+## discoverycolumntable
+| strictheavydegree | discovery | affect | suggestion |
 |--------|------|------|------|
-（列出所有发现，按严重度排序）
+（columnoutputalldiscovery，bystrictheavydegreearrangesequence）
 
-## 修复优先级
-1. [P0] 最紧急...
+## fixedexcellentfirstlevel
+1. [P0] most紧急...
 2. [P1] ...
 3. [P2] ...
 `
@@ -437,27 +437,27 @@ func (s *Server) autopilotReport(w http.ResponseWriter, r *http.Request) {
 	}
 	prov, _, ok := s.providerForProfile(profileID)
 	if !ok {
-		writeErr(w, 502, "LLM 不可用")
+		writeErr(w, 502, "LLM notcanuse")
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	report, err := streamCollectText(ctx, prov, reportPrompt, "请生成报告：")
+	report, err := streamCollectText(ctx, prov, reportPrompt, "pleasegeneratereport：")
 	if err != nil {
-		writeErr(w, 502, "AI 报告生成失败: "+err.Error())
+		writeErr(w, 502, "AI reportgeneratefailed: "+err.Error())
 		return
 	}
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"report": report}})
 }
 
-// c2ExecAndWaitCtx context 版本的执行等待（goroutine 内使用）。
+// c2ExecAndWaitCtx context versionofexecutionetcwait（goroutine insideuseuse）。
 func (s *Server) c2ExecAndWaitCtx(ctx context.Context, sessionID, cmd string) (string, error) {
 	tid, err := c2Client().EnqueueTask(ctx, sessionID, "exec", map[string]any{"cmd": cmd})
 	if err != nil {
 		return "", err
 	}
 	if tid == "" {
-		return "", fmt.Errorf("无 taskId")
+		return "", fmt.Errorf("no taskId")
 	}
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
@@ -487,5 +487,5 @@ func (s *Server) c2ExecAndWaitCtx(ctx context.Context, sessionID, cmd string) (s
 			}
 		}
 	}
-	return "", fmt.Errorf("30s 超时")
+	return "", fmt.Errorf("30s timeout")
 }

@@ -1,14 +1,14 @@
 package webshell
 
-// disguise_pdf.go — PDF FlateDecode 容器链。
+// disguise_pdf.go — PDF FlateDecode allowdevicechain。
 //
-// 容器是一个结构完整的 PDF 1.5：Catalog → Pages → Page（含一页浅灰底）+ 两个流对象。
-// 密文以 FlateDecode 流的形式藏在页面的 /Thumb 缩略图对象里：缩略图声明 16×16 灰度，
-// 解压后先是 256 字节像素、紧接着是密文，渲染器按声明的尺寸读满 256 字节即停，
-// 多出来的部分被忽略——所以 PDF 能正常打开，缩略图也不会花。
+// allowdeviceisonecountstructurecompleteof PDF 1.5：Catalog → Pages → Page（containonepage浅灰底）+ twocountflowforimage。
+// secrettextby FlateDecode flowofform藏inpageof /Thumb 缩略imageforimagehere：缩略imagedeclaration 16×16 灰degree，
+// solvecompressafterfirstis 256 byte像素、紧connect着issecrettext，renderdevicebydeclarationof尺寸readfull 256 bytei.e.stop，
+// multipleoutputcomeofsomebyignore——so PDF cancorrectusuallyopen，缩略imagealsowill not花。
 //
-// 放在 /Thumb 而不是内容流里，是为了避开「随机二进制被当作绘图指令解析」导致
-// 阅读器报错的问题；作为被引用的叶节点，结构校验也过得去。
+// putin /Thumb andnotiscontentflowhere，isis了avoidopen「randommachinetwoentermakebywhendo绘imageinstructionparse」guidecause
+// 阅readdeviceerrorofissue；doisbyintroduceuseof叶node，structurecheckalsopassedgetgo。
 
 import (
 	"bytes"
@@ -24,7 +24,7 @@ import (
 const (
 	pdfThumbW = 16
 	pdfThumbH = 16
-	// pdfThumbPixels 缩略图像素字节数（8bit 灰度）。
+	// pdfThumbPixels 缩略image像素bytecount（8bit 灰degree）。
 	pdfThumbPixels = pdfThumbW * pdfThumbH
 )
 
@@ -35,12 +35,12 @@ func (pdfDisguise) ContentType() string { return "application/pdf" }
 
 func (pdfDisguise) Wrap(secret []byte) ([]byte, error) {
 	if len(secret) == 0 {
-		return nil, errors.New("pdf: 载荷为空")
+		return nil, errors.New("pdf: payloadisempty")
 	}
-	// 缩略图像素 + 密文一起压缩：像素是随机噪声，保证密文不以可识别形态落盘
+	// 缩略image像素 + secrettextonestartcompress：像素israndommachine噪声，保proofsecrettextnotbycanidentifyshapestatefalldisk
 	raw := make([]byte, pdfThumbPixels, pdfThumbPixels+len(secret))
 	if _, err := rand.Read(raw); err != nil {
-		return nil, fmt.Errorf("pdf: 生成缩略图失败: %w", err)
+		return nil, fmt.Errorf("pdf: generate缩略imagefailed: %w", err)
 	}
 	raw = append(raw, packSecret(secret)...)
 
@@ -54,7 +54,7 @@ func (pdfDisguise) Wrap(secret []byte) ([]byte, error) {
 	}
 	stream := comp.Bytes()
 
-	// 页面内容：浅灰底 + 一条标题线，让打开时不至于全白
+	// pagecontent：浅灰底 + oneitemtitlethread，letopenwhennot至atfullwhite
 	content := "0.95 0.95 0.95 rg\n0 0 612 792 re f\n0.2 0.2 0.2 RG\n1 w\n72 720 m 540 720 l S\n"
 	var cbuf bytes.Buffer
 	cw := zlib.NewWriter(&cbuf)
@@ -68,7 +68,7 @@ func (pdfDisguise) Wrap(secret []byte) ([]byte, error) {
 
 	var buf bytes.Buffer
 	buf.WriteString("%PDF-1.5\n%\xe2\xe3\xcf\xd3\n")
-	offsets := make([]int, 6) // 1..5 各对象起始偏移
+	offsets := make([]int, 6) // 1..5 eachforimagestart偏move
 
 	offsets[1] = buf.Len()
 	buf.WriteString("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
@@ -105,33 +105,33 @@ var pdfImageObjRe = regexp.MustCompile(`(?s)\d+ 0 obj\s*<<[^>]*?/Subtype\s*/Imag
 
 func (pdfDisguise) Unwrap(container []byte) ([]byte, error) {
 	if !bytes.HasPrefix(container, []byte("%PDF-")) {
-		return nil, errors.New("pdf: 不是 PDF 容器")
+		return nil, errors.New("pdf: notis PDF allowdevice")
 	}
 	loc := pdfImageObjRe.FindSubmatchIndex(container)
 	if loc == nil {
-		return nil, errors.New("pdf: 未找到图像流对象")
+		return nil, errors.New("pdf: not foundimage像flowforimage")
 	}
 	length, err := strconv.Atoi(string(container[loc[2]:loc[3]]))
 	if err != nil || length <= 0 {
-		return nil, errors.New("pdf: 流长度非法")
+		return nil, errors.New("pdf: flowlengthnonway")
 	}
 	start := loc[1]
 	if start+length > len(container) {
-		return nil, errors.New("pdf: 流长度越界")
+		return nil, errors.New("pdf: flowlength越boundary")
 	}
 	stream := container[start : start+length]
 
 	zr, err := zlib.NewReader(bytes.NewReader(stream))
 	if err != nil {
-		return nil, fmt.Errorf("pdf: 流解压失败: %w", err)
+		return nil, fmt.Errorf("pdf: flowsolvecompressfailed: %w", err)
 	}
 	defer zr.Close()
 	raw, err := io.ReadAll(io.LimitReader(zr, maxDisguiseRaw))
 	if err != nil {
-		return nil, fmt.Errorf("pdf: 读取流失败: %w", err)
+		return nil, fmt.Errorf("pdf: readflowfailed: %w", err)
 	}
 	if len(raw) <= pdfThumbPixels {
-		return nil, errors.New("pdf: 缩略图像素之后没有载荷")
+		return nil, errors.New("pdf: 缩略image像素ofafternopayload")
 	}
 	return unpackSecret(raw[pdfThumbPixels:])
 }

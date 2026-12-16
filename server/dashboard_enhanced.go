@@ -1,8 +1,8 @@
 package server
 
-// dashboard_enhanced.go — 实时仪表盘增强 API：
-//   GET /api/dashboard/enhanced — 聚合全平台实时状态（一次调用全量数据）
-//   GET /api/dashboard/stream   — SSE 实时推送（任一指标变化即推送）
+// dashboard_enhanced.go — real-time仪tablediskincreasestrong API：
+//   GET /api/dashboard/enhanced — 聚mergefullplatformreal-timestatus（onesecondarycallfullvolumedata）
+//   GET /api/dashboard/stream   — SSE real-timepush（任onemetricchangei.e.push）
 
 import (
 	"fmt"
@@ -10,15 +10,15 @@ import (
 	"time"
 )
 
-// EnhancedDashboard 全平台实时状态。
+// EnhancedDashboard fullplatformreal-timestatus。
 type EnhancedDashboard struct {
-	// 核心指标
+	// coremetric
 	ActiveTasks   int `json:"active_tasks"`
 	TotalFindings int `json:"total_findings"`
 	CriticalFinds int `json:"critical_finds"`
 	HighFinds     int `json:"high_finds"`
 
-	// C2 指挥台
+	// C2 point挥platform
 	C2Online    bool `json:"c2_online"`
 	C2Sessions  int  `json:"c2_sessions"`
 	C2Autopilot bool `json:"c2_autopilot"`
@@ -28,7 +28,7 @@ type EnhancedDashboard struct {
 	WebshellTargets int `json:"webshell_targets"`
 	WebshellAlive   int `json:"webshell_alive"`
 
-	// 知识库
+	// knowledge base
 	KBTotal   int `json:"kb_total"`
 	KBChunks  int `json:"kb_chunks"`
 	DictTotal int `json:"dict_total"`
@@ -41,26 +41,26 @@ type EnhancedDashboard struct {
 	C2AICalls      int   `json:"c2_ai_calls"`
 	C2AutoFindings int   `json:"c2_auto_findings"`
 
-	// 资产
+	// asset
 	TotalAssets int `json:"total_assets"`
 
-	// 工具箱
+	// tool箱
 	RepeaterHistory int `json:"repeater_history"`
 	ScanJobs        int `json:"scan_jobs"`
 
-	// 时间
+	// whentime
 	Timestamp string `json:"timestamp"`
 }
 
-// GET /api/dashboard/enhanced — 聚合全平台状态。
+// GET /api/dashboard/enhanced — 聚mergefullplatformstatus。
 func (s *Server) dashboardEnhanced(w http.ResponseWriter, r *http.Request) {
 	d := EnhancedDashboard{Timestamp: time.Now().Format("15:04:05")}
 
 	pg := s.m.PG()
 
-	// 任务
+	// task
 	_ = pg.QueryRow(`SELECT COUNT(*) FROM tasks WHERE status IN ('running','created','queued')`).Scan(&d.ActiveTasks)
-	// 发现
+	// discovery
 	_ = pg.QueryRow(`SELECT COUNT(*),
 		COALESCE(SUM(CASE WHEN severity='critical' THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN severity='high' THEN 1 ELSE 0 END),0)
@@ -82,7 +82,7 @@ func (s *Server) dashboardEnhanced(w http.ResponseWriter, r *http.Request) {
 	// Webshell
 	_ = pg.QueryRow("SELECT COUNT(*), COALESCE(SUM(CASE WHEN alive THEN 1 ELSE 0 END),0) FROM webshell_targets").Scan(&d.WebshellTargets, &d.WebshellAlive)
 
-	// 知识库
+	// knowledge base
 	_ = pg.QueryRow("SELECT COUNT(*) FROM kb_summaries").Scan(&d.KBTotal)
 	_ = pg.QueryRow("SELECT COUNT(*) FROM kb_chunks").Scan(&d.KBChunks)
 	_ = pg.QueryRow("SELECT COUNT(*) FROM dict_entries").Scan(&d.DictTotal)
@@ -96,17 +96,17 @@ func (s *Server) dashboardEnhanced(w http.ResponseWriter, r *http.Request) {
 	_ = pg.QueryRow(`SELECT COALESCE(SUM(CASE WHEN action LIKE 'ai_%' THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN action='auto_finding' THEN 1 ELSE 0 END),0) FROM c2_audit`).Scan(&d.C2AICalls, &d.C2AutoFindings)
 
-	// 资产
+	// asset
 	_ = pg.QueryRow("SELECT COUNT(*) FROM assets").Scan(&d.TotalAssets)
 
-	// 工具箱
+	// tool箱
 	_ = pg.QueryRow("SELECT COUNT(*) FROM repeater_history").Scan(&d.RepeaterHistory)
 	_ = pg.QueryRow("SELECT COUNT(*) FROM scan_jobs").Scan(&d.ScanJobs)
 
 	writeJSON(w, 200, map[string]any{"data": d})
 }
 
-// GET /api/dashboard/stream — 仪表盘 SSE（5s 推送一次全量状态）。
+// GET /api/dashboard/stream — 仪tabledisk SSE（5s pushonesecondaryfullvolumestatus）。
 func (s *Server) dashboardStream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -118,7 +118,7 @@ func (s *Server) dashboardStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	// 辅助函数：获取状态 JSON
+	// 辅助functioncount：getstatus JSON
 	getData := func() []byte {
 		d := EnhancedDashboard{Timestamp: time.Now().Format("15:04:05")}
 		pg := s.m.PG()
@@ -142,7 +142,7 @@ func (s *Server) dashboardStream(w http.ResponseWriter, r *http.Request) {
 		_ = pg.QueryRow("SELECT COUNT(*) FROM kb_summaries").Scan(&d.KBTotal)
 		_ = pg.QueryRow("SELECT COUNT(*) FROM dict_entries").Scan(&d.DictTotal)
 		_ = pg.QueryRow("SELECT COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0) FROM llm_usage WHERE created_at > now() - interval '1 day'").Scan(&d.TokenInput, &d.TokenOutput)
-		// 序列化
+		// sequencecolumntransform
 		b := make([]byte, 0, 512)
 		b = append(b, '{')
 		b = append(b, `"active_tasks":`...)
@@ -163,7 +163,7 @@ func (s *Server) dashboardStream(w http.ResponseWriter, r *http.Request) {
 		return b
 	}
 
-	// 初始推送
+	// initialpush
 	fmt.Fprintf(w, "event: dashboard\ndata: %s\n\n", getData())
 	flusher.Flush()
 

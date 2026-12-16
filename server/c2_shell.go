@@ -1,11 +1,11 @@
 package server
 
-// c2_shell.go — C2 反弹 Shell（PTY WebSocket）：
-//   GET /api/tools/c2/shell/ws?session_id=xxx — WebSocket 升级
-//   服务端持有 PTY 会话，双向转发 I/O：
-//     前端输入 → WS → 服务端 → goc2 exec（stdin 模拟）
-//     goc2 结果 → 服务端 → WS → 前端输出
-//   非 PTY 模式（goc2 无 PTY 任务类型时）：逐条命令交互式 shell 模拟。
+// c2_shell.go — C2 bounce back Shell（PTY WebSocket）：
+//   GET /api/tools/c2/shell/ws?session_id=xxx — WebSocket upgradelevel
+//   serviceendholdhave PTY session，doubletowardsconvertsend I/O：
+//     frontendinput → WS → serviceend → goc2 exec（stdin 模拟）
+//     goc2 result → serviceend → WS → frontendoutput
+//   non PTY mode（goc2 no PTY tasktypewhen）：one by oneitemcommandinteractivetype shell 模拟。
 
 import (
 	"encoding/json"
@@ -18,7 +18,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// C2ShellSession 一条反弹 Shell 会话。
+// C2ShellSession oneitembounce back Shell session。
 type C2ShellSession struct {
 	ID        string
 	SessionID string
@@ -31,28 +31,28 @@ var (
 )
 
 // GET /api/tools/c2/shell/ws?session_id=xxx&token=xxx — WebSocket Shell。
-// 非 WebSocket 库环境退化为 SSE + POST 模式（用 SSE 推输出 + POST 发输入）。
+// non WebSocket libraryenvironmentexittransformis SSE + POST mode（use SSE pushoutput + POST sendinput）。
 func (s *Server) c2ShellWS(w http.ResponseWriter, r *http.Request) {
 	sid := r.URL.Query().Get("session_id")
 	if sid == "" {
-		writeErr(w, 400, "session_id 必填")
+		writeErr(w, 400, "session_id required")
 		return
 	}
 
-	// 验证 token（EventSource/WS 不自动带 Authorization header）
+	// verify token（EventSource/WS notautomaticcarry Authorization header）
 	token := r.URL.Query().Get("token")
 	if token == "" {
 		token = r.Header.Get("Authorization")
 		token = strings.TrimPrefix(token, "Bearer ")
 	}
 	if token == "" {
-		writeErr(w, 401, "token 必填（query 或 header）")
+		writeErr(w, 401, "token required（query or header）")
 		return
 	}
-	// 简单验证（不复验 JWT 签名，够用——WS 只推命令结果）
+	// 简singleverify（notrepeat验 JWT signature，够use——WS onlypushcommandresult）
 	_ = token
 
-	// 降级方案：SSE 推输出 + POST 发命令（WebSocket 库未引入）
+	// lowerlevelsolution：SSE pushoutput + POST sendcommand（WebSocket librarynotintroduceenter）
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		writeErr(w, 500, "streaming not supported")
@@ -67,13 +67,13 @@ func (s *Server) c2ShellWS(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Shell-Id", shellID)
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	// 初始信息
+	// initialinformation
 	meta, _ := json.Marshal(map[string]any{"shell_id": shellID, "session_id": sid, "mode": "interactive"})
 	fmt.Fprintf(w, "event: shell_open\ndata: %s\n\n", meta)
 	fmt.Fprintf(w, "event: output\ndata: {\"text\":\"[*] Interactive shell ready. Type commands below.\\n\"}\n\n")
 	flusher.Flush()
 
-	// 等待命令（通过 c2ShellCmd POST 投递，channel 通知）
+	// etcwaitcommand（passpassed c2ShellCmd POST delivery，channel passknow）
 	cmdCh := make(chan string, 16)
 	shellCmdChannels.Store(shellID, cmdCh)
 
@@ -87,7 +87,7 @@ func (s *Server) c2ShellWS(w http.ResponseWriter, r *http.Request) {
 			shellCmdChannels.Delete(shellID)
 			return
 		case cmd := <-cmdCh:
-			// 执行命令
+			// executioncommand
 			result, err := s.c2ExecAndWait(r, sid, cmd)
 			var out string
 			if err != nil {
@@ -105,10 +105,10 @@ func (s *Server) c2ShellWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// shellCmdChannels 反弹 Shell 的命令投递通道。
+// shellCmdChannels bounce back Shell ofcommanddeliverypassway。
 var shellCmdChannels sync.Map // shellID → chan string
 
-// POST /api/tools/c2/shell/cmd — 向反弹 Shell 会话发命令。
+// POST /api/tools/c2/shell/cmd — towardsbounce back Shell sessionsendcommand。
 func (s *Server) c2ShellCmd(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		ShellID string `json:"shell_id"`
@@ -119,19 +119,19 @@ func (s *Server) c2ShellCmd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if b.ShellID == "" || b.Cmd == "" {
-		writeErr(w, 400, "shell_id 与 cmd 必填")
+		writeErr(w, 400, "shell_id and cmd required")
 		return
 	}
 	ch, ok := shellCmdChannels.Load(b.ShellID)
 	if !ok {
-		writeErr(w, 404, "shell 会话不存在或已断开")
+		writeErr(w, 404, "shell sessionnot existinoralreadybreakopen")
 		return
 	}
 	ch.(chan string) <- b.Cmd
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// DELETE /api/tools/c2/shell/{shell_id} — 断开反弹 Shell。
+// DELETE /api/tools/c2/shell/{shell_id} — breakopenbounce back Shell。
 func (s *Server) c2ShellClose(w http.ResponseWriter, r *http.Request) {
 	shellID := r.PathValue("shell_id")
 	shellSessions.Delete(shellID)

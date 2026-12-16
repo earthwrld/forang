@@ -1,12 +1,12 @@
-// Package survey — 公网资产测绘（FOFA / 360 Quake / 奇安信 Hunter）。
-// 移植自 Full-Chain-Sentinel-System asset-platforms.ts + asset-config.ts（MIT），
-// API 参数/鉴权/分页/限速语义全部照抄：
-//   FOFA   GET /api/v1/search/all?key=&qbase64=<标准base64>&size=&page=&fields=<固定列表>
-//   Quake  POST /api/v3/search/quake_service  Header X-QuakeToken，body {query,start,size}（start 偏移分页）
-//   Hunter GET /openApi/search?api-key=&search=<base64URL去垫片>&page=&page_size=<吸附[1,10,20,50,100]>&is_web=1
-// 通用机制：每平台串行队列；可重试错误（q3005/频率/429）退避 1.5s/4s 重试 2 次；
-// 原始响应落 evidence；查询（含失败）记流水；配置存 settings（enabled+key+
-// baseUrl+status 门控，只有可用平台工具才真正出结果）。
+// Package survey — publicnetassetsurveying（FOFA / 360 Quake / 奇safe信 Hunter）。
+// portself Full-Chain-Sentinel-System asset-platforms.ts + asset-config.ts（MIT），
+// API parameter/鉴权/dividepage/limit速semanticalllight抄：
+//   FOFA   GET /api/v1/search/all?key=&qbase64=<standardbase64>&size=&page=&fields=<solidsetcolumntable>
+//   Quake  POST /api/v3/search/quake_service  Header X-QuakeToken，body {query,start,size}（start 偏movedividepage）
+//   Hunter GET /openApi/search?api-key=&search=<base64URLgo垫片>&page=&page_size=<吸attach[1,10,20,50,100]>&is_web=1
+// passusemechanism：eachplatformstringrowqueuecolumn；canretryerror（q3005/频率/429）exitavoid 1.5s/4s retry 2 secondary；
+// originalresponsefall evidence；checkinquire（containfailed）recordflow水；configurationexist settings（enabled+key+
+// baseUrl+status doorcontrol，onlyhavecanuseplatformtooljusttruecorrectoutputresult）。
 package survey
 
 import (
@@ -40,20 +40,20 @@ const (
 
 var Platforms = []Platform{Fofa, Quake, Hunter}
 
-var labels = map[Platform]string{Fofa: "FOFA", Quake: "360 Quake", Hunter: "奇安信 Hunter"}
+var labels = map[Platform]string{Fofa: "FOFA", Quake: "360 Quake", Hunter: "奇safe信 Hunter"}
 
 var syntax = map[Platform]string{
-	Fofa:   `ip="1.1.1.1"、domain="example.com"、title="后台"、body="login"、port="8080"`,
-	Quake:  `ip:"1.1.1.1"、domain:"example.com"、title:"后台"、port:8080、service:"http"`,
-	Hunter: `ip="1.1.1.1"、domain="example.com"、web.title="后台"、port="8080"（page_size 只接受 1/10/20/50/100）`,
+	Fofa:   `ip="1.1.1.1"、domain="example.com"、title="afterplatform"、body="login"、port="8080"`,
+	Quake:  `ip:"1.1.1.1"、domain:"example.com"、title:"afterplatform"、port:8080、service:"http"`,
+	Hunter: `ip="1.1.1.1"、domain="example.com"、web.title="afterplatform"、port="8080"（page_size onlyconnectreceive 1/10/20/50/100）`,
 }
 
-// Record 归一化的一条资产。
+// Record returnonetransformofoneitemasset。
 type Record struct {
 	IP, Port, Host, Domain, URL, Title, Server, Protocol, OS, Org, Country, Province, City, Updated, Banner string
 }
 
-// Result 一次查询的完整产物。
+// Result onesecondarycheckinquireofcompleteartifact。
 type Result struct {
 	Platform     Platform
 	Query        string
@@ -65,21 +65,21 @@ type Result struct {
 	Records      []Record
 }
 
-// Config 单平台配置（settings 键 survey.<platform> 的 JSON）。
+// Config singleplatformconfiguration（settings key survey.<platform> of JSON）。
 type Config struct {
 	Enabled  bool   `json:"enabled"`
 	Key      string `json:"key"`
 	BaseURL  string `json:"base_url"`
 	StatusOK bool   `json:"status_ok"`
-	StatusAt int64  `json:"status_at"` // unix ms；0=从未验证
+	StatusAt int64  `json:"status_at"` // unix ms；0=fromnotverify
 	StatusErr string `json:"status_error"`
 	StatusQuota string `json:"status_quota"`
 }
 
-// Service 测绘服务：配置 + 客户端 + 流水 + 证据。
+// Service surveyingservice：configuration + customerend + flow水 + evidence。
 type Service struct {
 	db  *db.DB
-	dir string // evidence 根（平台工作目录）
+	dir string // evidence root（platformworkdirectory）
 	mu  map[Platform]*sync.Mutex
 	http *http.Client
 }
@@ -93,7 +93,7 @@ func NewService(d *db.DB, evidenceDir string) *Service {
 		http: &http.Client{Timeout: 25 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: false}}}}
 }
 
-// ---------- 配置 ----------
+// ---------- configuration ----------
 
 func (s *Service) loadConfig(p Platform) Config {
 	var c Config
@@ -111,7 +111,7 @@ func (s *Service) saveConfig(p Platform, c Config) error {
 	return s.db.SetSetting("survey."+string(p), string(b))
 }
 
-// ConfigView UI 视图（key 只回尾 4 位）。
+// ConfigView UI viewimage（key onlybacktail 4 bit）。
 func (s *Service) ConfigView(p Platform) map[string]any {
 	c := s.loadConfig(p)
 	tail := ""
@@ -126,17 +126,17 @@ func (s *Service) ConfigView(p Platform) map[string]any {
 	}
 }
 
-// SaveConfig UI 保存（key 传 null/空=保持原值语义由调用方处理；这里 key=="" 表示清除）。
+// SaveConfig UI save（key pass null/empty=maintainoriginalvaluesemanticbycallwayprocess；thishere key=="" tableshowclear）。
 func (s *Service) SaveConfig(p Platform, enabled bool, key, baseURL string) (Config, error) {
 	c := s.loadConfig(p)
 	c.Enabled = enabled
 	switch {
 	case key == "\x00":
-		// 显式清除（API 层把 "clear" 转成该哨兵值；空串表示保持原值）。
+		// explicitclear（API layerto "clear" convertbecomethissentinelvalue；emptystringtableshowmaintainoriginalvalue）。
 		c.Key, c.StatusOK, c.StatusAt = "", false, 0
 	case key != "":
 		c.Key = strings.TrimSpace(key)
-		c.StatusOK, c.StatusAt = false, 0 // 换 key 后重新验证（哨兵语义）
+		c.StatusOK, c.StatusAt = false, 0 // switch key afterheavynewverify（sentinelsemantic）
 	}
 	if c.Key == "" {
 		c.StatusOK, c.StatusAt = false, 0
@@ -145,7 +145,7 @@ func (s *Service) SaveConfig(p Platform, enabled bool, key, baseURL string) (Con
 	return c, s.saveConfig(p, c)
 }
 
-// Usable 哨兵门控：enabled && key 非空 && 验证通过。
+// Usable sentineldoorcontrol：enabled && key nonempty && verifypasspassed。
 func (s *Service) Usable(p Platform) bool {
 	c := s.loadConfig(p)
 	return c.Enabled && c.Key != "" && c.StatusOK && c.StatusAt > 0
@@ -163,7 +163,7 @@ func normalizeBaseURL(v string) string {
 	return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/")
 }
 
-// endpoint 哨兵 assetEndpoint：baseURL 是前缀，官方 pathname 拼在后面。
+// endpoint sentinel assetEndpoint：baseURL isfrontsuffix，officialway pathname spellinafterface。
 func endpoint(official string, base string) string {
 	if base == "" {
 		return official
@@ -181,9 +181,9 @@ func endpoint(official string, base string) string {
 	return u.String()
 }
 
-// ---------- 平台客户端 ----------
+// ---------- platformcustomerend ----------
 
-var retryableRe = regexp.MustCompile(`q3005|频率|过于频繁|too many|rate.?limit|429`)
+var retryableRe = regexp.MustCompile(`q3005|频率|passedat频繁|too many|rate.?limit|429`)
 
 type platformError struct{ msg string; retryable bool }
 
@@ -214,7 +214,7 @@ func (s *Service) do(ctx context.Context, method, u string, header map[string]st
 	return b, nil
 }
 
-// Search 统一入口：串行 + 限速重试 + 归一化 + 证据 + 流水。
+// Search systemoneenterport：stringrow + limit速retry + returnonetransform + evidence + flow水。
 func (s *Service) Search(ctx context.Context, p Platform, query string, page, size int) (*Result, error) {
 	if page < 1 {
 		page = 1
@@ -227,7 +227,7 @@ func (s *Service) Search(ctx context.Context, p Platform, query string, page, si
 	}
 	c := s.loadConfig(p)
 	if !s.Usable(p) {
-		return nil, fmt.Errorf("%s 未配置或未验证：请操作员到「设置→资产测绘」配置并测试通过后使用", labels[p])
+		return nil, fmt.Errorf("%s notconfigurationornotverify：pleaseoperation员to「settings→assetsurveying」configurationandtestpasspassedafteruseuse", labels[p])
 	}
 	s.mu[p].Lock()
 	defer s.mu[p].Unlock()
@@ -266,7 +266,7 @@ func (s *Service) Search(ctx context.Context, p Platform, query string, page, si
 	if res != nil {
 		q = res.Quota
 	}
-	_ = q // quota 由 logQuery 从 res 内部读取，这里保留下次接流水限额的入口
+	_ = q // quota by logQuery from res insidedepartmentread，thisherekeepbelowsecondaryconnectflow水limitforeheadofenterport
 	s.logQuery(p, query, page, size, res, ok, latency, lastErr, evPath)
 	if lastErr != nil {
 		return nil, lastErr
@@ -283,7 +283,7 @@ func (s *Service) searchOnce(ctx context.Context, p Platform, c Config, query st
 	case Hunter:
 		return s.searchHunter(ctx, c, query, page, size)
 	}
-	return nil, fmt.Errorf("未知平台 %s", p)
+	return nil, fmt.Errorf("unknownplatform %s", p)
 }
 
 func (s *Service) searchFofa(ctx context.Context, c Config, query string, page, size int) (*Result, error) {
@@ -306,7 +306,7 @@ func (s *Service) searchFofa(ctx context.Context, c Config, query string, page, 
 		Results [][]string `json:"results"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, &platformError{msg: "响应不是 JSON（key/baseURL 是否正确）", retryable: false}
+		return nil, &platformError{msg: "responsenotis JSON（key/baseURL iselsecorrectconfirm）", retryable: false}
 	}
 	if raw.Error {
 		return nil, &platformError{msg: raw.Errmsg, retryable: retryableRe.MatchString(raw.Errmsg)}
@@ -332,7 +332,7 @@ func (s *Service) searchFofa(ctx context.Context, c Config, query string, page, 
 	}
 	res.Count = len(res.Records)
 	res.EvidencePath = s.writeEvidence(Fofa, page, b)
-	// FOFA 每页固定 size 条；配额行从 info 接口来的存在 status 里，这里附带
+	// FOFA eachpagesolidset size item；allocateforeheadrowfrom info interfacecomeofexistin status here，thishereattachcarry
 	if c.StatusQuota != "" {
 		res.Quota = c.StatusQuota
 	}
@@ -347,7 +347,7 @@ func (s *Service) searchQuake(ctx context.Context, c Config, query string, page,
 		return nil, &platformError{msg: err.Error(), retryable: true}
 	}
 	if bytes.Contains(b, []byte("/quake/login")) {
-		return nil, &platformError{msg: "令牌无效或已过期（Quake 返回登录跳转）", retryable: false}
+		return nil, &platformError{msg: "tokeninvalidoralreadyexpired（Quake returnloginskipconvert）", retryable: false}
 	}
 	var raw struct {
 		Code    any `json:"code"`
@@ -367,7 +367,7 @@ func (s *Service) searchQuake(ctx context.Context, c Config, query string, page,
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, &platformError{msg: "响应不是 JSON（token 是否正确）", retryable: false}
+		return nil, &platformError{msg: "responsenotis JSON（token iselsecorrectconfirm）", retryable: false}
 	}
 	codeStr := fmt.Sprint(raw.Code)
 	if codeStr != "0" {
@@ -439,7 +439,7 @@ func (s *Service) searchHunter(ctx context.Context, c Config, query string, page
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, &platformError{msg: "响应不是 JSON（api-key 是否正确）", retryable: false}
+		return nil, &platformError{msg: "responsenotis JSON（api-key iselsecorrectconfirm）", retryable: false}
 	}
 	if raw.Code != 200 {
 		msg := fmt.Sprintf("%s（code %d）", raw.Message, raw.Code)
@@ -466,12 +466,12 @@ func (s *Service) searchHunter(ctx context.Context, c Config, query string, page
 		})
 	}
 	res.Count = len(res.Records)
-	res.Quota = fmt.Sprintf("本次消耗 %d 点，剩余 %d 点", raw.Data.ConsumeQuota, raw.Data.RestQuota)
+	res.Quota = fmt.Sprintf("thissecondary消耗 %d point，remaining %d point", raw.Data.ConsumeQuota, raw.Data.RestQuota)
 	if spN := len(raw.Data.SyntaxPrompt); spN > 0 {
 		if spN > 3 {
 			spN = 3
 		}
-		res.Quota += "；平台语法提示：" + strings.Join(raw.Data.SyntaxPrompt[:spN], "；")
+		res.Quota += "；platformlanguagewayprompt：" + strings.Join(raw.Data.SyntaxPrompt[:spN], "；")
 	}
 	res.EvidencePath = s.writeEvidence(Hunter, page, b)
 	return res, nil
@@ -499,9 +499,9 @@ func clip(s string, n int) string {
 	return string(r[:n])
 }
 
-// ---------- 验证（账号信息接口） ----------
+// ---------- verify（accountinformationinterface） ----------
 
-// Probe 验证 key（保存后自动跑；也可单独测）。成功会写回 status。
+// Probe verify key（saveafterautomaticrun；alsocansinglealonetest）。successsessionwriteback status。
 func (s *Service) Probe(ctx context.Context, p Platform, keyOverride, baseURLOverride string) (bool, string, error) {
 	c := s.loadConfig(p)
 	if keyOverride != "" {
@@ -513,7 +513,7 @@ func (s *Service) Probe(ctx context.Context, p Platform, keyOverride, baseURLOve
 		}
 	}
 	if c.Key == "" {
-		return false, "", fmt.Errorf("未配置 API Key")
+		return false, "", fmt.Errorf("notconfiguration API Key")
 	}
 	var ok bool
 	var quota string
@@ -526,7 +526,7 @@ func (s *Service) Probe(ctx context.Context, p Platform, keyOverride, baseURLOve
 	case Hunter:
 		ok, quota, err = s.probeHunter(ctx, c)
 	default:
-		return false, "", fmt.Errorf("未知平台")
+		return false, "", fmt.Errorf("unknownplatform")
 	}
 	c.StatusOK, c.StatusAt, c.StatusQuota = ok, time.Now().UnixMilli(), quota
 	if !ok && err != nil {
@@ -559,7 +559,7 @@ func (s *Service) probeFofa(ctx context.Context, c Config) (bool, string, error)
 	if raw.VIPLevel > 0 {
 		vip = fmt.Sprintf(" · VIP%.0f", raw.VIPLevel)
 	}
-	return true, fmt.Sprintf("免费点 %.0f · F 点 %.0f%s", raw.RemainFreePoint, raw.FofaPoint, vip), nil
+	return true, fmt.Sprintf("freepoint %.0f · F point %.0f%s", raw.RemainFreePoint, raw.FofaPoint, vip), nil
 }
 
 func (s *Service) probeQuake(ctx context.Context, c Config) (bool, string, error) {
@@ -568,7 +568,7 @@ func (s *Service) probeQuake(ctx context.Context, c Config) (bool, string, error
 		return false, "", err
 	}
 	if bytes.Contains(b, []byte("/quake/login")) {
-		return false, "", fmt.Errorf("令牌无效或已过期（Quake 返回登录跳转）")
+		return false, "", fmt.Errorf("tokeninvalidoralreadyexpired（Quake returnloginskipconvert）")
 	}
 	var raw struct {
 		Code any `json:"code"`
@@ -580,15 +580,15 @@ func (s *Service) probeQuake(ctx context.Context, c Config) (bool, string, error
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return false, "", fmt.Errorf("响应不是 JSON")
+		return false, "", fmt.Errorf("responsenotis JSON")
 	}
 	if raw.Data.Baned {
-		return false, "", fmt.Errorf("Quake 账号已被封禁")
+		return false, "", fmt.Errorf("Quake accountalreadybysealprohibit")
 	}
 	if fmt.Sprint(raw.Code) != "0" {
 		return false, "", fmt.Errorf("%s（code %v）", raw.Message, raw.Code)
 	}
-	return true, fmt.Sprintf("本月剩余额度 %.0f 点 · 总额度 %.0f", raw.Data.MonthRemainingCredit, raw.Data.Credit), nil
+	return true, fmt.Sprintf("thismonthremainingforeheaddegree %.0f point · totalforeheaddegree %.0f", raw.Data.MonthRemainingCredit, raw.Data.Credit), nil
 }
 
 func (s *Service) probeHunter(ctx context.Context, c Config) (bool, string, error) {
@@ -610,15 +610,15 @@ func (s *Service) probeHunter(ctx context.Context, c Config) (bool, string, erro
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return false, "", fmt.Errorf("响应不是 JSON")
+		return false, "", fmt.Errorf("responsenotis JSON")
 	}
 	if raw.Code != 200 {
 		return false, "", fmt.Errorf("%s（code %d）", raw.Message, raw.Code)
 	}
-	return true, fmt.Sprintf("免费点 %.0f / 每日 %.0f · 权益点 %.0f", raw.Data.RestFreePoint, raw.Data.DayFreePoint, raw.Data.RestEquityPoint), nil
+	return true, fmt.Sprintf("freepoint %.0f / each日 %.0f · 权益point %.0f", raw.Data.RestFreePoint, raw.Data.DayFreePoint, raw.Data.RestEquityPoint), nil
 }
 
-// ---------- 证据 + 流水 ----------
+// ---------- evidence + flow水 ----------
 
 func (s *Service) writeEvidence(p Platform, page int, raw []byte) string {
 	if s.dir == "" {
@@ -659,7 +659,7 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
 		string(p), query, page, size, total, count, ok, latency, quota, errMsg, ev, string(records))
 }
 
-// ListLog 查询流水（UI 用）。
+// ListLog checkinquireflow水（UI use）。
 func (s *Service) ListLog(platform string, limit int) []map[string]any {
 	if s.db == nil {
 		return nil
@@ -689,7 +689,7 @@ FROM survey_queries WHERE ($1='' OR platform=$1) ORDER BY id DESC LIMIT $2`, pla
 	return out
 }
 
-// Syntax 平台语法提示（工具描述用）。
+// Syntax platformlanguagewayprompt（tooldescriptionuse）。
 func Syntax(p Platform) string { return syntax[p] }
 func Label(p Platform) string { return labels[p] }
 

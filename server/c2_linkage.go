@@ -1,10 +1,10 @@
 package server
 
-// c2_linkage.go — C2 ↔ 通知/指纹/POC/AI 任务联动：
-//   1) C2 新 beacon 上线 → 钉钉/飞书实时推送
-//   2) 指纹识别工具（agent 可调，入库 assets）
-//   3) 指纹 → POC 自动匹配 → 自动创建 AI 渗透任务
-//   4) 资产发现 → 自动触发 POC 扫描
+// c2_linkage.go — C2 ↔ passknow/fingerprint/POC/AI taskconnectmove：
+//   1) C2 new beacon abovethread → DingTalk/Feishureal-timepush
+//   2) fingerprintingtool（agent cantune，enterlibrary assets）
+//   3) fingerprint → POC automaticmatch → automaticcreate AI penetrationtask
+//   4) assetdiscovery → automatictrigger POC scan
 
 import (
 	"context"
@@ -18,15 +18,15 @@ import (
 )
 
 // ═══════════════════════════════════════════════════════════════
-// 1) C2 新上线 → 通知推送
+// 1) C2 newabovethread → passknowpush
 // ═══════════════════════════════════════════════════════════════
 
 var (
-	c2NotifiedSessions sync.Map // 已推送过的 session_id
+	c2NotifiedSessions sync.Map // alreadypushpassedof session_id
 )
 
-// c2CheckNewSessions 检测新上线 beacon → 推送通知。
-// 在 load() 会话列表刷新时调用。
+// c2CheckNewSessions inspecttestnewabovethread beacon → pushpassknow。
+// in load() sessioncolumntablerefreshwhencall。
 func (s *Server) c2CheckNewSessions(clients []any) {
 	for _, c := range clients {
 		m, ok := c.(map[string]any)
@@ -37,7 +37,7 @@ func (s *Server) c2CheckNewSessions(clients []any) {
 		if id == "" {
 			continue
 		}
-		// 已推送过？跳过
+		// alreadypushpassed？skippassed
 		if _, loaded := c2NotifiedSessions.LoadOrStore(id, true); loaded {
 			continue
 		}
@@ -46,13 +46,13 @@ func (s *Server) c2CheckNewSessions(clients []any) {
 		os, _ := m["osType"].(string)
 		arch, _ := m["arch"].(string)
 
-		title := fmt.Sprintf("🔴 C2 新 Beacon 上线：%s", hostname)
-		body := fmt.Sprintf("**主机**: %s\n**内网 IP**: %s\n**系统**: %s/%s\n**会话 ID**: `%s`\n\n> 点击工具箱→C2 指挥 查看详情",
+		title := fmt.Sprintf("🔴 C2 new Beacon abovethread：%s", hostname)
+		body := fmt.Sprintf("**host**: %s\n**intranet IP**: %s\n**system**: %s/%s\n**session ID**: `%s`\n\n> clicktool箱→C2 point挥 viewdetails",
 			hostname, ip, os, arch, truncateStr(id, 20))
 
 		go func() {
 			if err := s.sendAll(title, body); err != nil {
-				// 通知失败不影响主流程
+				// passknowfailednotaffectmainprocess
 				_ = err
 			}
 			s.c2AuditHashed(id, hostname, "beacon_online", fmt.Sprintf("IP:%s OS:%s", ip, os))
@@ -61,10 +61,10 @@ func (s *Server) c2CheckNewSessions(clients []any) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 2) 指纹识别（Agent 工具 + API）
+// 2) fingerprinting（Agent tool + API）
 // ═══════════════════════════════════════════════════════════════
 
-// FingerPrint 指纹识别结果。
+// FingerPrint fingerprintingresult。
 type FingerPrint struct {
 	URL         string `json:"url"`
 	Title       string `json:"title"`
@@ -74,15 +74,15 @@ type FingerPrint struct {
 	CMS         string `json:"cms"`         // WordPress/ Discuz /...
 	Language    string `json:"language"`    // PHP/Java/Python/Node...
 	Container   string `json:"container"`   // Tomcat/Nginx/Apache...
-	Fingerprint string `json:"fingerprint"` // 综合指纹描述
+	Fingerprint string `json:"fingerprint"` // 综mergefingerprintdescription
 }
 
-// 指纹规则库（正则 → 标签）
+// fingerprintrulethenlibrary（correctthen → label）
 var fingerprintRules = []struct {
-	Header   string // 检查哪个响应头
-	Pattern  string // 正则
-	Tag      string // 标签值
-	Category string // 分类
+	Header   string // checkwhichcountresponsehead
+	Pattern  string // correctthen
+	Tag      string // labelvalue
+	Category string // category
 }{
 	{"server", `(?i)nginx`, "Nginx", "container"},
 	{"server", `(?i)apache`, "Apache", "container"},
@@ -97,32 +97,32 @@ var fingerprintRules = []struct {
 	{"x-generator", `(?i)wordpress`, "WordPress", "cms"},
 }
 
-// GET /api/tools/fingerprint?url= — 指纹识别（HTTP 响应头 + Body 关键词）。
+// GET /api/tools/fingerprint?url= — fingerprinting（HTTP responsehead + Body closekeyword）。
 func (s *Server) fingerprintAPI(w http.ResponseWriter, r *http.Request) {
 	targetURL := r.URL.Query().Get("url")
 	if targetURL == "" {
-		writeErr(w, 400, "url 必填")
+		writeErr(w, 400, "url required")
 		return
 	}
 	fp, err := s.doFingerprint(r.Context(), targetURL)
 	if err != nil {
-		writeErr(w, 502, "指纹识别失败: "+err.Error())
+		writeErr(w, 502, "fingerprintingfailed: "+err.Error())
 		return
 	}
 
-	// 入库 assets
+	// enterlibrary assets
 	_, _ = s.m.PG().Exec(`INSERT INTO assets (type, value, source, metadata)
 		VALUES ('service', $1, 'fingerprint', $2)
 		ON CONFLICT DO NOTHING`,
 		targetURL, fp.Fingerprint)
 
-	// 入库字典中心（kind=fingerprint，供 Agent dict_query 复用+知识库沉淀）
+	// enterlibrarycharacterclassicinheart（kind=fingerprint，supply Agent dict_query repeatuse+knowledge base沉淀）
 	s.fingerprintToDict(fp)
 
-	// POC 匹配
+	// POC match
 	matches := s.matchPOCByFingerprint(fp)
 
-	// 查知识库：同类指纹的历史经验
+	// checkknowledge base：sameclassfingerprintofhistoryexperience
 	kbHits := s.c2KBSearchCached(fp.Fingerprint)
 
 	writeJSON(w, 200, map[string]any{"data": map[string]any{
@@ -132,8 +132,8 @@ func (s *Server) fingerprintAPI(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// fingerprintToDict 指纹结果入库字典中心（kind=fingerprint）。
-// 每个 tag 作为独立条目沉淀，Agent 可 dict_query kind=fingerprint q=Nacos 查询。
+// fingerprintToDict fingerprintresultenterlibrarycharacterclassicinheart（kind=fingerprint）。
+// each tag doisstandaloneentry沉淀，Agent can dict_query kind=fingerprint q=Nacos checkinquire。
 func (s *Server) fingerprintToDict(fp *FingerPrint) {
 	tags := strings.Split(fp.Fingerprint, " / ")
 	for _, tag := range tags {
@@ -147,7 +147,7 @@ func (s *Server) fingerprintToDict(fp *FingerPrint) {
 	}
 }
 
-// doFingerprint 执行指纹识别（Server 方法：按目标主机走测试网络出口）。
+// doFingerprint executionfingerprinting（Server wayway：bytargethostgotestnetworkoutputport）。
 func (s *Server) doFingerprint(ctx context.Context, url string) (*FingerPrint, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -169,12 +169,12 @@ func (s *Server) doFingerprint(ctx context.Context, url string) (*FingerPrint, e
 	fp.Server = resp.Header.Get("Server")
 	fp.XPower = resp.Header.Get("X-Powered-By")
 
-	// 读取 body 前 4KB 检测框架/CMS
+	// read body front 4KB inspecttestframework/CMS
 	body := make([]byte, 4096)
 	n, _ := resp.Body.Read(body)
 	bodyStr := string(body[:n])
 
-	// 匹配规则
+	// matchrulethen
 	var tags []string
 	for _, rule := range fingerprintRules {
 		headerVal := resp.Header.Get(rule.Header)
@@ -183,7 +183,7 @@ func (s *Server) doFingerprint(ctx context.Context, url string) (*FingerPrint, e
 		}
 	}
 
-	// Body 关键词检测
+	// Body closekeywordinspecttest
 	bodyChecks := map[string]string{
 		"ThinkPHP": "thinkphp", "Laravel": "laravel", "Spring Boot": "spring",
 		"Django": "django", "Flask": "flask", "WordPress": "wp-content",
@@ -207,12 +207,12 @@ func (s *Server) doFingerprint(ctx context.Context, url string) (*FingerPrint, e
 }
 
 func extractPattern(p string) string {
-	// 简化：取正则中的可读部分
+	// simplified：getcorrecttheninofcanreadsome
 	return strings.TrimPrefix(strings.TrimPrefix(p, "(?i)"), "(?i")
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 3) 指纹 → POC 自动匹配
+// 3) fingerprint → POC automaticmatch
 // ═══════════════════════════════════════════════════════════════
 
 type POCMatch struct {
@@ -223,7 +223,7 @@ type POCMatch struct {
 	Reason   string `json:"reason"`
 }
 
-// matchPOCByFingerprint 根据指纹匹配 POC 库。
+// matchPOCByFingerprint rootaccording tofingerprintmatch POC library。
 func (s *Server) matchPOCByFingerprint(fp *FingerPrint) []POCMatch {
 	matches := []POCMatch{}
 	fpLower := strings.ToLower(fp.Fingerprint + " " + fp.Server + " " + fp.XPower + " " + fp.Title)
@@ -240,12 +240,12 @@ func (s *Server) matchPOCByFingerprint(fp *FingerPrint) []POCMatch {
 			continue
 		}
 		nameLower := strings.ToLower(name)
-		// 简单关键词匹配：POC 名包含指纹关键词
+		// 简singleclosekeywordmatch：POC namepackagecontainfingerprintclosekeyword
 		for _, kw := range strings.Fields(fpLower) {
 			if len(kw) > 2 && strings.Contains(nameLower, kw) {
 				matches = append(matches, POCMatch{
 					POCID: id, Name: name, Target: fp.URL,
-					Reason: fmt.Sprintf("指纹 %q 匹配 POC %q", kw, name),
+					Reason: fmt.Sprintf("fingerprint %q match POC %q", kw, name),
 				})
 				break
 			}
@@ -257,75 +257,75 @@ func (s *Server) matchPOCByFingerprint(fp *FingerPrint) []POCMatch {
 	return matches
 }
 
-// POST /api/tools/fingerprint/autotest — 指纹识别 + POC 匹配 + 自动创建 AI 渗透任务。
+// POST /api/tools/fingerprint/autotest — fingerprinting + POC match + automaticcreate AI penetrationtask。
 func (s *Server) fingerprintAutoTest(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		URL string `json:"url"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil || b.URL == "" {
-		writeErr(w, 400, "url 必填")
+		writeErr(w, 400, "url required")
 		return
 	}
 
-	// 1) 指纹识别
+	// 1) fingerprinting
 	fp, err := s.doFingerprint(r.Context(), b.URL)
 	if err != nil {
-		writeErr(w, 502, "指纹识别失败: "+err.Error())
+		writeErr(w, 502, "fingerprintingfailed: "+err.Error())
 		return
 	}
 
-	// 2) POC 匹配
+	// 2) POC match
 	matches := s.matchPOCByFingerprint(fp)
 
-	// 3) 构建任务目标
+	// 3) constructbuildtasktarget
 	var goalLines []string
-	goalLines = append(goalLines, fmt.Sprintf("对目标 %s 进行渗透测试。", b.URL))
-	goalLines = append(goalLines, fmt.Sprintf("指纹识别结果：%s（Server: %s, X-Powered-By: %s）", fp.Fingerprint, fp.Server, fp.XPower))
+	goalLines = append(goalLines, fmt.Sprintf("fortarget %s enterrowpenetration testing。", b.URL))
+	goalLines = append(goalLines, fmt.Sprintf("fingerprintingresult：%s（Server: %s, X-Powered-By: %s）", fp.Fingerprint, fp.Server, fp.XPower))
 	if len(matches) > 0 {
-		goalLines = append(goalLines, fmt.Sprintf("已匹配 %d 个 POC 模板：", len(matches)))
+		goalLines = append(goalLines, fmt.Sprintf("alreadymatch %d count POC template：", len(matches)))
 		for i, m := range matches {
 			if i >= 5 {
 				break
 			}
 			goalLines = append(goalLines, fmt.Sprintf("  %d. %s（%s）", i+1, m.Name, m.Reason))
 		}
-		goalLines = append(goalLines, "优先验证以上 POC，然后进行手动渗透测试。")
+		goalLines = append(goalLines, "excellentfirstverifybyabove POC，然afterenterrowmanualpenetration testing。")
 	} else {
-		goalLines = append(goalLines, "未匹配到 POC 模板，请手动进行渗透测试。")
+		goalLines = append(goalLines, "notmatchto POC template，pleasemanualenterrowpenetration testing。")
 	}
-	goalLines = append(goalLines, "发现的漏洞用 report_finding 提交，截图用 bind_finding_evidence 绑定。")
+	goalLines = append(goalLines, "discoveryofvulnerabilityuse report_finding submit，screenshotuse bind_finding_evidence bind。")
 
-	// 4) 创建探索图 + AI 渗透任务（tasks 需要 exploration_id）
+	// 4) createexplorationimage + AI penetrationtask（tasks needneed exploration_id）
 	goalStr := strings.Join(goalLines, "\n")
-	taskName := fmt.Sprintf("指纹联动渗透：%s", fp.Fingerprint)
+	taskName := fmt.Sprintf("fingerprintconnectmovepenetration：%s", fp.Fingerprint)
 
-	// 创建探索图
+	// createexplorationimage
 	var expID int64
 	if err := s.m.PG().QueryRow(`INSERT INTO explorations(description, goal) VALUES ($1,$2) RETURNING id`,
 		b.URL, goalStr).Scan(&expID); err != nil {
-		writeErr(w, 500, "创建探索图失败: "+err.Error())
+		writeErr(w, 500, "createexplorationimagefailed: "+err.Error())
 		return
 	}
-	// 创建 origin fact 节点
+	// create origin fact node
 	originPayload, _ := json.Marshal(map[string]any{
-		"summary":     "指纹联动任务：" + taskName,
+		"summary":     "fingerprintconnectmovetask：" + taskName,
 		"description": b.URL,
 		"goal":        goalStr,
 	})
 	_, _ = s.m.PG().Exec(`INSERT INTO exploration_nodes(exploration_id, kind, payload, priority, state, origin)
 		VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload))
 
-	// 创建任务
+	// createtask
 	var taskID int64
 	err = s.m.PG().QueryRow(`INSERT INTO tasks (name, description, goal, exploration_id, category_id)
 		VALUES ($1, $2, $3, $4, (SELECT id FROM task_categories WHERE name='Web' LIMIT 1))
 		RETURNING id`, taskName, b.URL, goalStr, expID).Scan(&taskID)
 	if err != nil {
-		// 尝试无分类
+		// attemptnocategory
 		err = s.m.PG().QueryRow(`INSERT INTO tasks (name, description, goal, exploration_id)
 			VALUES ($1, $2, $3, $4) RETURNING id`, taskName, b.URL, goalStr, expID).Scan(&taskID)
 		if err != nil {
-			writeErr(w, 500, "创建任务失败: "+err.Error())
+			writeErr(w, 500, "createtaskfailed: "+err.Error())
 			return
 		}
 	}
@@ -337,16 +337,16 @@ func (s *Server) fingerprintAutoTest(w http.ResponseWriter, r *http.Request) {
 		"poc_matches": matches,
 		"task_id":     taskID,
 		"task_goal":   strings.Join(goalLines, "\n"),
-		"message":     fmt.Sprintf("✅ 指纹=%s，匹配 %d 个 POC，AI 渗透任务 #%d 已创建", fp.Fingerprint, len(matches), taskID),
+		"message":     fmt.Sprintf("✅ fingerprint=%s，match %d count POC，AI penetrationtask #%d alreadycreate", fp.Fingerprint, len(matches), taskID),
 	}})
 }
 
 // ═══════════════════════════════════════════════════════════════
-// 4) Hook：load() 会话刷新时检测新上线
+// 4) Hook：load() sessionrefreshwheninspecttestnewabovethread
 // ═══════════════════════════════════════════════════════════════
 
-// initC2SessionNotify 在 c2StatusAPI 里 hook 检测新上线。
+// initC2SessionNotify in c2StatusAPI here hook inspecttestnewabovethread。
 func (s *Server) initC2SessionNotify() {
-	// 原有 c2StatusAPI / load 会话列表时调用 c2CheckNewSessions
-	// 在 C2Console 的 load 回调中注入
+	// originalhave c2StatusAPI / load sessioncolumntablewhencall c2CheckNewSessions
+	// in C2Console of load callbackininjection
 }

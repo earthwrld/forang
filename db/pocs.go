@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// PocStore 持久化 POC 库（nuclei 模板 + 指纹匹配关键字 + 验证结论）。
+// PocStore persistenttransform POC library（nuclei template + fingerprintmatchclosekeycharacter + verifyconclusion）。
 type PocStore struct{ db *DB }
 
 // Pocs returns the POC store.
@@ -156,9 +156,9 @@ func (s *PocStore) RecordVerifyResult(id int64, target, result string, matched b
 	return err
 }
 
-// UpsertByTemplate 按模板 id 去重 upsert（订阅同步用）。返回 (added, updated)。
-// template_id 部分唯一索引（idx_pocs_template_id）支撑：O(logN) 取代旧 LIKE 全表扫
-// （旧实现每次同步对全表做 N 次扫描，9387 模板即 O(N²)）。内容未变不重写。
+// UpsertByTemplate bytemplate id goheavy upsert（订阅syncuse）。return (added, updated)。
+// template_id someonlyonesearchintroduce（idx_pocs_template_id）支撑：O(logN) getgenerationold LIKE fulltable扫
+// （oldimplementeachsecondarysyncforfulltabledo N secondaryscan，9387 templatei.e. O(N²)）。contentnotchangenotheavywrite。
 func (s *PocStore) UpsertByTemplate(id, title, component, severity, template, source string) (added, updated int, err error) {
 	ct, err := s.db.Exec(`INSERT INTO pocs (title, component, cve, severity, template, source, template_id)
 VALUES ($1,$2,'',$3,$4,$5,$6)
@@ -174,16 +174,16 @@ DO UPDATE SET title=EXCLUDED.title, severity=EXCLUDED.severity,
 	if n == 1 {
 		return 1, 0, nil
 	}
-	return 0, 1, nil // 冲突路径（含无变化被 WHERE 挡掉，误差 ±1 可接受）
+	return 0, 1, nil // 冲突path（containnochangeby WHERE 挡drop，error ±1 canconnectreceive）
 }
 
-// PocUpsertRow 订阅导入的一行。
+// PocUpsertRow 订阅importofonerow。
 type PocUpsertRow struct {
 	TemplateID, Title, Component, Severity, Template, Source string
 }
 
-// BulkUpsertTx 整轮导入放进单个事务（此前逐条 autocommit，1.4 万条是同步分钟级主因）。
-// 任一条失败整体回滚——导入是幂等 upsert，重来无副作用。
+// BulkUpsertTx wholeroundimportputentersinglecounttransaction（thisfrontone by oneitem autocommit，1.4 ten thousanditemissyncminutelevelmainbecause）。
+// 任oneitemfailedoverallrollback——importis幂etc upsert，heavycomeno副douse。
 func (s *PocStore) BulkUpsertTx(rows []PocUpsertRow) (added, updated int, err error) {
 	tx, err := s.db.Begin()
 	if err != nil {

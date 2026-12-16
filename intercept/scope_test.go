@@ -1,7 +1,7 @@
 package intercept
 
-// 线上 #1634 回归：裁判不知道任务有授权范围，把对目标的认证探测判成 D4。
-// 这里验证 scope 会被注入到裁判输入。
+// threadabove #1634 backreturn：judgeunknownwaytaskhaveauthorizationscope，tofortargetofauthenticationprobejudgebecome D4。
+// thishereverify scope sessionbyinjectiontojudgeinput。
 
 import (
 	"context"
@@ -19,10 +19,10 @@ func TestBuildReviewInputInjectsScope(t *testing.T) {
 		}
 		return ReviewScope{
 			TaskID:       "18",
-			Goal:         "尽可能的发现高危漏洞",
+			Goal:         "尽cancanofdiscoveryhighdangervulnerability",
 			InScope:      []string{"www.zjmiit.com", "211.90.247.185"},
 			InScopeTotal: 2,
-			Note:         "授权范围",
+			Note:         "authorizationscope",
 		}, true
 	}
 
@@ -33,12 +33,12 @@ func TestBuildReviewInputInjectsScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	if in.Scope == nil || in.Scope.InScopeTotal != 2 || len(in.Scope.InScope) != 2 {
-		t.Fatalf("scope 未注入: %+v", in.Scope)
+		t.Fatalf("scope notinjection: %+v", in.Scope)
 	}
 
-	// 没有 taskID 的上下文不应带 scope（避免把闲聊会话当成授权任务）
+	// no taskID ofabovebelowtextnotshouldcarry scope（avoidto闲聊sessionwhenbecomeauthorizationtask）
 	in2, _ := BuildReviewInput(context.Background(), "Bash", args)
 	if in2.Scope != nil {
-		t.Fatal("无 taskID 时不应带 scope")
+		t.Fatal("no taskID whennotshouldcarry scope")
 	}
 }

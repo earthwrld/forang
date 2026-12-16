@@ -1,86 +1,86 @@
 ---
 
 ## name: scopesentry-mcp
-description: 通过 ScopeSentry MCP 管理安全扫描平台（项目、任务、模板、资产、节点）。在用户提到 ScopeSentry、MCP、API Key、扫描任务、资产查询时使用。
+description: passpassed ScopeSentry MCP managesafefullscanplatform（itemeye、task、template、asset、node）。inusermentionto ScopeSentry、MCP、API Key、scantask、assetcheckinquirewhenuseuse。
 
-# ScopeSentry MCP 使用指南
+# ScopeSentry MCP useusepoint南
 
-面向**已部署 ScopeSentry 实例**的用户。通过 Cursor（或其他 MCP 客户端）连接平台，无需本地源码。
+towards**alreadydeploy ScopeSentry realexample**ofuser。passpassed Cursor（orother MCP customerend）connectionplatform，no need tothisgroundsource code。
 
-## 1. 准备工作
+## 1. 准备work
 
-### 1.1 确认服务可访问
+### 1.1 confirmservicecanaccess
 
-- 默认 Web 界面：`http://<主机>`
-- MCP 端点：`http://<主机>/mcp`（若前面有反向代理或前端代理，以实际 `/mcp` 地址为准）
+- default Web 界面：`http://<host>`
+- MCP endpoint：`http://<host>/mcp`（iffrontfacehavereverseproxyorfrontendproxy，bypractical `/mcp` addressis准）
 
-### 1.2 创建 API Key
+### 1.2 create API Key
 
-1. 浏览器登录 ScopeSentry Web 界面
-2. 进入 **API Key** 管理页创建密钥（或通过管理员提供的接口创建）
-3. 保存返回的 `ssk_...` 字符串（**仅显示一次**）
+1. browsedevicelogin ScopeSentry Web boundaryface
+2. enter **API Key** managepagecreatekey（orpasspassedadminmentionsupplyofinterfacecreate）
+3. savereturnof `ssk_...` characterstring（**onlyshowonesecondary**）
 
-### 1.3 配置 Cursor MCP
+### 1.3 configuration Cursor MCP
 
-Cursor → Settings → MCP → 添加服务器：
+Cursor → Settings → MCP → appendservicedevice：
 
 ```json
 {
   "mcpServers": {
     "scopesentry": {
-      "url": "http://<你的主机>:8082/mcp",
+      "url": "http://<youofhost>:8082/mcp",
       "headers": {
-        "X-API-Key": "ssk_你的密钥"
+        "X-API-Key": "ssk_youofkey"
       }
     }
   }
 }
 ```
 
-也可使用：`Authorization: Bearer ssk_你的密钥`
+alsocanuseuse：`Authorization: Bearer ssk_youofkey`
 
-配置完成后重启 MCP 或重载 Cursor，确认工具列表中出现 `list_projects`、`list_assets` 等。
+configurationcompleteafterheavystart MCP orreload Cursor，confirmtoolcolumntableinappear `list_projects`、`list_assets` etc。
 
 ---
 
-## 2. 工具一览
+## 2. toolone览
 
 
-| 工具                     | 用途                |
+| tool                     | use途                |
 | ---------------------- | ----------------- |
-| `list_projects`        | 按标签分组的项目树（含项目 ID） |
-| `list_projects_data`   | 分页项目列表，可按名称搜索     |
-| `get_project`          | 项目详情              |
-| `create_project`       | 新建项目              |
-| `list_tasks`           | 扫描任务列表            |
-| `get_task`             | 任务详情              |
-| `list_scan_templates`  | 扫描模板列表            |
-| `get_scan_template`    | 模板详情              |
-| `list_plugin_modules`  | 扫描流水线模块名          |
-| `list_plugins`         | 可用插件（含 hash、默认参数） |
-| `create_scan_template` | 创建扫描模板            |
-| `create_scan_task`     | 创建扫描任务            |
-| `list_assets`          | 查询各类资产（分页列表）       |
-| `count_assets`         | 统计资产数量（`/api/assets/common/total`） |
-| `get_asset_detail`     | 资产或漏洞详情           |
-| `add_asset_tag`        | 为资产添加标签           |
-| `list_nodes`           | 扫描节点列表            |
+| `list_projects`        | bylabeldividegroupofitemeyetree（containitemeye ID） |
+| `list_projects_data`   | dividepageitemeyecolumntable，canbynamesearch     |
+| `get_project`          | itemeyedetails              |
+| `create_project`       | createitemeye              |
+| `list_tasks`           | scantaskcolumntable            |
+| `get_task`             | taskdetails              |
+| `list_scan_templates`  | scantemplatecolumntable            |
+| `get_scan_template`    | templatedetails              |
+| `list_plugin_modules`  | scanflow水threadmodulename          |
+| `list_plugins`         | canuseplugin（contain hash、defaultparameter） |
+| `create_scan_template` | createscantemplate            |
+| `create_scan_task`     | createscantask            |
+| `list_assets`          | checkinquireeachclassasset（dividepagecolumntable）       |
+| `count_assets`         | systemcountassetcountvolume（`/api/assets/common/total`） |
+| `get_asset_detail`     | assetorvulnerabilitydetails           |
+| `add_asset_tag`        | isassetappendlabel           |
+| `list_nodes`           | scannodecolumntable            |
 
 
-各工具参数以 MCP 工具描述（schema）为准；`list_assets` / `count_assets` 的 search、filter 语法一致，查询资产前可先阅读 `list_assets` description。
+eachtoolparameterby MCP tooldescription（schema）is准；`list_assets` / `count_assets` of search、filter languagewayonecause，checkinquireassetfrontcanfirst阅read `list_assets` description。
 
-需要知道「共多少条」时用 `count_assets`（对应 Web 分页总数接口），不必为了数总数反复翻页 `list_assets`。
+needneedknow「totalmultiple少item」whenuse `count_assets`（forshould Web dividepagetotalcountinterface），notmustis了counttotalcountreverserepeat翻page `list_assets`。
 
 ---
 
-## 3. 常用工作流
+## 3. usuallyuseworkflow
 
-### 3.1 按项目查资产
+### 3.1 byitemeyecheckasset
 
-当用户或上下文**已有项目条件**时，优先带上 `filter.project` 缩小范围，避免跨项目数据过多导致响应变慢。若无明确项目，可不强制加项目筛选。
+whenuserorabovebelowtext**alreadyhaveitemeyeitemitem**when，excellentfirstcarryabove `filter.project` 缩smallscope，avoidcrossitemeyedatapassedmultipleguidecauseresponsechange慢。ifnoclarifyitemeye，cannotstrongmakeadditemeyefilter。
 
-1. `list_projects` 或 `list_projects_data` 获取目标项目的 **ObjectID**（`id` / `children[].value`）
-2. `list_assets` 传入 `filter.project`（**必须是 ID，不能写项目中文名**）
+1. `list_projects` or `list_projects_data` gettargetitemeyeof **ObjectID**（`id` / `children[].value`）
+2. `list_assets` passenter `filter.project`（**mustis ID，cannotwriteitemeyeintextname**）
 
 ```json
 {
@@ -89,154 +89,154 @@ Cursor → Settings → MCP → 添加服务器：
   "pageSize": 20,
   "search": "domain=^example.com",
   "filter": {
-    "project": ["<项目ObjectID>"]
+    "project": ["<itemeyeObjectID>"]
   }
 }
 ```
 
-### 3.2 创建扫描任务
+### 3.2 createscantask
 
-1. `list_nodes` 获取在线节点名称
-2. `list_scan_templates` 或 `create_scan_template` 获取模板 **ObjectID**
-3. `create_scan_task`：`name`、`node` 必填，`template` 填模板 ID（不能填模板名）
+1. `list_nodes` getinthreadnodename
+2. `list_scan_templates` or `create_scan_template` gettemplate **ObjectID**
+3. `create_scan_task`：`name`、`node` required，`template` filltemplate ID（cannotfilltemplatename）
 
-**目标来源 `targetSource`（与 Web 端一致）：**
+**targetsource `targetSource`（and Web endonecause）：**
 
-| targetSource | 说明 | 必填参数 |
+| targetSource | instruction | requiredparameter |
 | --- | --- | --- |
-| `general` | 直接输入目标 | `target` |
-| `project` | 从项目读取目标 | `project`（项目 ObjectID 数组） |
-| `asset` | 从 Web 资产库搜索 | `search`；可选 `project`、`filter`、`targetNumber` |
-| `RootDomain` | 从根域名库搜索 | `search`；可选 `project`、`filter`、`targetNumber` |
-| `subdomain` | 从子域名库搜索 | `search`；可选 `project`、`filter`、`targetNumber` |
-| `UrlScan` | 从 URL 扫描结果搜索 | `search`；可选 `project`、`filter`、`targetNumber` |
-| `*Source`（如 `subdomainSource`） | 从资产页「选中/搜索」创建 | `targetTp=search` 时用 `search`；`targetTp=select` 时用 `targetIds` |
+| `general` | directinputtarget | `target` |
+| `project` | fromitemeyereadtarget | `project`（itemeye ObjectID countgroup） |
+| `asset` | from Web assetlibrarysearch | `search`；optional `project`、`filter`、`targetNumber` |
+| `RootDomain` | fromrootdomainlibrarysearch | `search`；optional `project`、`filter`、`targetNumber` |
+| `subdomain` | fromsubdomainlibrarysearch | `search`；optional `project`、`filter`、`targetNumber` |
+| `UrlScan` | from URL scan resultssearch | `search`；optional `project`、`filter`、`targetNumber` |
+| `*Source`（such as `subdomainSource`） | fromassetpage「selectin/search」create | `targetTp=search` whenuse `search`；`targetTp=select` whenuse `targetIds` |
 
-**示例 — 直接扫根域名：**
+**showexample — direct扫rootdomain：**
 
 ```json
 {
-  "name": "example-子域名收集",
+  "name": "example-subdomaincollect",
   "node": ["node-1"],
-  "template": "<模板ObjectID>",
+  "template": "<templateObjectID>",
   "targetSource": "general",
   "target": "example.com\nfoo.com",
-  "project": ["<项目ObjectID>"]
+  "project": ["<itemeyeObjectID>"]
 }
 ```
 
-**示例 — 从子域名库续扫（按上一任务名筛选）：**
+**showexample — fromsubdomainlibrarycontinue扫（byaboveonetasknamefilter）：**
 
 ```json
 {
-  "name": "example-端口与漏洞",
+  "name": "example-portandvulnerability",
   "node": ["node-1"],
-  "template": "<后续模块模板ObjectID>",
+  "template": "<aftercontinuemoduletemplateObjectID>",
   "targetSource": "subdomain",
-  "search": "task==\"example-子域名收集\"",
-  "project": ["<项目ObjectID>"]
+  "search": "task==\"example-subdomaincollect\"",
+  "project": ["<itemeyeObjectID>"]
 }
 ```
 
-### 3.3 根域名完整信息收集（推荐两阶段）
+### 3.3 rootdomaincompleteinformationcollect（recommendtworanksegment）
 
-当输入为**根域名**且要进行**完整信息收集**时，建议分两次扫描，不要一次跑全流水线。
+wheninputis**rootdomain**andneedenterrow**completeinformationcollect**when，suggestiondividetwosecondaryscan，notneedonesecondaryrunfullflow水thread。
 
-**原因：** 分布式任务以**单个目标**为单位分发。根域名作为目标时，某节点分到该根域名后，在该节点上扫出的子域名也会继续在该节点执行后续模块，容易造成负载不均、速度慢、易出错。
+**reason：** distributedtaskby**singlecounttarget**issinglebitdividesend。rootdomaindoistargetwhen，某nodedividetothisrootdomainafter，inthisnodeabove扫outputofsubdomainalsosessioncontinueinthisnodeexecutionaftercontinuemodule，allow易buildbecome负载notequal、速degree慢、易error。
 
-**最佳实践：**
+**most佳real践：**
 
-1. **第一阶段 — 仅子域名收集**
+1. **firstranksegment — onlysubdomaincollect**
    - `targetSource`: `general`
-   - `target`: 所有根域名（多行）
-   - 模板：仅启用 `SubdomainScan`、`SubdomainSecurity`（子域名扫描 + 子域名接管）
-   - 用 `get_task` 等待任务完成
+   - `target`: allrootdomain（multiplerow）
+   - template：onlyenable `SubdomainScan`、`SubdomainSecurity`（subdomainscan + subdomainconnect管）
+   - use `get_task` etcwaittaskcomplete
 
-2. **第二阶段 — 后续模块**
+2. **secondranksegment — aftercontinuemodule**
    - `targetSource`: `subdomain`
-   - `search`: `task=="<第一阶段任务名称>"`（精确匹配任务名）
-   - 可选 `project` 缩小范围
-   - 模板：端口扫描、资产测绘、漏洞扫描等（可不含 SubdomainScan）
-   - 子域名作为独立目标分发到各节点，并行效率更高
+   - `search`: `task=="<firstranksegmenttaskname>"`（precisematchtaskname）
+   - optional `project` 缩smallscope
+   - template：portscan、assetsurveying、vulnerabilityscanetc（cannotcontain SubdomainScan）
+   - subdomaindoisstandalonetargetdividesendtoeachnode，androw效率morehigh
 
-也可在 Web 界面「子域名」资产页按任务名筛选后，使用「从子域名创建任务」，效果相同。
+alsocanin Web boundaryface「subdomain」assetpagebytasknamefilterafter，useuse「fromsubdomaincreatetask」，效resulteach othersame。
 
 ```mermaid
 flowchart LR
-  A[根域名列表] --> B[阶段1: general + SubdomainScan]
-  B --> C[子域名入库]
-  C --> D[阶段2: subdomain + task==阶段1任务名]
-  D --> E[端口/资产/漏洞等模块]
+  A[rootdomaincolumntable] --> B[ranksegment1: general + SubdomainScan]
+  B --> C[subdomainenterlibrary]
+  C --> D[ranksegment2: subdomain + task==ranksegment1taskname]
+  D --> E[port/asset/vulnerabilityetcmodule]
 ```
 
-### 3.4 创建扫描模板
+### 3.4 createscantemplate
 
-1. `list_plugin_modules` → 模块名列表
-2. `list_plugins`（可按 `module` 过滤）→ 各插件 `hash` 与默认 `parameter`
-3. `create_scan_template`：用 `modules` 指定「模块 → 插件 hash 数组」
+1. `list_plugin_modules` → modulenamecolumntable
+2. `list_plugins`（canby `module` passedfilter）→ eachplugin `hash` anddefault `parameter`
+3. `create_scan_template`：use `modules` pointset「module → plugin hash countgroup」
 
 ---
 
-## 4. 资产查询（`list_assets` / `count_assets`）
+## 4. assetcheckinquire（`list_assets` / `count_assets`）
 
-`count_assets` 与 `list_assets` 使用相同的 `asset_type`、`search`、`filter`，返回 `{ "total": N }`，对应 Web 端 `/api/assets/common/total`。
+`count_assets` and `list_assets` useuseeach othersameof `asset_type`、`search`、`filter`，return `{ "total": N }`，forshould Web end `/api/assets/common/total`。
 
 ```json
 {
   "asset_type": "subdomain",
-  "search": "task==\"某任务名\"",
-  "filter": {"project": ["<项目ObjectID>"]}
+  "search": "task==\"某taskname\"",
+  "filter": {"project": ["<itemeyeObjectID>"]}
 }
 ```
 
-**性能建议（`list_assets` / `count_assets` 通用）：** 有项目条件时优先用 `filter.project` 缩小范围；`search` 中对已建索引字段尽量用 `==` 全等或 `^` 前缀匹配（见 [4.3](#43-search-搜索表达式)），避免大面积 `=` 模糊查询拖慢响应。无项目上下文时不强制加项目筛选。
+**performancesuggestion（`list_assets` / `count_assets` passuse）：** haveitemeyeitemitemwhenexcellentfirstuse `filter.project` 缩smallscope；`search` inforalreadybuildsearchintroducefield尽volumeuse `==` fulletcor `^` frontsuffixmatch（see [4.3](#43-search-searchtablereachtype)），avoidbigface积 `=` fuzzycheckinquire拖慢response。noitemeyeabovebelowtextwhennotstrongmakeadditemeyefilter。
 
-支持 `filter.project` 的类型见 [4.4](#44-filter-精确过滤) 表格。
+support `filter.project` oftypesee [4.4](#44-filter-precisepassedfilter) tableframe。
 
-### 4.1 资产类型 `asset_type`
+### 4.1 assettype `asset_type`
 
 `asset`、`RootDomain`、`subdomain`、`app`、`mp`、`UrlScan`、`SensitiveResult`、`DirScanResult`、`crawler`、`vulnerability`、`PageMonitoring`、`IPAsset`、`SubdomainTakerResult`
 
-别名示例：`web`→asset、`vuln`→vulnerability、`ip`→IPAsset、`url`→UrlScan
+do notnameshowexample：`web`→asset、`vuln`→vulnerability、`ip`→IPAsset、`url`→UrlScan
 
-### 4.2 参数说明
+### 4.2 parameterinstruction
 
 
-| 参数                       | 说明                                      |
+| parameter                       | instruction                                      |
 | ------------------------ | --------------------------------------- |
-| `pageIndex` / `pageSize` | 分页，默认 1 / 20                            |
-| `search`                 | 搜索表达式（见下节）                              |
-| `filter`                 | 精确过滤 JSON（见下节）                          |
-| `sort`                   | 仅 UrlScan、DirScanResult 支持按 `length` 排序 |
-| `sid`                    | 仅 SensitiveResult：敏感规则名称                |
+| `pageIndex` / `pageSize` | dividepage，default 1 / 20                            |
+| `search`                 | searchtablereachtype（seebelow节）                              |
+| `filter`                 | precisepassedfilter JSON（seebelow节）                          |
+| `sort`                   | only UrlScan、DirScanResult supportby `length` arrangesequence |
+| `sid`                    | only SensitiveResult：sensitiverulethenname                |
 
 
-`search` 与 `filter` **可同时使用**。
+`search` and `filter` **cansamewhenuseuse**。
 
-### 4.3 search 搜索表达式
+### 4.3 search searchtablereachtype
 
-自定义 DSL（**不是 SQL**）：
+custom DSL（**notis SQL**）：
 
 
-| 运算符  | 含义   | 索引 | 示例                          |
+| 运calculate符  | containmeaning   | searchintroduce | showexample                          |
 | ---- | ---- | ---- | --------------------------- |
-| `=`  | 模糊匹配（regex） | 不走索引 | `domain=example`            |
-| `==` | 精确匹配（全等） | **走索引** | `port==443`                 |
-| `!=` | 排除   | — | `port!="80"`                |
-| `&&` | 与    | — | `domain==example.com && port==443` |
-| `||` | 或    | — | `title=admin || body=login` |
+| `=`  | fuzzymatch（regex） | notgosearchintroduce | `domain=example`            |
+| `==` | precisematch（fulletc） | **gosearchintroduce** | `port==443`                 |
+| `!=` | exclude   | — | `port!="80"`                |
+| `&&` | and    | — | `domain==example.com && port==443` |
+| `||` | or    | — | `title=admin || body=login` |
 
 
-**索引与运算符：** `domain`、`ip`、`port`、`title` 等字段已建索引，但仅 **`==` 全等** 或 **值以 `^` 开头的前缀匹配**（如 `domain=^example.com`）能走索引；**`=` 会转为 regex 模糊匹配，无法使用索引**，数据量大时易变慢。
+**searchintroduceand运calculate符：** `domain`、`ip`、`port`、`title` etcfieldalreadybuildsearchintroduce，butonly **`==` fulletc** or **valueby `^` openheadoffrontsuffixmatch**（such as `domain=^example.com`）cangosearchintroduce；**`=` sessionconvertis regex fuzzymatch，unable touseusesearchintroduce**，datavolumebigwhen易change慢。
 
-**所有类型通用 search 字段：** `tag`、`task`（任务名称）、`rootDomain`
+**alltypepassuse search field：** `tag`、`task`（taskname）、`rootDomain`
 
-**project 不能写在 search 里**（无效或与 `&&` 组合时报错）。筛项目请用 `filter.project`。
+**project cannotwritein search here**（invalidorand `&&` groupmergewhenerror）。筛itemeyepleaseuse `filter.project`。
 
-**各类型常用 search 字段：**
+**eachtypeusuallyuse search field：**
 
 
-| asset_type           | 字段                                                                                  |
+| asset_type           | field                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------- |
 | asset                | domain, ip, port, service, app, title, statuscode, icon, banner, type, body, header |
 | RootDomain           | domain, icp, company                                                                |
@@ -253,42 +253,42 @@ flowchart LR
 | SubdomainTakerResult | domain, value, type, response                                                       |
 
 
-**search 示例：**
+**search showexample：**
 
-- `domain==www.example.com && port==443`（全等，走索引）
-- `domain=^example.com`（前缀匹配，走索引）
+- `domain==www.example.com && port==443`（fulletc，gosearchintroduce）
+- `domain=^example.com`（frontsuffixmatch，gosearchintroduce）
 - `ip==192.168.1.1`
-- `task=="某任务名"`
+- `task=="某taskname"`
 - `level==high`（vulnerability）
 - `statuscode==200`（DirScanResult）
 
-需模糊包含时再用 `=`，如 `title=admin`（不走索引，宜配合项目等条件缩小范围）。
+needfuzzypackagecontainwhenagainuse `=`，such as `title=admin`（notgosearchintroduce，宜allocatemergeitemeyeetcitemitem缩smallscope）。
 
-### 4.4 filter 精确过滤
+### 4.4 filter precisepassedfilter
 
-JSON 对象：同 key 多个值为 **OR**，不同 key 为 **AND**。
+JSON forimage：same key multiplevalueis **OR**，notsame key is **AND**。
 
-**有项目条件时优先用 `project`：** 若用户或上下文已明确项目，且 asset_type 支持 `project`，应带上以缩小范围；无项目信息时不强制。
+**haveitemeyeitemitemwhenexcellentfirstuse `project`：** ifuserorabovebelowtextalreadyclarifyitemeye，and asset_type support `project`，shouldcarryaboveby缩smallscope；noitemeyeinformationwhennotstrongmake。
 
 
-| filter key   | 含义       | 取值说明                                                     |
+| filter key   | containmeaning       | getvalueinstruction                                                     |
 | ------------ | -------- | -------------------------------------------------------- |
-| `project`    | 所属项目     | **ObjectID**，用 `list_projects` / `list_projects_data` 获取 |
-| `task`       | 来源任务     | **任务名称**，用 `list_tasks` 的 `name`                         |
-| `port`       | 端口       | 如 `"443"`                                                |
-| `service`    | 服务/协议    | 如 `"https"`                                              |
-| `app`        | 应用指纹     | 如 `"Nginx"`                                              |
-| `icon`       | 图标 hash  |                                                          |
-| `statuscode` | HTTP 状态码 | 主要用于 asset                                               |
-| `status`     | 状态       | UrlScan/DirScan HTTP 码；漏洞/敏感信息处理状态                       |
-| `level`      | 漏洞等级     | critical / high / medium / low / info                    |
-| `type`       | 类型       | 如子域名记录类型 A、CNAME                                         |
-| `color`      | 敏感规则颜色   | SensitiveResult                                          |
-| `sname`      | 敏感规则名    | SensitiveResult                                          |
-| `tags`       | 标签       |                                                          |
+| `project`    | placebelongitemeye     | **ObjectID**，use `list_projects` / `list_projects_data` get |
+| `task`       | sourcetask     | **taskname**，use `list_tasks` of `name`                         |
+| `port`       | port       | such as `"443"`                                                |
+| `service`    | service/protocol    | such as `"https"`                                              |
+| `app`        | shouldusefingerprint     | such as `"Nginx"`                                              |
+| `icon`       | imagemark hash  |                                                          |
+| `statuscode` | HTTP statuscode | mainneeduseat asset                                               |
+| `status`     | status       | UrlScan/DirScan HTTP code；vulnerability/sensitiveinformationprocessstatus                       |
+| `level`      | vulnerabilityetclevel     | critical / high / medium / low / info                    |
+| `type`       | type       | such assubdomainrecordtype A、CNAME                                         |
+| `color`      | sensitiverulethen颜色   | SensitiveResult                                          |
+| `sname`      | sensitiverulethenname    | SensitiveResult                                          |
+| `tags`       | label       |                                                          |
 
 
-**各类型可用 filter key：**
+**eachtypecanuse filter key：**
 
 
 | asset_type                            | filter key                                                      |
@@ -306,60 +306,60 @@ JSON 对象：同 key 多个值为 **OR**，不同 key 为 **AND**。
 | IPAsset                               | project, port, service, app                                     |
 
 
-**filter 示例：**
+**filter showexample：**
 
 ```json
-{"project": ["<项目ObjectID>"], "port": ["443"]}
+{"project": ["<itemeyeObjectID>"], "port": ["443"]}
 ```
 
-**组合查询示例：**
+**groupmergecheckinquireshowexample：**
 
 ```json
 {
   "asset_type": "asset",
   "search": "domain=^baidu && port==443",
-  "filter": {"project": ["<项目ObjectID>"]},
+  "filter": {"project": ["<itemeyeObjectID>"]},
   "pageIndex": 1,
   "pageSize": 10
 }
 ```
 
-**注意：**
+**注meaning：**
 
-- 有项目条件时优先带 `filter.project`（支持时）；无项目上下文可不强制
-- `filter.project` 勿填项目显示名称
-- 已知值用 `==`，前缀用 `^`；避免对大表滥用 `=` 模糊匹配
-- UrlScan 的 HTTP 状态用 `filter.status`；DirScanResult 可在 search 中用 `statuscode==200`
-- SensitiveResult 按规则名：`search` 用 `sname=规则名`，或 `filter.sname`
+- haveitemeyeitemitemwhenexcellentfirstcarry `filter.project`（supportwhen）；noitemeyeabovebelowtextcannotstrongmake
+- `filter.project` 勿fillitemeyeshowname
+- alreadyknowvalueuse `==`，frontsuffixuse `^`；avoidforbigtableabuse `=` fuzzymatch
+- UrlScan of HTTP statususe `filter.status`；DirScanResult canin search inuse `statuscode==200`
+- SensitiveResult byrulethenname：`search` use `sname=rulethenname`，or `filter.sname`
 
-### 4.5 排序 sort
+### 4.5 arrangesequence sort
 
-仅 **UrlScan**、**DirScanResult** 支持：
+only **UrlScan**、**DirScanResult** support：
 
 ```json
 {"length": "ascending"}
 ```
 
-其他类型忽略 `sort`，按时间默认排序。
+othertypeignore `sort`，bywhentimedefaultarrangesequence。
 
 ---
 
-## 5. 扫描模板模块名
+## 5. scantemplatemodulename
 
 `TargetHandler`、`SubdomainScan`、`SubdomainSecurity`、`PortScanPreparation`、`PortScan`、`PortFingerprint`、`AssetMapping`、`AssetHandle`、`URLScan`、`WebCrawler`、`URLSecurity`、`DirScan`、`VulnerabilityScan`、`PassiveScan`
 
 ---
 
-## 6. 故障排查
+## 6. failurearrangecheck
 
 
-| 现象        | 处理                                                 |
+| appearimage        | process                                                 |
 | --------- | -------------------------------------------------- |
-| MCP 无工具   | 检查 URL、API Key、ScopeSentry 是否运行                    |
-| 401 / 403 | 重新创建或更换 API Key                                    |
-| 资产查不到     | 确认 `filter.project` 为 ObjectID；勿在 search 写 project |
-| 模板/任务创建失败 | `template` 必须是模板 ObjectID；`node` 填在线节点名            |
-| 查询很慢/卡住   | 有项目时加 `filter.project`；search 对已索引字段改用 `==` 或 `^` 前缀，少用 `=`；缩小 `pageSize` |
+| MCP notool   | check URL、API Key、ScopeSentry iselserun                    |
+| 401 / 403 | heavynewcreateormoreswitch API Key                                    |
+| assetchecknotto     | confirm `filter.project` is ObjectID；勿in search write project |
+| template/taskcreatefailed | `template` mustistemplate ObjectID；`node` fillinthreadnodename            |
+| checkinquire很慢/卡住   | haveitemeyewhenadd `filter.project`；search foralreadysearchintroducefieldchangeuse `==` or `^` frontsuffix，少use `=`；缩small `pageSize` |
 
 
 ---

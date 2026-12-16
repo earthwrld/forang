@@ -1,8 +1,8 @@
 package server
 
-// doctrines.go — 指挥条令 CRUD（移植自哨兵 doctrines.ts，MIT，文案照抄）。
-// 条令存 settings 单键 doctrines（JSON 数组）；内置「攻防Web渗透打点」不可删。
-// agent 侧经 doc:<id> 复用预设注入管道（见 agent/presets.go 尾部）。
+// doctrines.go — point挥itemcause CRUD（portselfsentinel doctrines.ts，MIT，text案light抄）。
+// itemcauseexist settings singlekey doctrines（JSON countgroup）；built-in「attack and defenseWebpenetrationhitpoint」notcandelete。
+// agent sidethrough doc:<id> repeatusepredictsetinjectionpipe（see agent/presets.go taildepartment）。
 
 import (
 	"encoding/json"
@@ -20,13 +20,13 @@ type doctrine struct {
 	Builtin bool   `json:"builtin"`
 }
 
-// 哨兵内置条令原文（doctrines.ts BUILTIN_DOCTRINES，MIT）。
+// sentinelbuilt-initemcauseoriginaltext（doctrines.ts BUILTIN_DOCTRINES，MIT）。
 var builtinDoctrine = doctrine{
-	ID: "attack-defense-web", Name: "攻防Web渗透打点", Builtin: true,
-	Text: "对 Web 目标进行深度渗透测试，以权限和数据为目标，最终尝试 RCE，注意不允许影响业务正常运行，在 RCE 后，只允许执行 whoami 进行测试。\n" +
-		"\n任务分配优先级：\n需要先探查任务优先级：\n自研 IIS .NEW 系统 > 自研其他系统的优先级 > 通用系统 > 通用 OA>WordPress > 各种门户网站\n" +
-		"在下发任务前，请优先测试一下用户提交的目标有无重复，有可能不同域名/IP但是内容是重复的，这点请你熟知。\n" +
-		"\n用户输入类型判断：\n1.如果是 http(s):// 类型，那么直接当做任务目标即可\n2.如果是 ip 或者域名，请优先进行信息收集后再进行任务提交",
+	ID: "attack-defense-web", Name: "attack and defenseWebpenetrationhitpoint", Builtin: true,
+	Text: "for Web targetenterrowdeepdegreepenetration testing，bypermissionanddataistarget，finalattempt RCE，注meaningnotallowaffectbusinesscorrectusuallyrun，in RCE after，onlyallowexecution whoami enterrowtest。\n" +
+		"\ntaskdivideallocateexcellentfirstlevel：\nneedneedfirst探checktaskexcellentfirstlevel：\nself研 IIS .NEW system > self研othersystemofexcellentfirstlevel > passusesystem > passuse OA>WordPress > variousportalwebsite\n" +
+		"inbelowsendtaskfront，pleaseexcellentfirsttestonebelowusersubmitoftargethavenorepeat，havecancannotsamedomain/IPbutiscontentisrepeatof，thispointpleaseyou熟know。\n" +
+		"\n用户输入类型判断：\n1.如果是 http(s):// type，that么directwhendotasktargeti.e.can\n2.such asresultis ip oronedomain，pleaseexcellentfirstenterrowinformationcollectafteragainenterrowtasksubmit",
 }
 
 func (s *Server) loadDoctrines() []doctrine {
@@ -53,14 +53,14 @@ func (s *Server) saveDoctrines(list []doctrine) error {
 	return s.m.pg.SetSetting("doctrines", mustJSONStr(list))
 }
 
-// wireDoctrineResolver 把条令查询注入 agent 包（每次调用读 settings，改完即生效）。
+// wireDoctrineResolver toitemcausecheckinquireinjection agent package（eachsecondarycallread settings，changecompletei.e.take effect）。
 func (s *Server) wireDoctrineResolver() {
 	agent.SetDoctrineResolver(func(id string) *agent.Preset {
 		for _, d := range s.loadDoctrines() {
 			if d.ID == id && strings.TrimSpace(d.Text) != "" {
 				return &agent.Preset{
 					ID: agent.DoctrinePrefix + d.ID, Name: d.Name,
-					Description: "作战条令", Prompt: d.Text, IsDoctrine: true,
+					Description: "do战itemcause", Prompt: d.Text, IsDoctrine: true,
 				}
 			}
 		}
@@ -82,7 +82,7 @@ func (s *Server) doctrinesList(w http.ResponseWriter, r *http.Request) {
 func (s *Server) doctrinesCreate(w http.ResponseWriter, r *http.Request) {
 	var d doctrine
 	if err := decode(r, &d); err != nil || strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.Text) == "" {
-		writeErr(w, 400, "name 与 text 必填")
+		writeErr(w, 400, "name and text required")
 		return
 	}
 	d.Builtin = false
@@ -113,7 +113,7 @@ func (s *Server) doctrinesUpdate(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var body struct{ Name, Text string }
 	if err := decode(r, &body); err != nil || (strings.TrimSpace(body.Name) == "" && strings.TrimSpace(body.Text) == "") {
-		writeErr(w, 400, "name 或 text 至少一项")
+		writeErr(w, 400, "name or text 至少oneitem")
 		return
 	}
 	list := s.loadDoctrines()
@@ -133,7 +133,7 @@ func (s *Server) doctrinesUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	writeErr(w, 404, "条令不存在")
+	writeErr(w, 404, "itemcausenot existin")
 }
 
 func (s *Server) doctrinesDelete(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +143,7 @@ func (s *Server) doctrinesDelete(w http.ResponseWriter, r *http.Request) {
 	for _, d := range list {
 		if d.ID == id {
 			if d.Builtin {
-				writeErr(w, 403, "内置条令不可删除")
+				writeErr(w, 403, "built-initemcausenotcandelete")
 				return
 			}
 			continue
@@ -151,7 +151,7 @@ func (s *Server) doctrinesDelete(w http.ResponseWriter, r *http.Request) {
 		out = append(out, d)
 	}
 	if len(out) == len(list) {
-		writeErr(w, 404, "条令不存在")
+		writeErr(w, 404, "itemcausenot existin")
 		return
 	}
 	if err := s.saveDoctrines(out); err != nil {

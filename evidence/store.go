@@ -52,7 +52,7 @@ func verifyFile(path, hash string, length int64) error {
 		return err
 	}
 	if n != length || hex.EncodeToString(h.Sum(nil)) != hash {
-		return fmt.Errorf("证据正文校验失败: %s", hash)
+		return fmt.Errorf("evidencebodycheckfailed: %s", hash)
 	}
 	return nil
 }
@@ -76,10 +76,10 @@ func (s *Store) writeBody(r io.Reader, expectedLength int64, expectedHash string
 	}
 	hash = hex.EncodeToString(h.Sum(nil))
 	if n != expectedLength {
-		return "", fmt.Errorf("正文不完整: 预期 %d 字节，读取 %d 字节", expectedLength, n)
+		return "", fmt.Errorf("bodynotcomplete: predictperiod %d byte，read %d byte", expectedLength, n)
 	}
 	if expectedHash != "" && expectedHash != hash {
-		return "", errors.New("原始流量正文哈希不匹配")
+		return "", errors.New("originaltrafficbody哈希notmatch")
 	}
 	if err = f.Sync(); err != nil {
 		return "", err
@@ -194,8 +194,8 @@ func (s *Store) Record(ctx context.Context, in db.RecordFindingInput, refs []db.
 	return
 }
 
-// AppendFindingEvidence 追加一条发现证据（截图路径/命令输出）到 finding_evidence 表。
-// 供 agent 的 bind_finding_evidence 工具调用：报告附录与 Word 嵌图都读这张表。
+// AppendFindingEvidence appendoneitemdiscoveryevidence（screenshotpath/commandoutput）to finding_evidence table。
+// supply agent of bind_finding_evidence toolcall：reportattachrecordand Word embedimageallreadthis张table。
 func (s *Store) AppendFindingEvidence(findingID int64, e db.FindingEvidence) error {
 	err := s.DB.WithEvidenceTx(context.Background(), func(tx *sql.Tx) error {
 		_, exErr := tx.Exec(
@@ -262,7 +262,7 @@ func (s *Store) OpenBody(snapshot db.TrafficEvidenceSnapshot, side string) (*os.
 	if side == "response" {
 		hash, length = snapshot.RespHash, snapshot.RespLen
 	} else if side != "request" {
-		return nil, 0, errors.New("side 必须为 request 或 response")
+		return nil, 0, errors.New("side mustis request or response")
 	}
 	path, err := hashPath(s.Dir, hash)
 	if err != nil {
@@ -330,7 +330,7 @@ func (s *Store) WithInstalledSnapshots(ctx context.Context, snapshots []db.Traff
 	return s.DB.WithEvidenceTx(ctx, func(*sql.Tx) error {
 		for _, v := range snapshots {
 			if v.ID != db.TrafficSnapshotID(v) {
-				return errors.New("归档证据快照元数据哈希不匹配")
+				return errors.New("archiveevidencesnapshot元data哈希notmatch")
 			}
 			for _, body := range []struct {
 				hash   string

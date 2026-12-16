@@ -16,9 +16,9 @@ import (
 )
 
 var (
-	ErrEvidenceConflict = errors.New("流量证据已变更，请刷新后重试")
-	ErrFindingNotFound  = errors.New("漏洞不存在")
-	ErrEvidenceNotFound = errors.New("流量证据不存在")
+	ErrEvidenceConflict = errors.New("trafficevidencealreadychange，pleaserefreshafterretry")
+	ErrFindingNotFound  = errors.New("vulnerabilitynot existin")
+	ErrEvidenceNotFound = errors.New("trafficevidencenot existin")
 )
 
 // This lock covers the evidence filesystem as well as its SQL references. All
@@ -52,13 +52,13 @@ func NormalizeTrafficRefs(refs []TrafficRef) ([]TrafficRef, error) {
 	for _, ref := range refs {
 		ref.TrafficID = strings.TrimSpace(ref.TrafficID)
 		if ref.TrafficID == "" {
-			return nil, errors.New("traffic_id 不能为空")
+			return nil, errors.New("traffic_id cannotisempty")
 		}
 		if ref.Role == "" {
 			ref.Role = "supporting"
 		}
 		if !ValidTrafficRole(ref.Role) {
-			return nil, fmt.Errorf("无效的流量用途 %q", ref.Role)
+			return nil, fmt.Errorf("invalidoftrafficuse途 %q", ref.Role)
 		}
 		if !seen[ref.TrafficID] {
 			out = append(out, ref)
@@ -187,7 +187,7 @@ func LockFindingEvidenceTx(tx *sql.Tx, findingID int64, version *int64) error {
 
 func InsertEvidenceSnapshotTx(tx *sql.Tx, s TrafficEvidenceSnapshot) error {
 	if s.ID != TrafficSnapshotID(s) {
-		return errors.New("证据快照元数据哈希不匹配")
+		return errors.New("evidencesnapshot元data哈希notmatch")
 	}
 	// The ID was computed over the normalized form; store those same bytes.
 	id := s.ID
@@ -276,7 +276,7 @@ func (d *DB) GetFindingTraffic(ctx context.Context, findingID int64) (out *Findi
 
 func (d *DB) EditFindingTraffic(ctx context.Context, findingID, bindingID, version int64, role, note *string, remove bool, order []int64) error {
 	if role != nil && !ValidTrafficRole(*role) {
-		return errors.New("无效的流量用途")
+		return errors.New("invalidoftrafficuse途")
 	}
 	return d.WithEvidenceTx(ctx, func(tx *sql.Tx) error {
 		if err := LockFindingEvidenceTx(tx, findingID, &version); err != nil {
@@ -330,8 +330,8 @@ type RecordFindingInput struct {
 	TaskID, ExplorationID, IntentID                      int64
 	VulnClass, Name, Severity, Summary, Evidence, Worker string
 	AssetIDs                                             []int64
-	// Packet 是可复现 POC 的完整原始 HTTP 请求包（GET/POST … HTTP/1.1 + 头 + 空行 + 体），
-	// 可直接粘进 Repeater 重放。非 HTTP 类漏洞留空（审计类漏洞给文件:行号证据）。
+	// Packet iscanrepeatappear POC ofcompleteoriginal HTTP requestpackage（GET/POST … HTTP/1.1 + head + emptyrow + body），
+	// candirect粘enter Repeater heavyput。non HTTP classvulnerabilitykeepempty（auditclassvulnerabilitytofile:rownumberevidence）。
 	Packet string
 }
 
@@ -341,8 +341,8 @@ type RecordedFinding struct {
 	Traffic   *FindingTraffic `json:"traffic"`
 }
 
-// ctx 由调用方传入本次事务所用的上下文（而非在内部取 context.Background）：
-// 事务内新加的推送事件写入同样应受调用方的取消与超时约束。
+// ctx bycallwaypassenterthissecondarytransactionplaceuseofabovebelowtext（andnonininsidedepartmentget context.Background）：
+// transactioninsidenewaddofpusheventwriteentersamesampleshouldreceivecallwayofcancelandtimeoutconstraint。
 func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, prepared []PreparedTrafficEvidence) (*RecordedFinding, error) {
 	if err := LockTaskEvidenceTx(tx, in.TaskID); err != nil {
 		return nil, err
@@ -353,7 +353,7 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 			return nil, err
 		}
 		if expID != in.ExplorationID {
-			return nil, errors.New("漏洞所属任务与探索记录不匹配")
+			return nil, errors.New("vulnerabilityplacebelongtaskandexplorationrecordnotmatch")
 		}
 	}
 	if in.IntentID > 0 {
@@ -362,7 +362,7 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 			return nil, err
 		}
 		if !ok {
-			return nil, errors.New("intent_id 必须是本任务的意图（关联任务意图只读）")
+			return nil, errors.New("intent_id mustisthistaskofintent（relationshiptaskintentonlyread）")
 		}
 	}
 	payload, _ := json.Marshal(map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}})
@@ -390,9 +390,9 @@ VALUES($1,'finding',$2,9,'confirmed',$3) RETURNING id`, in.ExplorationID, string
 VALUES(NULLIF($1,0),$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, in.TaskID, out.NodeID, in.VulnClass, in.Name, in.Severity, in.Summary, in.Evidence, in.Worker, string(raw), in.Packet).Scan(&out.FindingID); err != nil {
 		return nil, err
 	}
-	// 在**同一事务**里登记一条推送事件：提交即保证「漏洞落库」与「推送任务存在」
-	// 原子一致，不存在提交成功却没入队、消息永久丢失的窗口。
-	// 这里的失败被隔离在保存点上、不影响漏洞写入（见函数注释），因此忽略返回值。
+	// in**sameonetransaction**hereregisteroneitempushevent：submiti.e.保proof「vulnerabilityfalllibrary」and「pushtaskexistin」
+	// originalsubonecause，not existinsubmitsuccessyetnotenterqueue、messagepermanentloseloseofwindow。
+	// thishereoffailedby隔离insavepointabove、notaffectvulnerabilitywriteenter（seefunctioncountcomment），thereforeignorereturnvalue。
 	RecordNotificationEventTx(ctx, tx, notify.EventFindingCreated, out.FindingID, notify.Snapshot{
 		Kind:      notify.EventFindingCreated,
 		FindingID: out.FindingID,
@@ -488,18 +488,18 @@ func (d *DB) SetFindingReportVersionByNodeID(ctx context.Context, nodeID int64, 
 	return
 }
 
-// extractSeverityFromReport 从报告正文中提取 reporter 声明的严重级别。
-// 背景（2026-11-30）：任务发现页/列表/复测读 findings.severity 字段，详细报告页
-// 读 report 正文——reporter 在正文里自报级别（"严重等级：高危（high）"），但该值
-// 从未回写 severity 字段，造成"任务发现高危、复测/其他模块中危"的系统性不一致。
-// 找不到时返回空串（调用方保持原值）。
+// extractSeverityFromReport fromreportbodyinmentionget reporter declarationofstrictheavyleveldo not。
+// 背景（2026-11-30）：taskdiscoverypage/columntable/retestread findings.severity field，detailedreportpage
+// read report body——reporter inbodyhereselfreportleveldo not（"strictheavyetclevel：highdanger（high）"），butthisvalue
+// fromnotbackwrite severity field，buildbecome"taskdiscoveryhighdanger、retest/othermoduleindanger"ofsystemabilitynotonecause。
+// findnottowhenreturnemptystring（callwaymaintainoriginalvalue）。
 func extractSeverityFromReport(report string) string {
-	idx := strings.Index(report, "严重等级")
+	idx := strings.Index(report, "strictheavyetclevel")
 	if idx < 0 {
 		return ""
 	}
-	rest := report[idx+len("严重等级"):]
-	for _, w := range []string{"判断", "评定", "评估", "定级"} {
+	rest := report[idx+len("strictheavyetclevel"):]
+	for _, w := range []string{"judgment", "评set", "assess", "setlevel"} {
 		rest = strings.TrimPrefix(rest, w)
 	}
 	for len(rest) > 0 {
@@ -512,10 +512,10 @@ func extractSeverityFromReport(report string) string {
 	}
 	lower := strings.ToLower(rest)
 	for _, kw := range []struct{ word, sev string }{
-		{"critical", "critical"}, {"危急", "critical"}, {"严重", "critical"},
-		{"high", "high"}, {"高危", "high"},
-		{"medium", "medium"}, {"中危", "medium"}, {"中等", "medium"},
-		{"low", "low"}, {"低危", "low"},
+		{"critical", "critical"}, {"critical", "critical"}, {"strictheavy", "critical"},
+		{"high", "high"}, {"highdanger", "high"},
+		{"medium", "medium"}, {"indanger", "medium"}, {"inetc", "medium"},
+		{"low", "low"}, {"lowdanger", "low"},
 	} {
 		if strings.HasPrefix(lower, kw.word) || strings.HasPrefix(rest, kw.word) {
 			return kw.sev
@@ -527,10 +527,10 @@ func extractSeverityFromReport(report string) string {
 	}
 	lw := strings.ToLower(window)
 	for _, kw := range []struct{ word, sev string }{
-		{"critical", "critical"}, {"危急", "critical"},
-		{"高危", "high"},
-		{"中危", "medium"}, {"medium", "medium"},
-		{"低危", "low"}, {"低", "low"},
+		{"critical", "critical"}, {"critical", "critical"},
+		{"highdanger", "high"},
+		{"indanger", "medium"}, {"medium", "medium"},
+		{"lowdanger", "low"}, {"low", "low"},
 	} {
 		if strings.Contains(lw, kw.word) {
 			return kw.sev

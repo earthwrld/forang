@@ -33,7 +33,7 @@ func TestWireTools(t *testing.T) {
 	}
 	defer pg.Close()
 
-	// wireTools 已是 Server 方法（容器 Bash 替换要读 s 的容器配置）；测试构造最小 Server。
+	// wireTools alreadyis Server wayway（allowdevice Bash replaceswitchneedread s ofallowdeviceconfiguration）；testconstructbuildmostsmall Server。
 	srv := &Server{}
 	srv.m = newMinimalManagerForTest(pg)
 	srv.wireTools(pg, nil) // nil domainReg: test only covers filter/decoration, not injection
@@ -112,8 +112,8 @@ func mustJSON(v any) json.RawMessage {
 	return b
 }
 
-// newMinimalManagerForTest 构造只带 pg 的最小 Manager（同包可直接建；wireTools
-// 及其 ToolResolve 闭包只触达 pg，容器替换的 containerConfig 对该结构安全）。
+// newMinimalManagerForTest constructbuildonlycarry pg ofmostsmall Manager（samepackagecandirectbuild；wireTools
+// andthat ToolResolve 闭packageonly触reach pg，allowdevicereplaceswitchof containerConfig forthisstructuresafefull）。
 func newMinimalManagerForTest(pg *db.DB) *Manager {
 	return &Manager{pg: pg, interceptor: intercept.New(pg)}
 }

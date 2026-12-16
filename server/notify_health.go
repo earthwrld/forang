@@ -1,10 +1,10 @@
 package server
 
-// notify_health.go — 通知渠道健康巡检：
-//   每 6 小时对启用渠道发一条探测（轻量：直接复用「测试消息」投递），结果写
-//   notification_channels.health_ok/health_at/health_err。投递引擎发现渠道
-//   health_ok=false 时不投递（消息滞留队列等恢复），渠道页显示最近巡检状态。
-//   首次启动 90s 后跑一轮（不等满 6h 才知道 webhook 已失效）。
+// notify_health.go — passknowchannel健康巡inspect：
+//   each 6 hourforenablechannelsendoneitemprobe（轻volume：directrepeatuse「testmessage」delivery），resultwrite
+//   notification_channels.health_ok/health_at/health_err。deliveryenginediscoverychannel
+//   health_ok=false whennotdelivery（message滞keepqueuecolumnetcrestore），channelpageshowmostnear巡inspectstatus。
+//   firstsecondarystart 90s afterrunoneround（notetcfull 6h justknow webhook alreadyinvalid）。
 
 import (
 	"context"
@@ -18,10 +18,10 @@ import (
 
 const notifyHealthInterval = 6 * time.Hour
 
-// startNotifyHealthLoop 启动巡检循环（幂等：server New 里调用一次）。
+// startNotifyHealthLoop start巡inspect循环（幂etc：server New herecallonesecondary）。
 func (s *Server) startNotifyHealthLoop() {
 	go func() {
-		time.Sleep(90 * time.Second) // 等 PG/渠道配置就绪
+		time.Sleep(90 * time.Second) // etc PG/channelconfigurationthen绪
 		s.notifyHealthPass(s.ctx)
 		t := time.NewTicker(notifyHealthInterval)
 		defer t.Stop()
@@ -36,8 +36,8 @@ func (s *Server) startNotifyHealthLoop() {
 	}()
 }
 
-// notifyHealthPass 巡检一轮：所有启用渠道各探测一次。
-// 探测失败只记录，不影响其他渠道；渠道页/API 随时可查最近结果。
+// notifyHealthPass 巡inspectoneround：allenablechanneleachprobeonesecondary。
+// probefailedonlyrecord，notaffectotherchannel；channelpage/API randomwhencancheckmostnearresult。
 func (s *Server) notifyHealthPass(ctx context.Context) {
 	pg := s.m.PG()
 	if pg == nil {
@@ -65,9 +65,9 @@ func (s *Server) notifyHealthPass(ctx context.Context) {
 	}
 	baseURL := s.notifierBaseURL(pg)
 	for _, t := range targets {
-		// 巡检消息与手工测试一致：能一眼认出是探测而非真实漏洞。
+		// 巡inspectmessageandmanualtestonecause：canone眼recognizeoutputisprobeandnonrealvulnerability。
 		if err := s.probeChannel(ctx, t.kind, t.config, baseURL); err != nil {
-			log.Printf("[notify] 渠道 #%d(%s) 巡检失败: %v", t.id, t.kind, err)
+			log.Printf("[notify] channel #%d(%s) 巡inspectfailed: %v", t.id, t.kind, err)
 			_, _ = pg.Exec(`UPDATE notification_channels SET health_ok=false, health_at=now(), health_err=$1 WHERE id=$2`,
 				truncateStr(err.Error(), 300), t.id)
 			continue
@@ -76,11 +76,11 @@ func (s *Server) notifyHealthPass(ctx context.Context) {
 	}
 }
 
-// probeChannel 对单个渠道发送探测消息。
+// probeChannel forsinglecountchannelsendprobemessage。
 func (s *Server) probeChannel(ctx context.Context, kind string, config []byte, baseURL string) error {
 	channel, ok := notify.Get(kind)
 	if !ok {
-		return fmt.Errorf("渠道类型 %q 未注册", kind)
+		return fmt.Errorf("channeltype %q notregister", kind)
 	}
 	var cfg map[string]any
 	if len(config) > 0 {
