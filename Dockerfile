@@ -8,16 +8,23 @@ RUN npm ci --ignore-scripts
 COPY web ./
 RUN npm run build:static
 
-# Stage 2: Build Go binary
+# Stage 2: Prep webui dist
+FROM golang:1.26.3-alpine AS webui-prep
+WORKDIR /app
+COPY --from=frontend-builder /build/web/out /app/server/webui/dist
+
+# Stage 3: Build Go binary
 FROM golang:1.26.3-alpine AS go-builder
 WORKDIR /build
 RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN sed -i '/^replace github.com\/Autumn-27\/norma/d' go.mod
+RUN mkdir -p server/webui/dist
+COPY --from=webui-prep /app/server/webui/dist server/webui/dist
 RUN CGO_ENABLED=0 GOARCH=amd64 go build -tags embedui -o artex ./cmd/artex
 
-# Stage 3: Runtime
+# Stage 4: Runtime
 FROM python:3.12-slim-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -34,7 +41,7 @@ RUN npm install -g @playwright/mcp@latest @playwright/cli@latest playwright@late
 WORKDIR /app
 
 COPY --from=go-builder /build/artex /app/artex
-COPY --from=frontend-builder /build/web/out /app/server/webui/dist
+COPY --from=webui-prep /app/server/webui/dist /app/server/webui/dist
 COPY start.sh /app/start.sh
 COPY skills/ /app/skills/
 
