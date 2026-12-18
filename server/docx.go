@@ -30,7 +30,6 @@ const (
 
 // etclevel色（vulnerabilitytitle【】、summarytableetclevelcolumn）。
 var sevColor = map[string]string{
-	"strictheavy": "B30000", "high": "E02E2E", "in": "E8890C", "low": "2E7CD6", "information": "808080",
 	"critical": "B30000", "high": "E02E2E", "medium": "E8890C", "low": "2E7CD6", "info": "808080",
 }
 
