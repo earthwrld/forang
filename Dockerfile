@@ -20,6 +20,7 @@ RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+RUN go mod tidy
 RUN mkdir -p server/webui/dist
 COPY --from=webui-prep /app/server/webui/dist server/webui/dist
 RUN CGO_ENABLED=0 GOARCH=amd64 go build -tags embedui -o artex ./cmd/artex
